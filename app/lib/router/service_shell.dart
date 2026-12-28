@@ -12,6 +12,7 @@ import '../core/theme/app_space.dart';
 import '../core/widgets/app_tab_bar.dart';
 import '../core/widgets/edge_swipe_back.dart';
 import '../core/widgets/notice_toast.dart';
+import '../core/widgets/swipe_back_page.dart';
 import '../core/widgets/tab_scroll.dart';
 import '../features/chat/presentation/providers/chat_rooms_provider.dart';
 import '../features/intro/presentation/widgets/guest_view.dart';
@@ -62,8 +63,11 @@ List<RouteBase> serviceRoutes(SessionStore session, Service service) => [
   for (final (index, tab) in service.tabs.indexed)
     GoRoute(
       path: tab.path,
-      pageBuilder: (_, state) => _ServicePage(
+      pageBuilder: (context, state) => SwipeBackPage(
         key: state.pageKey,
+        duration: AppMotion.of(context, AppMotion.normal),
+        reverseDuration: AppMotion.of(context, AppMotion.normal),
+        behind: (animation, child) => _Receding(animation: animation, child: child),
         child: _ServiceShell(session: session, service: service, initialIndex: index),
       ),
     ),
@@ -98,7 +102,7 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
   // 탭마다 따로 두어야 상태 막대를 눌렀을 때 보고 있는 탭만 맨 위로 간다
   late final _scrolls = [for (final _ in widget.service.tabs) ScrollController()];
 
-  late final _animation = ModalRoute.of(context)!.animation!;
+  late final _animation = ownMotionOf(context);
   late final _move = CurvedAnimation(parent: _animation, curve: AppMotion.enter, reverseCurve: AppMotion.enter.flipped);
   late final _fade = CurvedAnimation(
     parent: _animation,
@@ -155,8 +159,9 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
     super.dispose();
   }
 
-  void _onStatus(AnimationStatus status) {
-    if (status == AnimationStatus.reverse) setState(() => _isIn = false);
+  // 밀어서 나갈 때는 메뉴까지 함께 밀려나 바꾸지 않는다
+  void _onStatus(AnimationStatus _) {
+    if (_animation.status == AnimationStatus.reverse) setState(() => _isIn = false);
   }
 
   void _select(int index) {
@@ -267,40 +272,6 @@ class _ServiceShellState extends ConsumerState<_ServiceShell> {
   );
 }
 
-/// 뒤 화면을 물러나게 하며 열리는 화면. CustomTransitionPage로는 뒤 화면을 움직일 수 없어 따로 둔다.
-class _ServicePage extends Page<void> {
-  const _ServicePage({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Route<void> createRoute(BuildContext context) => _ServiceRoute(this);
-}
-
-class _ServiceRoute extends PageRoute<void> {
-  _ServiceRoute(_ServicePage page) : super(settings: page);
-
-  @override
-  Duration get transitionDuration => AppMotion.of(navigator!.context, AppMotion.normal);
-
-  @override
-  bool get maintainState => true;
-
-  @override
-  Color? get barrierColor => null;
-
-  @override
-  String? get barrierLabel => null;
-
-  @override
-  DelegatedTransitionBuilder get delegatedTransition =>
-      (_, _, secondaryAnimation, _, child) => _Receding(animation: secondaryAnimation, child: child);
-
-  @override
-  Widget buildPage(BuildContext context, Animation<double> animation, Animation<double> secondaryAnimation) =>
-      Semantics(scopesRoute: true, explicitChildNodes: true, child: (settings as _ServicePage).child);
-}
-
 /// 서비스가 덮고 있는 동안 숨는 본체의 하단 메뉴. 서비스의 메뉴가 그 자리에서 대신 바뀐다.
 class UncoveredMenu extends StatelessWidget {
   const UncoveredMenu({super.key, required this.child});
@@ -349,6 +320,13 @@ class _RecedingState extends State<_Receding> {
   void initState() {
     super.initState();
     widget.animation.addListener(_onMove);
+  }
+
+  // 밀다가 놓아 돌아온 뒤에는 움직임 없이 다시 덮인다
+  @override
+  void didUpdateWidget(_Receding oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _isCovered = widget.animation.value > 0;
   }
 
   void _onMove() {

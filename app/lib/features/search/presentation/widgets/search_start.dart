@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/drop_motion.dart';
+import '../../../../core/widgets/swipe_back_page.dart';
 import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/search_drop.dart';
@@ -158,7 +159,7 @@ class Rise extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appear = DropMotion.part(
-      ModalRoute.of(context)!.animation!,
+      ownMotionOf(context),
       // 화면 아래의 줄까지 기다리게 하지 않는다
       DropMotion.content + DropMotion.contentStep * order.clamp(0, 10),
       DropMotion.contentLength,

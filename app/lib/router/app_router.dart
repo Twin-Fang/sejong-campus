@@ -10,6 +10,7 @@ import '../core/theme/app_motion.dart';
 import '../core/theme/drop_motion.dart';
 import '../core/widgets/back_scaffold.dart';
 import '../core/widgets/edge_swipe_back.dart';
+import '../core/widgets/swipe_back_page.dart';
 import '../core/widgets/message_view.dart';
 import '../core/widgets/solid_scenes.dart';
 import '../core/widgets/tab_scroll.dart';
@@ -121,11 +122,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // 하단 메뉴의 질문 단추에서 물결이 퍼지며 열린다. 움직임은 화면(SearchReveal)이 그린다
       GoRoute(
         path: '/search',
-        pageBuilder: (context, state) => CustomTransitionPage(
+        pageBuilder: (context, state) => SwipeBackPage(
           key: state.pageKey,
-          transitionDuration: AppMotion.of(context, DropMotion.open),
-          reverseTransitionDuration: AppMotion.of(context, DropMotion.close),
-          transitionsBuilder: (_, _, _, child) => child,
+          duration: AppMotion.of(context, DropMotion.open),
+          reverseDuration: AppMotion.of(context, DropMotion.close),
           child: EdgeSwipeBack(
             child: SearchPage(origin: state.extra as Offset?, question: state.uri.queryParameters['q']),
           ),

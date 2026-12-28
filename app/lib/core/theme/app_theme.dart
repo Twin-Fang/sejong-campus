@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/swipe_back_page.dart';
 import 'app_font.dart';
 import 'app_colors.dart';
 import 'app_radius.dart';
@@ -19,6 +20,9 @@ ThemeData _buildTheme() {
       surface: colors.bgDefault,
       onSurface: colors.fgNeutral,
       error: colors.fgCritical,
+    ),
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {...const PageTransitionsTheme().builders, TargetPlatform.iOS: const SwipeBackTransitionsBuilder()},
     ),
     datePickerTheme: DatePickerThemeData(backgroundColor: colors.bgFloating),
     timePickerTheme: TimePickerThemeData(

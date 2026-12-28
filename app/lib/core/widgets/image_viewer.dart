@@ -23,7 +23,6 @@ class _ImageViewer extends StatelessWidget {
   Widget build(BuildContext context) {
     return BackScaffold(
       title: file.name,
-      onBack: () => Navigator.pop(context),
       body: Column(
         children: [
           Expanded(
