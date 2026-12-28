@@ -1,18 +1,28 @@
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../feed_tone.dart';
+import '../photo_tools.dart';
 import '../story_art.dart';
+import '../story_stickers.dart';
 import '../story_style.dart';
 import 'story_board.dart';
+import 'story_frame_tool.dart';
+import 'story_sticker_sheet.dart';
 import 'story_text_tool.dart';
 import 'story_tool_parts.dart';
 import 'upload_parts.dart';
 
-enum _Tool { text }
+enum _Tool { text, stickers, frame }
+
+/// 얹는 사진의 긴 쪽.
+const _stickerSide = 1280;
 
 /// 스토리 꾸미기. 사진 판은 올릴 사진과 똑같이 그리고, 그 위에 도구를 놓는다.
 /// 사진 판의 너비와, 사진 판의 위부터 화면 아래까지의 높이를 받는다.
@@ -51,6 +61,7 @@ class StoryEditor extends StatefulWidget {
 
 class StoryEditorState extends State<StoryEditor> {
   final _text = StoryTextController();
+  final _caption = TextEditingController();
   _Tool? _tool;
   StoryItem? _draft;
   StoryDrag? _drag;
@@ -64,6 +75,7 @@ class StoryEditorState extends State<StoryEditor> {
   @override
   void dispose() {
     _text.dispose();
+    _caption.dispose();
     super.dispose();
   }
 
@@ -101,9 +113,7 @@ class StoryEditorState extends State<StoryEditor> {
   void _done() {
     if (_draft case final draft?) {
       final before = widget.art.find(draft.id)?.at;
-      final item = switch (draft.look) {
-        TextLook() => StoryTextTool.lay(draft, _bar, _scale),
-      };
+      final item = draft.look is TextLook ? StoryTextTool.lay(draft, _bar, _scale) : draft;
       widget.onArt(
         item.look is TextLook && (item.look as TextLook).text.trim().isEmpty
             ? widget.art.remove(item.id)
@@ -119,7 +129,48 @@ class StoryEditorState extends State<StoryEditor> {
     switch (item?.look) {
       case null || TextLook():
         _write(item);
+      case final FrameLook look:
+        _frame(item!.copyWith(look: look, at: const Placed()));
+      case final StyledLook look:
+        AppHaptics.select();
+        // 누를 때마다 모양이 바뀐다
+        widget.onArt(widget.art.put(item!.copyWith(look: look.next)));
     }
+  }
+
+  void _frame(StoryItem item) {
+    _caption.text = (item.look as FrameLook).caption;
+    _use(_Tool.frame);
+    setState(() => _draft = item);
+  }
+
+  /// 판에서 고른 스티커를 가운데에 얹는다.
+  Future<void> _stick() async {
+    _use(_Tool.stickers);
+    final pick = await showStickerSheet(context);
+    if (!mounted) return;
+    final look = switch (pick) {
+      null => null,
+      EmojiPick(:final value) => EmojiLook(value),
+      CharacterPick(:final avatar) => CharacterLook(avatar, await _asset(CharacterLook.asset(avatar))),
+      KindPick(kind: StickerKind.time) => TimeLook(DateTime.now()),
+      KindPick(kind: StickerKind.date) => DateLook(DateTime.now()),
+      KindPick(:final kind) => await _photoLook(isFrame: kind == StickerKind.frame),
+    };
+    if (!mounted) return;
+    if (look is FrameLook) return _frame(StoryItem(look));
+    if (look != null) widget.onArt(widget.art.put(StoryItem(look)));
+    _use(null);
+  }
+
+  Future<ui.Image> _asset(String asset) async =>
+      decodePhoto((await rootBundle.load(asset)).buffer.asUint8List(), _stickerSide);
+
+  Future<StoryLook?> _photoLook({required bool isFrame}) async {
+    final photo = (await pickPhotoDrafts(context, max: 1)).firstOrNull;
+    if (photo == null) return null;
+    final image = await decodePhoto(photo.bytes, _stickerSide);
+    return isFrame ? FrameLook(image, takenAt(photo.bytes) ?? DateTime.now()) : PhotoLook(image);
   }
 
   void _pickColor(Color color) {
@@ -214,6 +265,21 @@ class StoryEditorState extends State<StoryEditor> {
                 onDropper: _startPicking,
                 onDone: _done,
               ),
+            )
+          else if (_tool == _Tool.frame && draft != null)
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: board,
+              child: StoryFrameTool(
+                item: draft,
+                controller: _caption,
+                scale: _scale,
+                onChanged: (look) => setState(() => _draft = _draft!.copyWith(look: look)),
+                onClose: () => _use(null),
+                onDone: _done,
+              ),
             ),
         ],
       );
@@ -230,6 +296,11 @@ class StoryEditorState extends State<StoryEditor> {
     spacing: 8,
     children: [
       _toolButton('글자', onTap: _write, child: const _Aa()),
+      _toolButton(
+        '스티커',
+        onTap: _stick,
+        child: const LineIcon(FeedGlyph.sticker, color: AppColors.onSolid),
+      ),
       Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Semantics(

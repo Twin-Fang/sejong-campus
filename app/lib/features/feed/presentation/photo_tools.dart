@@ -98,3 +98,18 @@ Future<ui.Image> decodePhoto(Uint8List bytes, int side) async {
   codec.dispose();
   return frame.image;
 }
+
+final _exifTime = RegExp(r'(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)\x00');
+
+/// 사진을 찍은 때. 사진에 적혀 있지 않으면 null이다.
+DateTime? takenAt(Uint8List bytes) {
+  // 사진 정보는 파일의 앞에 있고, 고친 때 다음에 찍은 때가 적힌다
+  final head = String.fromCharCodes(bytes, 0, min(bytes.length, 65536));
+  final parts = _exifTime
+      .allMatches(head)
+      .lastOrNull
+      ?.groups([1, 2, 3, 4, 5, 6])
+      .map((part) => int.parse(part!))
+      .toList();
+  return parts == null || parts[0] == 0 ? null : DateTime(parts[0], parts[1], parts[2], parts[3], parts[4], parts[5]);
+}

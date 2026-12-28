@@ -122,4 +122,9 @@ abstract final class FeedGlyph {
   static const alignLeft = 'M3 5h18M3 12h12M3 19h8';
   static const alignRight = 'M3 5h18M9 12h12M13 19h8';
   static const dropper = 'm13 7 4 4M15 9l3.5-3.5a2.1 2.1 0 0 0-3-3L12 6M12.5 8 4.5 16 4 20l4-.5 8-8';
+  static const picture =
+      'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM3.5 17 9 11.5l4 4 3-2.5 4.5 4M15.5 8v.01';
+  static const frame = 'M4 3h16v18H4ZM7.5 6.5h9v9h-9Z';
+  static const clock = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7.5V12l3 2';
+  static const day = 'M4 5h16v15.5H4ZM4 10h16M8.5 2.5v4M15.5 2.5v4';
 }

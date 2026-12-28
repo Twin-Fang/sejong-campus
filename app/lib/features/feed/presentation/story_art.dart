@@ -123,7 +123,7 @@ class StoryItem {
 }
 
 /// 얹은 것의 모양. 가운데가 (0, 0)인 자리에 그린다.
-sealed class StoryLook {
+abstract class StoryLook {
   const StoryLook();
 
   /// 화면 낭독기가 읽는 이름.
