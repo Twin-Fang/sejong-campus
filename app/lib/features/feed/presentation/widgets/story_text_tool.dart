@@ -63,6 +63,7 @@ class StoryTextTool extends StatefulWidget {
     required this.onDropper,
     required this.onDone,
     required this.bar,
+    this.startsWithColors = false,
   });
 
   final StoryItem item;
@@ -76,6 +77,9 @@ class StoryTextTool extends StatefulWidget {
 
   /// 도구 막대의 아래가 놓이는 높이.
   final double bar;
+
+  /// 색 고르기를 먼저 보인다. 사진에서 색을 고르고 돌아왔을 때다.
+  final bool startsWithColors;
 
   /// 도구 막대가 놓일 높이. [visible]은 자판 위로 보이는 높이다.
   static double barOf(double board, double visible, {required bool hasKeyboard}) =>
@@ -95,7 +99,7 @@ class StoryTextTool extends StatefulWidget {
 }
 
 class _StoryTextToolState extends State<StoryTextTool> {
-  bool _hasColors = false;
+  late bool _hasColors = widget.startsWithColors;
 
   TextLook get _look => widget.item.look as TextLook;
 

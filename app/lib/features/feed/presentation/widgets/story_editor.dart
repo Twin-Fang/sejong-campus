@@ -71,7 +71,7 @@ class StoryEditorState extends State<StoryEditor> {
   StoryDrag? _drag;
   StoryBrush _brush = firstBrush;
   Stroke? _live;
-  bool _isOpen = false, _isPicking = false, _hasMenu = false, _isSaving = false;
+  bool _isOpen = false, _isPicking = false, _hasPicked = false, _hasMenu = false, _isSaving = false;
 
   /// 사진 판의 너비와 글자 도구 막대가 놓인 높이. 줄을 나눌 때 쓴다.
   double _width = 0, _bar = 0;
@@ -90,7 +90,7 @@ class StoryEditorState extends State<StoryEditor> {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _tool = tool;
-      _isPicking = _hasMenu = false;
+      _isPicking = _hasPicked = _hasMenu = false;
       if (tool == null) _draft = null;
     });
     widget.onBusy(tool != null);
@@ -196,6 +196,7 @@ class StoryEditorState extends State<StoryEditor> {
 
   void _pickColor(Color color) {
     setState(() {
+      _hasPicked = true;
       _isPicking = false;
       if (_draft case StoryItem(look: final TextLook look)) {
         _draft = _draft!.copyWith(look: look.copyWith(color: color));
@@ -288,6 +289,7 @@ class StoryEditorState extends State<StoryEditor> {
                 controller: _text,
                 width: _width,
                 bar: _bar,
+                startsWithColors: _hasPicked,
                 onChanged: (look) => setState(() => _draft = _draft!.copyWith(look: look)),
                 onDropper: _startPicking,
                 onDone: _done,
@@ -369,6 +371,16 @@ class StoryEditorState extends State<StoryEditor> {
         '스티커',
         onTap: _stick,
         child: const LineIcon(FeedGlyph.sticker, color: AppColors.onSolid),
+      ),
+      _toolButton(
+        '필터',
+        onTap: () => _use(_Tool.filter),
+        child: const LineIcon(FeedGlyph.sparkle, filled: true, strokeWidth: 1, color: AppColors.onSolid),
+      ),
+      _toolButton(
+        '그리기',
+        onTap: () => _use(_Tool.draw),
+        child: const LineIcon(FeedGlyph.scribble, color: AppColors.onSolid),
       ),
       if (_isOpen)
         _toolButton(

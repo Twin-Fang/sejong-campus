@@ -333,6 +333,9 @@ class StoryCarousel<T> extends StatefulWidget {
 }
 
 class _StoryCarouselState<T> extends State<StoryCarousel<T>> {
+  /// 튕긴 속도로 더 가는 시간(초).
+  static const _glide = .2;
+
   final _scroll = ScrollController();
   late final _keys = {for (final option in widget.options) option.value: GlobalKey()};
 
@@ -364,22 +367,28 @@ class _StoryCarouselState<T> extends State<StoryCarousel<T>> {
     );
   }
 
-  /// 가운데에서 떨어진 거리.
+  /// 가운데에서 오른쪽으로 떨어진 거리.
   double _away(T value) {
     final box = _keys[value]!.currentContext!.findRenderObject()! as RenderBox;
     final list = context.findRenderObject()! as RenderBox;
-    return (box.localToGlobal(box.size.center(Offset.zero), ancestor: list).dx - list.size.width / 2).abs();
+    return box.localToGlobal(box.size.center(Offset.zero), ancestor: list).dx - list.size.width / 2;
   }
 
+  /// 목록을 [moved]만큼 더 밀었을 때 가운데에 가장 가까운 것.
+  T _nearest(double moved) => _keys.keys.reduce((a, b) => (_away(a) - moved).abs() <= (_away(b) - moved).abs() ? a : b);
+
   bool _onEnd(ScrollEndNotification end) {
-    // 밀던 것이 끝난 뒤에 자리를 맞춘다
+    // 튕긴 만큼 더 가서 멈춘다
+    final moved = -(end.dragDetails?.primaryVelocity ?? 0) * _glide;
+    // 밀던 것이 끝난 뒤에 자리를 맞춘다. 끝난 다음에는 새로 그릴 화면이 없을 수 있다
+    WidgetsBinding.instance.scheduleFrame();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final near = _keys.keys.reduce((a, b) => _away(a) <= _away(b) ? a : b);
+      final near = _nearest(moved);
       if (near != widget.value) {
         AppHaptics.select();
         widget.onChanged(near);
-      } else if (_away(near) > 1) {
+      } else if (_away(near).abs() > 1) {
         _center();
       }
     });
@@ -393,6 +402,7 @@ class _StoryCarouselState<T> extends State<StoryCarousel<T>> {
       child: SingleChildScrollView(
         controller: _scroll,
         scrollDirection: Axis.horizontal,
+        physics: const _HeldPhysics(),
         padding: EdgeInsets.symmetric(horizontal: box.maxWidth / 2),
         child: Row(
           spacing: widget.gap,
@@ -419,6 +429,17 @@ class _StoryCarouselState<T> extends State<StoryCarousel<T>> {
       ),
     ),
   );
+}
+
+/// 손을 떼면 그 자리에서 멈춘다. 멈출 자리는 목록이 정한다.
+class _HeldPhysics extends ScrollPhysics {
+  const _HeldPhysics({super.parent});
+
+  @override
+  _HeldPhysics applyTo(ScrollPhysics? ancestor) => _HeldPhysics(parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) => null;
 }
 
 /// 사진을 눌러 그 자리의 색을 고른다. 누른 채 옮기면 색이 따라 바뀐다.
