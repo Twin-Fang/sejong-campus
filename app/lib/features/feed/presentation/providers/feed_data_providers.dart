@@ -224,8 +224,27 @@ final storiesProvider = AsyncNotifierProvider.autoDispose<StoriesNotifier, List<
 class StoriesNotifier extends StudentValueNotifier<List<StoryGroup>> {
   StoriesNotifier() : super((ref) => ref.read(feedRepositoryProvider).getStories());
 
+  final _liking = <String>{};
+
   /// 본 것으로 표시한다. 순서는 다음에 받을 때 바뀐다.
-  void see(String storyId) {
+  void see(String storyId) => _change(storyId, (story) => story.copyWith(seen: true));
+
+  /// 바로 바꾸고 요청이 실패하면 되돌린 뒤 오류를 던진다.
+  Future<void> setLiked(String id, {required bool liked}) async {
+    final ref = this.ref;
+    if (!_liking.add(id)) return;
+    _change(id, (story) => story.copyWith(liked: liked));
+    try {
+      await ref.read(feedRepositoryProvider).setLike((kind: FeedTargetKind.story, id: id), liked: liked);
+    } catch (_) {
+      if (ref.mounted) _change(id, (story) => story.copyWith(liked: !liked));
+      rethrow;
+    } finally {
+      _liking.remove(id);
+    }
+  }
+
+  void _change(String storyId, Story Function(Story story) change) {
     if (state.value case final groups?) {
       put([
         for (final group in groups)
@@ -233,18 +252,7 @@ class StoriesNotifier extends StudentValueNotifier<List<StoryGroup>> {
             author: group.author,
             mine: group.mine,
             friend: group.friend,
-            stories: [
-              for (final story in group.stories)
-                Story(
-                  id: story.id,
-                  photo: story.photo,
-                  content: story.content,
-                  audience: story.audience,
-                  seen: story.seen || story.id == storyId,
-                  createdAt: story.createdAt,
-                  uploader: story.uploader,
-                ),
-            ],
+            stories: [for (final story in group.stories) story.id == storyId ? change(story) : story],
           ),
       ]);
     }

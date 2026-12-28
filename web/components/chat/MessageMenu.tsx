@@ -36,6 +36,7 @@ export function actsOf(message: ChatMessage, { mine, closed, pinned, sendable }:
   return Object.values(acts).some(Boolean) ? acts : null;
 }
 export type Acts = NonNullable<ReturnType<typeof actsOf>>;
+export const ONLY_REACT: Acts = { react: true, reactors: false, copy: false, reply: false, pin: false, report: false };
 
 /** 메시지 메뉴. 누른 자리에 뜨고, 휴대폰 폭에서는 말풍선의 아래나 위에 뜬다. 공감 줄은 넓은 화면에서는 메뉴의 맨 위에 있고, 휴대폰 폭에서는 따로 떨어져 있다 */
 export function MessageMenu({ message, spot, mine, acts, onReact, onReactors, onReply, onClose }: { message: ChatMessage; spot: Spot; mine: boolean; acts: Acts; onReact: (type: ChatReactionType | null) => void; /** 누가 공감했는지 보기 */ onReactors: () => void; onReply: () => void; onClose: () => void }) {

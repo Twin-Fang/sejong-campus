@@ -7,6 +7,45 @@ import '../../../game/domain/entities/game.dart';
 /// 서버의 ChatMessageType. joined와 left는 들어오고 나간 안내, notice는 방이 딸린 서비스가 남긴 안내다.
 enum ChatMessageType { message, joined, left, notice }
 
+/// 메시지에 다는 공감. 차례는 서버와 고르는 줄이 같다.
+enum ChatReactionType {
+  heart('HEART'),
+  thumbsUp('THUMBS_UP'),
+  check('CHECK'),
+  laugh('LAUGH'),
+  surprised('SURPRISED'),
+  sad('SAD');
+
+  const ChatReactionType(this.code);
+
+  /// 이 버전의 앱이 모르는 종류면 null이다.
+  static ChatReactionType? of(Object? code) => values.where((type) => type.code == code).firstOrNull;
+
+  final String code;
+}
+
+/// 메시지에 달린 공감. 아무도 하지 않은 종류는 없고, 내가 하지 않았으면 [mine]이 null이다.
+class ChatReactions {
+  const ChatReactions(this.counts, this.mine);
+
+  static const none = ChatReactions({}, null);
+
+  final Map<ChatReactionType, int> counts;
+  final ChatReactionType? mine;
+
+  /// 내 공감을 [type]으로 바꾼 것. null이면 거둔다.
+  ChatReactions react(ChatReactionType? type) => ChatReactions({
+    for (final it in ChatReactionType.values)
+      if ((counts[it] ?? 0) - (it == mine ? 1 : 0) + (it == type ? 1 : 0) case final count when count > 0) it: count,
+  }, type);
+}
+
+/// 실시간으로 온 공감. 그 메시지의 공감 전부이고, 순서가 바뀌어 올 수 있어 [version]이 큰 것만 따른다.
+typedef ChatReactionChange = ({String roomId, String messageId, int version, ChatReactions reactions});
+
+/// 공감한 사람.
+typedef ChatReactor = ({String participantId, String name, Avatar avatar, ChatReactionType type});
+
 /// 채팅 목록을 나누는 서비스. 이름은 서버의 ChatDomain과 같다.
 enum ChatDomain { market, club, friend, course, team, gather }
 
@@ -60,6 +99,33 @@ typedef ChatStory = ({String? id, String? memberId, String? photo});
 /// 메시지로 온 이모티콘. 막은 묶음이면 [packId]와 [name], [url]이 null이다.
 typedef SentEmoticon = ({String id, String? packId, String? name, String? url});
 
+/// 채팅으로 보낸 피드의 글이나 스토리. 지웠거나 볼 수 없으면 [isStory] 말고는 비어 있다. [photo]는 사진을 받을 주소다.
+class ChatShared {
+  const ChatShared({
+    required this.isStory,
+    required this.avatar,
+    required this.isOfficial,
+    this.id,
+    this.memberId,
+    this.name,
+    this.logoUrl,
+    this.photo,
+    this.content,
+  });
+
+  final bool isStory;
+  final String? id;
+
+  /// 단체가 올렸으면([isOfficial]) 공식 계정의 id다.
+  final String? memberId;
+  final String? name;
+  final Avatar avatar;
+  final bool isOfficial;
+  final String? logoUrl;
+  final String? photo;
+  final String? content;
+}
+
 class ChatMessage {
   const ChatMessage({
     required this.roomId,
@@ -79,6 +145,8 @@ class ChatMessage {
     this.story,
     this.emoticon,
     this.game,
+    this.shared,
+    this.reactions = ChatReactions.none,
   });
 
   final String roomId;
@@ -116,6 +184,12 @@ class ChatMessage {
 
   /// 미니게임의 방이나 결과가 아니면 null이다. [text]에는 같은 내용이 글로 있다.
   final SharedGame? game;
+
+  /// 피드의 글이나 스토리를 보낸 것이 아니면 null이다. 있으면 [text]는 "게시물을 보냈어요" 같은 안내라 카드만 그린다.
+  final ChatShared? shared;
+
+  /// 받았을 때의 공감. 그 뒤에 바뀐 것은 방의 상태에 있다.
+  final ChatReactions reactions;
 
   bool get isNote => type != ChatMessageType.message;
 }

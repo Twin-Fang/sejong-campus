@@ -20,6 +20,9 @@ abstract interface class ChatListener {
   /// 보고 있는 방에서 누가 읽었다.
   void onRead(ChatRead read);
 
+  /// 보고 있는 방의 메시지에 공감이 바뀌었다.
+  void onReaction(ChatReactionChange change);
+
   /// 끊긴 동안의 것은 오지 않으므로 듣는 쪽이 이어 받는다.
   void onConnected();
 }
@@ -85,6 +88,7 @@ class ChatSocket {
           _failures = 0;
           client.subscribe(destination: '/topic/sejong-campus.chat.$_memberId', callback: _receive);
           client.subscribe(destination: '/topic/sejong-campus.chat-read.$_memberId', callback: _receiveRead);
+          client.subscribe(destination: '/topic/sejong-campus.chat-reaction.$_memberId', callback: _receiveReaction);
           for (final listener in [..._listeners]) {
             listener.onConnected();
           }
@@ -117,6 +121,13 @@ class ChatSocket {
     final read = chatReadFromJson(jsonDecode(frame.body!) as Map<String, dynamic>);
     for (final listener in [..._listeners]) {
       listener.onRead(read);
+    }
+  }
+
+  void _receiveReaction(StompFrame frame) {
+    final change = chatReactionChangeFromJson(jsonDecode(frame.body!) as Map<String, dynamic>);
+    for (final listener in [..._listeners]) {
+      listener.onReaction(change);
     }
   }
 }

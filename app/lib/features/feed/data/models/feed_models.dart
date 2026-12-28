@@ -67,14 +67,18 @@ StoryGroup storyGroupFromJson(Map<String, dynamic> json) => StoryGroup(
       content: story['content'] as String,
       audience: _byCode(FeedAudience.values, story['audience']),
       seen: story['seen'] as bool,
+      liked: story['liked'] as bool,
       createdAt: _time(story['createdAt']),
       uploader: uploaderFromJson(story['uploader']),
     ),
   ),
 );
 
-StoryViewer storyViewerFromJson(Map<String, dynamic> json) =>
-    (member: feedMemberFromJson(json['member'] as Map<String, dynamic>), viewedAt: _time(json['viewedAt']));
+StoryViewer storyViewerFromJson(Map<String, dynamic> json) => (
+  member: feedMemberFromJson(json['member'] as Map<String, dynamic>),
+  viewedAt: _time(json['viewedAt']),
+  liked: json['liked'] as bool,
+);
 
 FeedProfile feedProfileFromJson(Map<String, dynamic> json) => FeedProfile(
   member: feedMemberFromJson(json['member'] as Map<String, dynamic>),
