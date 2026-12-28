@@ -10,6 +10,7 @@ import '../../../../core/theme/app_haptics.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/theme/drop_motion.dart';
+import '../../../../core/widgets/swipe_back_page.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/search_drop.dart';
@@ -61,10 +62,10 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final route = ModalRoute.of(context)!.animation;
+    final route = ownMotionOf(context);
     if (route == _route) return;
     _route?.removeListener(_onRoute);
-    _route = route?..addListener(_onRoute);
+    _route = route..addListener(_onRoute);
   }
 
   @override

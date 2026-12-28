@@ -70,24 +70,24 @@ class BackScaffoldState extends State<BackScaffold> {
     if ((_isChanged?.call() ?? false) && !await askToLeave(context)) return;
     if (!mounted) return;
     if (widget.onBack case final onBack?) return onBack();
-    context.canPop() ? context.pop() : context.go('/');
+    final navigator = Navigator.of(context);
+    navigator.canPop() ? navigator.pop() : context.go('/');
   }
 
   @override
   Widget build(BuildContext context) {
     final BackScaffold(:body, :title, :subtitle, :actions, :overPicture) = widget;
-    final intercepts = widget.onBack != null || _isChanged != null;
     // 사진 보기처럼 주소가 없는 화면에서는 주소를 읽지 않는다
     final url = widget.canShare && ModalRoute.of(context)?.settings is Page
         ? shareUrl(GoRouterState.of(context).uri)
         : null;
     return PopScope(
-      canPop: !intercepts && context.canPop(),
+      canPop: widget.onBack == null && Navigator.canPop(context),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
       child: EdgeSwipeBack(
-        enabled: intercepts,
+        enabled: widget.onBack != null || _isChanged != null,
         child: Scaffold(
           extendBodyBehindAppBar: overPicture,
           appBar: AppBar(

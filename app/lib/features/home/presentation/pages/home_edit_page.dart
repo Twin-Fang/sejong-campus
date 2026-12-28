@@ -118,7 +118,7 @@ class _HomeEditPageState extends ConsumerState<HomeEditPage> {
     final layout = _draft ?? ref.watch(homeLayoutProvider);
     return BackScaffold(
       title: '홈 꾸미기',
-      onBack: _leave,
+      onBack: _draft == null ? null : _leave,
       actions: [
         Padding(
           padding: const EdgeInsets.only(right: AppSpace.s20),

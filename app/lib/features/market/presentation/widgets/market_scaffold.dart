@@ -83,7 +83,7 @@ class MarketScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = isForm ? null : shareUrl(GoRouterState.of(context).uri);
     return PopScope(
-      canPop: isChanged == null && context.canPop(),
+      canPop: context.canPop(),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _leave(context);
       },
