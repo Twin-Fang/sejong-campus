@@ -122,6 +122,8 @@ MemberCounts memberCountsFromJson(Json json) => (
   today: json['today'] as int,
   recent: json['recent'] as int,
   suspended: json['suspended'] as int,
+  online: json['online'] as int,
+  visited: json['visited'] as int,
 );
 
 MemberSummary memberSummaryFromJson(Json json) => (
@@ -130,6 +132,7 @@ MemberSummary memberSummaryFromJson(Json json) => (
   name: json['name'] as String,
   major: json['major'] as String?,
   joinedAt: DateTime.parse(json['joinedAt'] as String),
+  lastSeenAt: _at(json['lastSeenAt']),
   suspended: [
     for (final scope in SuspensionScope.values)
       if (json['${scope.name}Suspended'] as bool) scope,

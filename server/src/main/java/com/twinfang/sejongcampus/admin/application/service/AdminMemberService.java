@@ -11,6 +11,7 @@ import com.twinfang.sejongcampus.admin.application.dto.response.AdminQuestionRes
 import com.twinfang.sejongcampus.admin.application.dto.response.MemberActivityResponse;
 import com.twinfang.sejongcampus.admin.core.AdminActionType;
 import com.twinfang.sejongcampus.admin.core.MemberActivityKind;
+import com.twinfang.sejongcampus.admin.core.MemberSeen;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminMemberRepository;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.MemberActivityRepository;
@@ -70,9 +71,10 @@ public class AdminMemberService {
   private final MemberActivityRepository memberActivityRepository;
   private final FileService fileService;
 
+  /** seen이 null이면 접속으로 거르지 않고 최근에 가입한 순서로 준다 */
   @Transactional(readOnly = true)
-  public Page<AdminMemberSummaryResponse> search(String query, boolean suspendedOnly, int page, int size) {
-    return adminMemberRepository.search(query.strip(), suspendedOnly, PageRequest.of(page, size));
+  public Page<AdminMemberSummaryResponse> search(String query, boolean suspendedOnly, MemberSeen seen, int page, int size) {
+    return adminMemberRepository.search(query.strip(), suspendedOnly, seen, PageRequest.of(page, size));
   }
 
   @Transactional(readOnly = true)

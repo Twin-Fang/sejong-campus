@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus.auth.infrastructure.config;
 
+import com.twinfang.sejongcampus.member.application.service.PresenceRecorder;
 import com.twinfang.sejongcampus.member.infrastructure.repository.SuspensionRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -26,6 +27,7 @@ public class SuspensionFilter extends OncePerRequestFilter {
 
   private final SuspensionRepository suspensionRepository;
   private final AuthErrorResponseWriter authErrorResponseWriter;
+  private final PresenceRecorder presenceRecorder;
 
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -35,10 +37,13 @@ public class SuspensionFilter extends OncePerRequestFilter {
   @Override
   protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
-    if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken token
-        && !suspensionRepository.canUseService(UUID.fromString(token.getName()))) {
-      authErrorResponseWriter.commence(request, response, null);
-      return;
+    if (SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken token) {
+      UUID memberId = UUID.fromString(token.getName());
+      if (!suspensionRepository.canUseService(memberId)) {
+        authErrorResponseWriter.commence(request, response, null);
+        return;
+      }
+      presenceRecorder.record(memberId);
     }
     chain.doFilter(request, response);
   }

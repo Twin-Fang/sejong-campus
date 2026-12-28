@@ -42,7 +42,7 @@ public class AppAdminMemberController {
   // 학번과 이름이 접속 로그에 남지 않게 주소가 아니라 본문으로 받는다
   @PostMapping("/search")
   public PagedModel<AppMemberSummaryResponse> search(@Valid @RequestBody AppMemberSearchRequest request) {
-    return new PagedModel<>(adminMemberService.search(request.query(), request.suspendedOnly(), request.page(), PAGE_SIZE)
+    return new PagedModel<>(adminMemberService.search(request.query(), request.suspendedOnly(), request.seen(), request.page(), PAGE_SIZE)
         .map(AppMemberSummaryResponse::of));
   }
 

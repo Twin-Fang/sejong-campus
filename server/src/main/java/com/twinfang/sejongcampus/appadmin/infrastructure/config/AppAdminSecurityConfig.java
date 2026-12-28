@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.appadmin.infrastructure.repository.AppAdminRepo
 import com.twinfang.sejongcampus.auth.application.service.SessionCookie;
 import com.twinfang.sejongcampus.auth.infrastructure.config.AuthErrorResponseWriter;
 import com.twinfang.sejongcampus.auth.infrastructure.config.SuspensionFilter;
+import com.twinfang.sejongcampus.member.application.service.PresenceRecorder;
 import com.twinfang.sejongcampus.member.infrastructure.repository.SuspensionRepository;
 import jakarta.servlet.http.Cookie;
 import org.springframework.context.annotation.Bean;
@@ -27,7 +28,7 @@ public class AppAdminSecurityConfig {
   @Bean
   @Order(2)
   public SecurityFilterChain appAdminSecurityFilterChain(HttpSecurity http, AppAdminRepository appAdminRepository,
-      SuspensionRepository suspensionRepository, AuthErrorResponseWriter authErrorResponseWriter) throws Exception {
+      SuspensionRepository suspensionRepository, PresenceRecorder presenceRecorder, AuthErrorResponseWriter authErrorResponseWriter) throws Exception {
     return http
         .securityMatcher("/api/app-admin/**")
         .cors(Customizer.withDefaults())
@@ -43,7 +44,8 @@ public class AppAdminSecurityConfig {
             .authenticationEntryPoint(authErrorResponseWriter)
             .jwt(Customizer.withDefaults()))
         // 탈퇴하거나 정지된 학생을 먼저 거절하고, 남은 학생이 등록됐는지 본다
-        .addFilterAfter(new SuspensionFilter(suspensionRepository, authErrorResponseWriter), BearerTokenAuthenticationFilter.class)
+        .addFilterAfter(new SuspensionFilter(suspensionRepository, authErrorResponseWriter, presenceRecorder),
+            BearerTokenAuthenticationFilter.class)
         .addFilterAfter(new AppAdminFilter(appAdminRepository, authErrorResponseWriter), SuspensionFilter.class)
         .build();
   }

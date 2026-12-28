@@ -90,11 +90,11 @@ class AdminRepository {
   Future<MemberCounts> getMemberCounts() => _guard(() async => memberCountsFromJson(await _getJson('/members/counts')));
 
   /// 학번과 이름이 서버의 접속 로그에 남지 않게 검색어를 본문으로 보낸다.
-  Future<Paged<MemberSummary>> searchMembers(String query, int page, {required bool isSuspendedOnly}) => _guard(
+  Future<Paged<MemberSummary>> searchMembers(String query, int page, MemberFilter filter) => _guard(
     () async => pagedFromJson(
       (await _dio.post<Json>(
         '$adminRoot/members/search',
-        data: {'query': query, 'suspendedOnly': isSuspendedOnly, 'page': page},
+        data: {'query': query, 'suspendedOnly': filter == MemberFilter.suspended, 'seen': filter.seen, 'page': page},
       )).data!,
       memberSummaryFromJson,
     ),
