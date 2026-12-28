@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/new_id.dart';
 import 'photo_tools.dart';
+import 'story_ink.dart';
 
 // 웹의 web/lib/story.ts와 값과 그리는 방법이 같다. 고치면 함께 고친다
 
@@ -296,18 +297,21 @@ Color contrastOf(Color color) =>
 
 /// 꾸민 것 모두. [photo]는 처음 자리에서 옮기고 키운 만큼이다.
 class StoryArt {
-  const StoryArt({this.items = const [], this.photo = photoHome});
+  const StoryArt({this.items = const [], this.strokes = const [], this.photo = photoHome});
 
   /// 뒤에 있을수록 위에 놓인다.
   final List<StoryItem> items;
+
+  /// 그린 획. 얹은 것보다 아래에 놓인다.
+  final List<Stroke> strokes;
   final Placed photo;
 
   static const photoHome = Placed(center: Offset(540, 960));
 
-  bool get isBlank => items.isEmpty && photo == photoHome;
+  bool get isBlank => items.isEmpty && strokes.isEmpty && photo == photoHome;
 
-  StoryArt copyWith({List<StoryItem>? items, Placed? photo}) =>
-      StoryArt(items: items ?? this.items, photo: photo ?? this.photo);
+  StoryArt copyWith({List<StoryItem>? items, List<Stroke>? strokes, Placed? photo}) =>
+      StoryArt(items: items ?? this.items, strokes: strokes ?? this.strokes, photo: photo ?? this.photo);
 
   StoryItem? find(String id) => items.where((item) => item.id == id).firstOrNull;
 
@@ -351,8 +355,9 @@ class StoryPhoto {
 }
 
 /// 화면과 올릴 사진을 똑같이 그린다. 캔버스의 한 칸이 스토리 사진의 한 칸이다.
+/// [live]는 그리는 중인 획이다.
 /// [draft]는 지금 고치는 것이다. 나머지를 어둡게 하고 맨 위에 그린다.
-void paintStory(Canvas canvas, StoryPhoto photo, StoryArt art, {StoryItem? draft}) {
+void paintStory(Canvas canvas, StoryPhoto photo, StoryArt art, {StoryItem? draft, Stroke? live}) {
   const all = Rect.fromLTWH(0, 0, 1080, 1920);
   canvas
     ..clipRect(all)
@@ -368,6 +373,7 @@ void paintStory(Canvas canvas, StoryPhoto photo, StoryArt art, {StoryItem? draft
       Paint()..filterQuality = FilterQuality.medium,
     );
   });
+  paintInk(canvas, art.strokes, live);
   for (final item in art.items) {
     if (item.id != draft?.id) _place(canvas, item.at, () => item.look.paint(canvas));
   }
@@ -407,18 +413,20 @@ Future<PhotoDraft> renderStory(StoryPhoto photo, StoryArt art) async {
 }
 
 class StoryPainter extends CustomPainter {
-  const StoryPainter(this.photo, this.art, {this.draft});
+  const StoryPainter(this.photo, this.art, {this.draft, this.live});
 
   final StoryPhoto photo;
   final StoryArt art;
   final StoryItem? draft;
+  final Stroke? live;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / storySize.width);
-    paintStory(canvas, photo, art, draft: draft);
+    paintStory(canvas, photo, art, draft: draft, live: live);
   }
 
   @override
-  bool shouldRepaint(StoryPainter old) => old.photo != photo || old.art != art || old.draft != draft;
+  bool shouldRepaint(StoryPainter old) =>
+      old.photo != photo || old.art != art || old.draft != draft || old.live != live;
 }

@@ -127,4 +127,8 @@ abstract final class FeedGlyph {
   static const frame = 'M4 3h16v18H4ZM7.5 6.5h9v9h-9Z';
   static const clock = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7.5V12l3 2';
   static const day = 'M4 5h16v15.5H4ZM4 10h16M8.5 2.5v4M15.5 2.5v4';
+  static const pen = 'M12 4 8.5 13v7h7v-7Z';
+  static const marker = 'm9.5 9 5-3.5V11M8 13h8v7H8ZM9.5 11h5';
+  static const neon = 'M12 11v9M12 4v.01M7.5 6v.01M16.5 6v.01M5.5 10.5v.01M18.5 10.5v.01M6.5 15v.01M17.5 15v.01';
+  static const eraser = 'M8 4h8v16H8ZM8 12h8M10 16h4';
 }

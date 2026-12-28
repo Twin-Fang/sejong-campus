@@ -9,6 +9,7 @@ import '../../../../core/theme/app_motion.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../feed_tone.dart';
 import '../story_art.dart';
+import '../story_ink.dart';
 
 /// 이만큼 움직이기 전에는 누른 것으로 본다.
 const _slop = 6.0;
@@ -35,6 +36,7 @@ class StoryBoard extends StatefulWidget {
     required this.onTap,
     required this.onDrag,
     this.draft,
+    this.live,
   });
 
   final StoryPhoto? photo;
@@ -46,6 +48,9 @@ class StoryBoard extends StatefulWidget {
 
   /// 지금 고치는 것.
   final StoryItem? draft;
+
+  /// 그리는 중인 획.
+  final Stroke? live;
 
   /// 다른 도구를 쓰는 중이라 얹은 것을 만지지 않는다.
   final bool isStill;
@@ -104,7 +109,7 @@ class _StoryBoardState extends State<StoryBoard> {
     );
     final art = widget.art;
     if (isPhoto) return widget.onArt(art.copyWith(photo: _now));
-    if (art.find(id) case final item?) widget.onArt((_hasMoved ? art : art.lift(id)).put(item.copyWith(at: _now)));
+    if (art.find(id) case final item?) widget.onArt(art.lift(id).put(item.copyWith(at: _now)));
   }
 
   void _restart() {
@@ -185,11 +190,6 @@ class _StoryBoardState extends State<StoryBoard> {
   Map<CustomSemanticsAction, VoidCallback> _actions(StoryItem item) {
     const step = 72.0, grow = 1.2, turn = pi / 12;
     final at = item.at;
-    void place(Placed next) {
-      _hasMoved = true;
-      _move(item.id, next);
-    }
-
     return {
       for (final (label, next) in [
         ('위로 옮기기', at.copyWith(center: at.center.translate(0, -step))),
@@ -201,7 +201,7 @@ class _StoryBoardState extends State<StoryBoard> {
         ('왼쪽으로 돌리기', at.copyWith(angle: at.angle - turn)),
         ('오른쪽으로 돌리기', at.copyWith(angle: at.angle + turn)),
       ])
-        CustomSemanticsAction(label: label): () => place(next),
+        CustomSemanticsAction(label: label): () => _move(item.id, next),
       const CustomSemanticsAction(label: '지우기'): () => widget.onArt(widget.art.remove(item.id)),
     };
   }
@@ -231,7 +231,9 @@ class _StoryBoardState extends State<StoryBoard> {
                           label: '올릴 사진',
                           image: true,
                           child: RepaintBoundary(
-                            child: CustomPaint(painter: StoryPainter(photo, widget.shown, draft: widget.draft)),
+                            child: CustomPaint(
+                              painter: StoryPainter(photo, widget.shown, draft: widget.draft, live: widget.live),
+                            ),
                           ),
                         ),
                 ),

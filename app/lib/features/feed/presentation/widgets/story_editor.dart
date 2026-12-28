@@ -10,16 +10,18 @@ import '../../../../core/widgets/line_icon.dart';
 import '../feed_tone.dart';
 import '../photo_tools.dart';
 import '../story_art.dart';
+import '../story_ink.dart';
 import '../story_stickers.dart';
 import '../story_style.dart';
 import 'story_board.dart';
+import 'story_draw_tool.dart';
 import 'story_frame_tool.dart';
 import 'story_sticker_sheet.dart';
 import 'story_text_tool.dart';
 import 'story_tool_parts.dart';
 import 'upload_parts.dart';
 
-enum _Tool { text, stickers, frame }
+enum _Tool { text, stickers, frame, draw }
 
 /// 얹는 사진의 긴 쪽.
 const _stickerSide = 1280;
@@ -65,6 +67,8 @@ class StoryEditorState extends State<StoryEditor> {
   _Tool? _tool;
   StoryItem? _draft;
   StoryDrag? _drag;
+  StoryBrush _brush = firstBrush;
+  Stroke? _live;
   bool _isOpen = false, _isPicking = false;
 
   /// 사진 판의 너비와 글자 도구 막대가 놓인 높이. 줄을 나눌 때 쓴다.
@@ -76,6 +80,7 @@ class StoryEditorState extends State<StoryEditor> {
   void dispose() {
     _text.dispose();
     _caption.dispose();
+    clearInk();
     super.dispose();
   }
 
@@ -178,6 +183,8 @@ class StoryEditorState extends State<StoryEditor> {
       _isPicking = false;
       if (_draft case StoryItem(look: final TextLook look)) {
         _draft = _draft!.copyWith(look: look.copyWith(color: color));
+      } else {
+        _brush = (pen: _brush.pen, color: color, size: _brush.size);
       }
     });
   }
@@ -214,6 +221,7 @@ class StoryEditorState extends State<StoryEditor> {
               shown: art,
               onArt: widget.onArt,
               draft: _isPicking ? null : draft,
+              live: _live,
               isStill: _tool != null,
               isMovable: false,
               onTap: _onTap,
@@ -264,6 +272,24 @@ class StoryEditorState extends State<StoryEditor> {
                 onChanged: (look) => setState(() => _draft = _draft!.copyWith(look: look)),
                 onDropper: _startPicking,
                 onDone: _done,
+              ),
+            )
+          else if (_tool == _Tool.draw)
+            Positioned.fill(
+              child: StoryDrawTool(
+                brush: _brush,
+                onBrush: (brush) => setState(() => _brush = brush),
+                width: _width,
+                live: _live,
+                onLive: (live) => setState(() => _live = live),
+                onStroke: (stroke) => widget.onArt(widget.art.copyWith(strokes: [...widget.art.strokes, stroke])),
+                onUndo: widget.art.strokes.isEmpty
+                    ? null
+                    : () => widget.onArt(
+                        widget.art.copyWith(strokes: widget.art.strokes.sublist(0, widget.art.strokes.length - 1)),
+                      ),
+                onDone: _done,
+                onDropper: _startPicking,
               ),
             )
           else if (_tool == _Tool.frame && draft != null)
