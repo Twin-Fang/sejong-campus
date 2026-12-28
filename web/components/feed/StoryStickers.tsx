@@ -1,25 +1,32 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
-import type { AvatarCode } from "@/lib/api";
+import type { AvatarCode, StickerType } from "@/lib/api";
 import { CAPTION, sizeOf, textStyle, type Item } from "@/lib/story";
 import { Glyph } from "./Glyph";
 import s from "./storyEditor.module.css";
 
 const CHARACTERS: AvatarCode[] = ["S", "E", "J", "O", "N", "G", "GATE"];
-const EMOJIS = ["😀", "😂", "🥹", "😍", "😘", "😎", "🤩", "🥳", "😴", "😭", "😡", "😱", "🤔", "🫠", "🤗", "🙏", "👍", "👏", "🙌", "💪", "🤞", "✌️", "👀", "💯", "❤️", "💔", "💕", "✨", "⭐", "🔥", "🎉", "🎂", "🎓", "📚", "✏️", "💻", "☕", "🍜", "🍗", "🍺", "⚽", "🎧", "🎮", "🌸", "🌧️", "❄️", "🌙", "🐶"];
-export type Pick = { kind: "photo" | "frame" | "time" | "date" } | { kind: "character"; code: AvatarCode } | { kind: "emoji"; value: string };
+export const EMOJIS = ["😀", "😂", "🥹", "😍", "😘", "😎", "🤩", "🥳", "😴", "😭", "😡", "😱", "🤔", "🫠", "🤗", "🙏", "👍", "👏", "🙌", "💪", "🤞", "✌️", "👀", "💯", "❤️", "💔", "💕", "✨", "⭐", "🔥", "🎉", "🎂", "🎓", "📚", "✏️", "💻", "☕", "🍜", "🍗", "🍺", "⚽", "🎧", "🎮", "🌸", "🌧️", "❄️", "🌙", "🐶"];
+export type Pick = { kind: "photo" | "frame" | "time" | "date" } | { kind: "character"; code: AvatarCode } | { kind: "emoji"; value: string } | { kind: "sticker"; type: StickerType };
 const PILLS = [["photo", "사진", "picture", "#1fb141"], ["frame", "프레임", "frame", "#ff8503"], ["time", "시각", "clock", "#7b3ff2"], ["date", "날짜", "day", "#e40068"]] as const;
 
-/** 아래에서 올라오는 스티커 판. 밖을 누르거나 Esc로 닫는다 */
-export function StickerSheet({ onPick, onClose }: { onPick: (pick: Pick) => void; onClose: () => void }) {
+const ASKS = [["MENTION", "언급", "at", "#ff6a00"], ["LINK", "링크", "link", "#029af7"], ["QUESTION", "질문", "ask", "#b400c1"], ["POLL", "설문", "bars", "#e40068"]] as const;
+
+/** 아래에서 올라오는 스티커 판. 단체의 스토리에는 언급이 없다. 밖을 누르거나 Esc로 닫는다 */
+export function StickerSheet({ official, onPick, onClose }: { official: boolean; onPick: (pick: Pick) => void; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus(), []);
   return (
     <div className={s.sheetOver} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={ref} className={s.sheet} role="dialog" aria-label="스티커" tabIndex={-1}>
         <button type="button" className={s.grip} aria-label="스티커 닫기" onClick={onClose} />
-        <div className={s.pills}>{PILLS.map(([kind, name, glyph, color]) => <button key={kind} type="button" onClick={() => onPick({ kind })}><i style={{ color }}><Glyph name={glyph} size={20} /></i>{name}</button>)}</div>
+        <div className={s.pills}>
+          {ASKS.map(([type, name, glyph, color]) => (official && type === "MENTION" ? null : <button key={type} type="button" onClick={() => onPick({ kind: "sticker", type })}><i style={{ color }}><Glyph name={glyph} size={20} /></i>{name}</button>))}
+          <button type="button" data-round="" aria-label="공감" onClick={() => onPick({ kind: "sticker", type: "REACTION" })}><i>😍</i></button>
+          <button type="button" aria-label="이모지 막대" onClick={() => onPick({ kind: "sticker", type: "SLIDER" })}><i>😍</i><i className={s.stripe} /></button>
+          {PILLS.map(([kind, name, glyph, color]) => <button key={kind} type="button" onClick={() => onPick({ kind })}><i style={{ color }}><Glyph name={glyph} size={20} /></i>{name}</button>)}
+        </div>
         <h3>캐릭터</h3>
         {/* eslint-disable-next-line @next/next/no-img-element -- 크기를 맞춰 둔 정적 그림이다 */}
         <div className={s.characters}>{CHARACTERS.map((code) => <button key={code} type="button" onClick={() => onPick({ kind: "character", code })}><img src={`/story/characters/${code}.webp`} alt={`${code === "GATE" ? "정문" : code} 캐릭터`} width={72} height={72} /></button>)}</div>
