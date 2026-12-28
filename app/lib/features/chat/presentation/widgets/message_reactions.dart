@@ -250,11 +250,11 @@ class _ReactorSheet extends ConsumerWidget {
               for (final one in value)
                 MergeSemantics(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: ChatSize.drawerRow),
+                    constraints: const BoxConstraints(minHeight: ChatSize.infoRow),
                     child: Row(
                       spacing: AppSpace.s12,
                       children: [
-                        SenderFace(name: one.name, avatar: one.avatar, size: ChatSize.drawerFace),
+                        SenderFace(name: one.name, avatar: one.avatar, size: ChatSize.infoFace),
                         Expanded(
                           child: Text(
                             one.participantId == room.myParticipantId ? '나' : senderName(room, one.name),
@@ -273,7 +273,7 @@ class _ReactorSheet extends ConsumerWidget {
             AsyncValue(hasError: true, isLoading: false) => [
               SectionFailed('누가 공감했는지 불러오지 못했어요', onRetry: () => ref.invalidate(provider)),
             ],
-            _ => const [Skeleton(height: ChatSize.drawerRow)],
+            _ => const [Skeleton(height: ChatSize.infoRow)],
           },
         ],
       ),
