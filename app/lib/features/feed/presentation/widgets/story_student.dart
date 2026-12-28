@@ -34,6 +34,7 @@ import 'feed_menu.dart';
 import 'pop_icon.dart';
 import 'send_sheet.dart';
 import 'story_picture.dart';
+import 'story_sticker_layer.dart';
 import 'story_viewers.dart';
 
 /// 사진 한 장이 머무는 시간.
@@ -306,15 +307,15 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
         _tellSeen();
       });
     }
-    // 보는 동안의 차례([group])는 연 때의 것이라, 하트는 목록의 지금 값을 읽는다
-    final liked =
+    // 보는 동안의 차례([group])는 연 때의 것이라, 하트와 스티커의 답은 목록의 지금 값을 읽는다
+    final live =
         ref.watch(
           storiesProvider.select(
-            (stories) =>
-                stories.value?.expand((group) => group.stories).where((it) => it.id == story.id).firstOrNull?.liked,
+            (stories) => stories.value?.expand((group) => group.stories).where((it) => it.id == story.id).firstOrNull,
           ),
         ) ??
-        story.liked;
+        story;
+    final liked = live.liked;
     final media = MediaQuery.of(context), top = media.viewPadding.top;
     final isTyping = _focus.hasFocus;
     // 9:16이 기준이고, 낮은 화면에서는 아래 줄이 늘 보이게 사진을 줄인다
@@ -359,6 +360,16 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
                     ),
                   ),
                   chrome(const Stack(children: [StoryShade()])),
+                  if (photo.hasValue && live.stickers.isNotEmpty)
+                    StoryStickerLayer(
+                      key: ValueKey('stickers ${story.id}'),
+                      story: live,
+                      author: group.author,
+                      mine: group.mine,
+                      onHold: (isHeld) => _pause(_Pause.hold, isHeld),
+                      onSheet: _withSheet,
+                      onResults: () => _viewers.currentState?.open(),
+                    ),
                   if (story.content.isNotEmpty)
                     Positioned(
                       left: AppSpace.s20,
@@ -410,6 +421,7 @@ class _StoryStudentState extends ConsumerState<StoryStudent> with SingleTickerPr
                           child: StoryViewersButton(
                             key: _viewers,
                             storyId: story.id,
+                            stickers: live.stickers,
                             isOfficial: group.author.official != null,
                             onOpen: _withSheet,
                           ),
