@@ -43,11 +43,14 @@ class HomePart<T> extends StatelessWidget {
 
 /// 구역의 제목. [onTap]이 있으면 줄 전체를 눌러 그곳으로 간다.
 class HomePartTitle extends StatelessWidget {
-  const HomePartTitle({super.key, required this.title, this.description, this.onTap});
+  const HomePartTitle({super.key, required this.title, this.description, this.onTap, this.style});
 
   final String title;
   final String? description;
   final VoidCallback? onTap;
+
+  /// 없으면 테마의 구역 제목이다.
+  final TextStyle? style;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +70,7 @@ class HomePartTitle extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: textTheme.titleLarge),
+                    Text(title, style: style ?? textTheme.titleLarge),
                     if (description case final description?) Text(keepWords(description), style: textTheme.bodyMedium),
                   ],
                 ),

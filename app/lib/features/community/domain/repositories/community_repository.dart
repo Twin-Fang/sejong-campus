@@ -25,6 +25,9 @@ abstract interface class CommunityRepository {
 
   Future<List<PostSummary>> getMyPosts();
 
+  /// 내가 스크랩한 글. 최근에 스크랩한 순서다.
+  Future<List<PostSummary>> getScraps();
+
   Future<Post> getPost(String id);
 
   /// 올린 글의 id를 돌려준다.
@@ -50,6 +53,8 @@ abstract interface class CommunityRepository {
   Future<void> delete(CommunityTarget target);
 
   Future<void> setLike(CommunityTarget target, {required bool liked});
+
+  Future<void> setScrap(String postId, {required bool scrapped});
 
   Future<void> report(CommunityTarget target, ReportReason reason);
 

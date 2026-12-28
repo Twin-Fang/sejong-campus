@@ -14,8 +14,8 @@ import { ResultView } from "./ResultView";
 import s from "./registration.module.css";
 
 const PICK_COUNT = 5, MAJOR_COUNT = 3;
-const STEPS = ["59초에서 00초가 되면 바로 검색을 눌러요", "대기 순서를 기다려요", "과목마다 신청을 누르고 코드 네 자리를 넣어요", "재조회 창은 취소하고 바로 다음 과목을 신청해요"];
-type Picked = { name: string; lectures: Lecture[] };
+const STEPS = ["59초에서 00초가 되면 바로 검색을 눌러요", "대기 순서를 기다려요", "과목마다 신청을 누르고 코드 네 자리를 넣어요", "재조회해서 신청한 과목을 확인하고 결과를 봐요"];
+type Picked = Pick<Timetable, "year" | "termCode" | "name" | "lectures">;
 
 const shuffled = <T,>(items: readonly T[]) => items.map((it) => [Math.random(), it] as const).sort((a, b) => a[0] - b[0]).map(([, it]) => it);
 // 같은 과목의 다른 분반은 하나만 남긴다
@@ -60,7 +60,7 @@ export default function RegistrationPage() {
       const [mine, general] = await Promise.all([searchLectures(term, ""), searchLectures(term, "대양휴머니티칼리지")]);
       const majors = shuffled(distinct(mine.lectures.filter((it) => !isGeneral(it)))).slice(0, MAJOR_COUNT);
       const others = shuffled(distinct(general.lectures.filter(isGeneral))).slice(0, PICK_COUNT - majors.length);
-      setPicked({ name: "무작위 과목", lectures: [...majors, ...others] });
+      setPicked({ year: term.year, termCode: term.code, name: "무작위 과목", lectures: [...majors, ...others] });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요.");
     }
@@ -68,7 +68,10 @@ export default function RegistrationPage() {
   const start = () => { if (picked) { setResult(null); setSubjects(toSubjects(picked.lectures)); scrollTo(0, 0); } };
 
   if (subjects && result) return <div className={s.page}><ResultView subjects={subjects} result={result} onAgain={start} onLeave={() => { setSubjects(null); setResult(null); }} /></div>;
-  if (subjects) return <div className={s.page}><Practice subjects={subjects} onFinish={setResult} onStop={() => setSubjects(null)} /></div>;
+  if (subjects && picked) {
+    const term = terms.find((it) => it.year === picked.year && it.code === picked.termCode);
+    return <Practice subjects={subjects} year={picked.year} termName={term?.name ?? ""} onFinish={setResult} onStop={() => setSubjects(null)} />;
+  }
   return (
     <div className={s.page}>
       <BackLink className={`${s.back} hit`} />

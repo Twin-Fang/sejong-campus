@@ -17,6 +17,7 @@ import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/message_view.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../timetable/domain/entities/timetable.dart';
 import '../../../timetable/presentation/providers/timetables_provider.dart';
 import '../../../timetable/timetable_providers.dart';
@@ -26,7 +27,7 @@ import '../widgets/result_view.dart';
 import '../widgets/subject_row.dart';
 
 const _pickCount = 5, _majorCount = 3;
-const _steps = ['59초에서 00초가 되면 바로 검색을 눌러요', '대기 순서를 기다려요', '과목마다 신청을 누르고 코드 네 자리를 넣어요', '재조회 창은 취소하고 바로 다음 과목을 신청해요'];
+const _steps = ['59초에서 00초가 되면 바로 검색을 눌러요', '대기 순서를 기다려요', '과목마다 신청을 누르고 코드 네 자리를 넣어요', '재조회해서 신청한 과목을 확인하고 결과를 봐요'];
 
 /// 섞은 뒤 앞에서 [count]개를 고른다. 같은 과목의 다른 분반은 하나만 남긴다.
 List<Lecture> _pickSome(Iterable<Lecture> lectures, int count) {
@@ -50,6 +51,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
   List<Lecture>? _random;
   bool _picking = false;
   List<Subject>? _subjects;
+  Term? _term;
   PracticeResult? _result;
 
   Future<void> _pickRandom(Term term) async {
@@ -74,7 +76,8 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
     }
   }
 
-  void _start(List<Lecture> lectures) => setState(() {
+  void _start(List<Lecture> lectures, Term term) => setState(() {
+    _term = term;
     _result = null;
     _subjects = toSubjects(lectures);
   });
@@ -88,19 +91,27 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
   Widget build(BuildContext context) {
     const title = '수강신청 연습';
     final async = ref.watch(timetablesProvider);
-    final subjects = _subjects, result = _result;
-    if (subjects != null) {
+    final studentName = ref.watch(meProvider).value?.name;
+    final subjects = _subjects, term = _term, result = _result;
+    if (subjects != null && term != null) {
+      if (result == null) {
+        return PracticeView(
+          subjects: subjects,
+          term: term,
+          studentName: studentName,
+          onFinish: (result) => setState(() => _result = result),
+          onStop: _leave,
+        );
+      }
       return BackScaffold(
         title: title,
         onBack: _leave,
-        body: result == null
-            ? PracticeView(subjects: subjects, onFinish: (result) => setState(() => _result = result), onStop: _leave)
-            : ResultView(
-                subjects: subjects,
-                result: result,
-                onAgain: () => _start([for (final subject in subjects) subject.lecture]),
-                onLeave: _leave,
-              ),
+        body: ResultView(
+          subjects: subjects,
+          result: result,
+          onAgain: () => _start([for (final subject in subjects) subject.lecture], term),
+          onLeave: _leave,
+        ),
       );
     }
     final data = async.value;
@@ -129,6 +140,9 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
         ? null
         : usable.where((row) => row.id == _pickedId).firstOrNull ?? usable.firstOrNull;
     final lectures = random ?? timetable?.lectures ?? const <Lecture>[];
+    final term =
+        data.terms.where((it) => it.year == timetable?.year && it.code == timetable?.termCode).firstOrNull ??
+        data.terms.first;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -179,7 +193,7 @@ class _RegistrationPageState extends ConsumerState<RegistrationPage> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s12, AppSpace.s20, AppSpace.s12),
-          child: AppButton(label: '연습 시작하기', onPressed: lectures.isEmpty ? null : () => _start(lectures)),
+          child: AppButton(label: '연습 시작하기', onPressed: lectures.isEmpty ? null : () => _start(lectures, term)),
         ),
       ],
     );

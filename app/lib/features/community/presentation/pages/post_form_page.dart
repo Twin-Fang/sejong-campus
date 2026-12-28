@@ -20,6 +20,7 @@ import '../../community_providers.dart';
 import '../../domain/entities/attachment.dart';
 import '../../domain/entities/post.dart';
 import '../community_labels.dart';
+import '../community_text.dart';
 import '../providers/community_data_providers.dart';
 import '../widgets/attachment_field.dart';
 import '../widgets/community_gate.dart';
@@ -47,6 +48,7 @@ class PostFormPage extends ConsumerWidget {
 
   Widget _frame(Widget body) => BackScaffold(
     title: _titleOf(edits: postId != null),
+    closes: true,
     body: body,
   );
 
@@ -183,6 +185,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
     final contentStyle = textTheme.bodyLarge?.copyWith(fontSize: AppFont.s16, height: 1.6, fontWeight: AppFont.regular);
     return BackScaffold(
       title: _titleOf(edits: widget.post != null),
+      closes: true,
       actions: [
         SubmitButton(busy: _busy, onPressed: _ready && board != null ? _send : null),
         const SizedBox(width: AppSpace.s16),
@@ -218,15 +221,17 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
                       textInputAction: TextInputAction.next,
                       onChanged: (_) => setState(() {}),
                       onTapOutside: _hideKeyboard,
-                      style: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22),
+                      style: CommunityText.postTitle,
                       decoration: InputDecoration(
                         hintText: '제목을 적어 보세요',
-                        hintStyle: textTheme.headlineMedium?.copyWith(fontSize: AppFont.s22, color: colors.fgSubtle),
+                        hintStyle: CommunityText.postTitle.copyWith(color: colors.fgSubtle),
                         counterText: '',
                         border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(vertical: AppSpace.s4),
+                        contentPadding: const EdgeInsets.only(top: AppSpace.s4, bottom: AppSpace.s14),
                       ),
                     ),
+                    const Divider(),
+                    const SizedBox(height: AppSpace.s16),
                     TextField(
                       controller: _content,
                       maxLength: _maxContent,
