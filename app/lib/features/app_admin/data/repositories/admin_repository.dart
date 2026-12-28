@@ -7,6 +7,7 @@ import '../../../../core/network/get_bytes.dart';
 import '../../../notice/data/repositories/guard_request.dart';
 import '../../../review/domain/entities/course_review.dart' show Paged;
 import '../../domain/entities/admin.dart';
+import '../../domain/entities/admin_member.dart';
 import '../../domain/entities/admin_report.dart';
 import '../models/admin_models.dart';
 
@@ -85,6 +86,35 @@ class AdminRepository {
     () async =>
         (await _dio.post<Json>('$adminRoot/login-unlock', data: {'studentId': studentId})).data!['unlocked'] as bool,
   );
+
+  Future<MemberCounts> getMemberCounts() => _guard(() async => memberCountsFromJson(await _getJson('/members/counts')));
+
+  /// 학번과 이름이 서버의 접속 로그에 남지 않게 검색어를 본문으로 보낸다.
+  Future<Paged<MemberSummary>> searchMembers(String query, int page, {required bool isSuspendedOnly}) => _guard(
+    () async => pagedFromJson(
+      (await _dio.post<Json>(
+        '$adminRoot/members/search',
+        data: {'query': query, 'suspendedOnly': isSuspendedOnly, 'page': page},
+      )).data!,
+      memberSummaryFromJson,
+    ),
+  );
+
+  Future<MemberDetail> getMember(String id) => _guard(() async => memberFromJson(await _getJson('/members/$id')));
+
+  Future<Paged<MemberActivity>> getMemberActivities(String id, int page) => _guard(
+    () async => pagedFromJson(await _getJson('/members/$id/activities', {'page': page}), memberActivityFromJson),
+  );
+
+  /// [days]가 null이면 기한이 없다.
+  Future<void> suspendMember(String id, SuspensionScope scope, int? days, String reason) => _guard(
+    () => _dio.post<void>(
+      '$adminRoot/members/$id/suspensions',
+      data: {'scope': scope.code, 'days': days, 'reason': reason},
+    ),
+  );
+
+  Future<void> liftSuspension(int id) => _guard(() => _dio.post<void>('$adminRoot/members/suspensions/$id/lift'));
 
   Future<Paged<AdminInquiry>> getInquiries(InquiryState state, int page) => _guard(
     () async => pagedFromJson(

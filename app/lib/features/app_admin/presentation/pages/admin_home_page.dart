@@ -29,6 +29,7 @@ const _phonePath =
     'M8 3.500h8a1.500 1.500 0 0 1 1.500 1.500v14a1.500 1.500 0 0 1-1.500 1.500H8A1.500 1.500 0 0 1 6.500 19V5A1.500 1.500 0 0 1 8 3.500ZM11 17.500h2';
 const _hornPath = 'M5 10v4h3l8 4V6l-8 4ZM19 10v4';
 const _barsPath = 'M5 19v-6M12 19V5M19 19v-9';
+const _personPath = 'M12 4.5a3.75 3.75 0 1 0 0 7.500a3.75 3.75 0 1 0 0-7.500M5 20a7 7 0 0 1 14 0';
 const _keyPath = 'M8 10.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M10.5 11.5l7-7M15 7l2.5 2.5';
 
 /// 관리의 첫 화면. 처리할 일의 건수와 급한 설정을 한눈에 본다.
@@ -39,6 +40,7 @@ class AdminHomePage extends ConsumerWidget {
     refreshAdminWork(container);
     refreshAdminSettings(container);
     refreshAdminPopups(container);
+    container.invalidate(adminMemberCountsProvider);
     await container.read(adminPendingProvider.future).then((_) {}, onError: (_) {});
   }
 
@@ -55,9 +57,22 @@ class AdminHomePage extends ConsumerWidget {
         ..._work(context, pending, () => ref.invalidate(adminPendingProvider)),
         const SizedBox(height: AppSpace.s12),
         const SectionGap(),
+        const AdminHeading('학생'),
+        _Row(
+          icon: _personPath,
+          label: '학생 관리',
+          value: switch (ref.watch(adminMemberCountsProvider)) {
+            AsyncValue(value: final counts?) => '${commaText(counts.total)}명',
+            AsyncValue(hasError: true, isLoading: false) => '불러오지 못했어요',
+            _ => null,
+          },
+          onTap: () => context.push('/admin/members'),
+        ),
+        const SizedBox(height: AppSpace.s12),
+        const SectionGap(),
         const AdminHeading('급한 설정'),
         ..._settings(context, settings, _popupText(ref), () => ref.invalidate(adminSettingsProvider)),
-        const AdminNote('회원, 결제, 나머지 설정은 웹 관리자 페이지에서 바꿀 수 있어요.'),
+        const AdminNote('결제와 나머지 설정은 웹 관리자 페이지에서 바꿀 수 있어요.'),
       ],
     );
   }
