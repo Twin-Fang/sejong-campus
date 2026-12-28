@@ -27,9 +27,13 @@ const _side = EdgeInsets.symmetric(horizontal: AppSpace.s20);
 
 /// 커뮤니티의 게시판: 공간 고르기, 그 공간의 주제 고르기, 최신 글이 차례로 있다. [searching]이면 찾기 칸이 나온다.
 class CommunityFeed extends ConsumerStatefulWidget {
-  const CommunityFeed({super.key, required this.searching});
+  const CommunityFeed({super.key, required this.searching, this.space, this.boardId});
 
   final bool searching;
+
+  /// 첫 화면에서 고르고 들어온 공간과 게시판.
+  final String? space;
+  final String? boardId;
 
   @override
   ConsumerState<CommunityFeed> createState() => _CommunityFeedState();
@@ -38,8 +42,8 @@ class CommunityFeed extends ConsumerStatefulWidget {
 class _CommunityFeedState extends ConsumerState<CommunityFeed> {
   final _input = TextEditingController();
   // 둘 다 null이면 전체다
-  String? _space;
-  String? _boardId;
+  late String? _space = widget.space;
+  late String? _boardId = widget.boardId;
   String _query = '';
 
   PostFilter get _filter => (space: _space, boardId: _boardId, query: _query);
@@ -65,6 +69,10 @@ class _CommunityFeedState extends ConsumerState<CommunityFeed> {
   @override
   void didUpdateWidget(CommunityFeed oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.boardId != null && widget.boardId != oldWidget.boardId) {
+      _space = widget.space;
+      _boardId = widget.boardId;
+    }
     if (oldWidget.searching && !widget.searching) {
       _query = '';
       _input.clear();

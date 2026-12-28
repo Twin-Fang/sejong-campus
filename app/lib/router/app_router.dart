@@ -99,7 +99,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         branches: [
           _tab(session, '/', (_) => const HomePage()),
           _tab(session, '/study', (_) => const StudyPage()),
-          _tab(session, '/community', (state) => CommunityHubPage(tab: CommunityTab.of(state.uri))),
+          _tab(session, '/community', (state) {
+            final query = state.uri.queryParameters;
+            return CommunityHubPage(tab: CommunityTab.of(state.uri), space: query['space'], boardId: query['board']);
+          }),
           _tab(session, '/me', (state) => MePage(edit: state.uri.queryParameters['edit']), guest: GuestTab.me),
         ],
       ),

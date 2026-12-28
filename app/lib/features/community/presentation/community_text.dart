@@ -6,11 +6,17 @@ import '../../../core/theme/app_font.dart';
 /// 글 목록, 글과 댓글, 글쓰기의 글자. 크기를 바꿀 때 여기만 고친다.
 abstract final class CommunityText {
   static final postTitle = _style(20, 28, AppFont.bold, AppColors.light.fgNeutral);
+  static final heading = _style(20, 26, AppFont.bold, AppColors.light.fgNeutral);
   static final rowTitle = _style(AppFont.s15, 20, AppFont.bold, AppColors.light.fgNeutral);
   static final preview = _style(AppFont.s15, 20, AppFont.regular, AppColors.light.fgMuted);
   static final body = _style(AppFont.s15, 20, AppFont.regular, AppColors.light.fgNeutral);
   static final name = _style(AppFont.s15, 20, AppFont.bold, AppColors.light.fgNeutral);
   static final meta = _style(AppFont.s13, 18, AppFont.regular, AppColors.light.fgSubtle);
+  static final cardName = _style(AppFont.s13, 20, AppFont.semibold, AppColors.light.fgNeutral);
+  static final cardTitle = _style(AppFont.s15, 18, AppFont.bold, AppColors.light.fgNeutral);
+  static final cardPreview = _style(AppFont.s15, 18, AppFont.regular, AppColors.light.fgMuted);
+  static final cardBoard = _style(AppFont.s12, 16, AppFont.regular, AppColors.light.fgSubtle);
+  static final boardNews = _style(AppFont.s14, 20, AppFont.regular, AppColors.light.fgMuted);
   static final action = _style(AppFont.s14, 20, AppFont.bold, AppColors.light.fgSubtle);
   static final pick = _style(AppFont.s12, 16, AppFont.bold, AppColors.light.fgBrand);
 
