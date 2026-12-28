@@ -200,7 +200,12 @@ class _StoryTextToolState extends State<StoryTextTool> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             _tool('글꼴', isPicked: !_hasColors, onTap: () => setState(() => _hasColors = false), child: _aa),
-            _tool('글자색', isPicked: _hasColors, onTap: () => setState(() => _hasColors = true), child: _wheel),
+            _tool(
+              '글자색',
+              isPicked: _hasColors,
+              onTap: () => setState(() => _hasColors = true),
+              child: const StoryWheel(),
+            ),
             _tool(
               '정렬, 지금은 ${switch (_look.align) {
                 TextAlign.left => '왼쪽',
@@ -287,29 +292,6 @@ class _StoryTextToolState extends State<StoryTextTool> {
     'Aa',
     textScaler: TextScaler.noScaling,
     style: TextStyle(fontSize: 20, height: 1.2, fontWeight: FontWeight.w500, color: AppColors.onSolid),
-  );
-
-  static final _wheel = Container(
-    width: 24,
-    height: 24,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      border: Border.all(color: AppColors.onSolid, width: 2),
-      gradient: const SweepGradient(
-        transform: GradientRotation(-1.5708),
-        colors: [
-          Color(0xFFFF3B30),
-          Color(0xFFFF9500),
-          Color(0xFFFFE500),
-          Color(0xFF34C759),
-          Color(0xFF00C7FF),
-          Color(0xFF0066FF),
-          Color(0xFFAF52DE),
-          Color(0xFFFF2D8E),
-          Color(0xFFFF3B30),
-        ],
-      ),
-    ),
   );
 
   Widget get _boxed => Container(

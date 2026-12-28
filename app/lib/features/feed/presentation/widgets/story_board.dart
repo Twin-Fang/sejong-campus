@@ -9,6 +9,7 @@ import '../../../../core/theme/app_motion.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../feed_tone.dart';
 import '../story_art.dart';
+import '../story_ask.dart';
 import '../story_ink.dart';
 
 /// 이만큼 움직이기 전에는 누른 것으로 본다.
@@ -82,7 +83,7 @@ class _StoryBoardState extends State<StoryBoard> {
   /// 이 자리의 맨 위에 있는 것.
   String? _hit(Offset spot) {
     final scale = _scale;
-    for (final item in widget.art.items.reversed) {
+    for (final item in widget.art.layered.reversed) {
       final away = spot / scale - item.at.center;
       final turned = Offset(
         away.dx * cos(item.at.angle) + away.dy * sin(item.at.angle),
@@ -98,13 +99,19 @@ class _StoryBoardState extends State<StoryBoard> {
   }
 
   void _move(String? id, Placed next) {
-    final isPhoto = id == null;
+    final isPhoto = id == null, look = widget.art.find(id ?? '')?.look;
+    // 답하는 스티커는 읽고 누를 수 있게 너무 작거나 사진보다 크지 않게 한다
+    final (least, most) = switch (look) {
+      _ when isPhoto => (.2, 4.0),
+      AskLook(:final size) => (.5, min(storySize.width / size.width, storySize.height / size.height)),
+      _ => (.15, 8.0),
+    };
     _now = Placed(
       center: Offset(
         next.center.dx.clamp(0, storySize.width).toDouble(),
         next.center.dy.clamp(0, storySize.height).toDouble(),
       ),
-      scale: next.scale.clamp(isPhoto ? .2 : .15, isPhoto ? 4 : 8).toDouble(),
+      scale: next.scale.clamp(min(least, most), most).toDouble(),
       angle: next.angle,
     );
     final art = widget.art;
@@ -238,7 +245,7 @@ class _StoryBoardState extends State<StoryBoard> {
                         ),
                 ),
                 if (!widget.isStill && !widget.isMovable)
-                  for (final item in widget.art.items)
+                  for (final item in widget.art.layered)
                     Positioned.fromRect(
                       rect: Rect.fromCenter(
                         center: item.at.center * scale,

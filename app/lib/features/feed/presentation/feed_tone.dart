@@ -131,4 +131,9 @@ abstract final class FeedGlyph {
   static const marker = 'm9.5 9 5-3.5V11M8 13h8v7H8ZM9.5 11h5';
   static const neon = 'M12 11v9M12 4v.01M7.5 6v.01M16.5 6v.01M5.5 10.5v.01M18.5 10.5v.01M6.5 15v.01M17.5 15v.01';
   static const eraser = 'M8 4h8v16H8ZM8 12h8M10 16h4';
+  static const at = 'M16 8v5.5a2.7 2.7 0 0 0 5.4 0V12a9.4 9.4 0 1 0-3.7 7.5M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8';
+  static const bars = 'M4 6h9M4 12h16M4 18h6';
+  static const ask =
+      'M12 3a9 9 0 0 0-7.7 13.6L3.5 21l4.5-1A9 9 0 1 0 12 3ZM9.5 9.7a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2.9-1.2 1.7M12 16.5v.01';
+  static const check = 'm4 12.5 5.5 5.5L20 6.5';
 }

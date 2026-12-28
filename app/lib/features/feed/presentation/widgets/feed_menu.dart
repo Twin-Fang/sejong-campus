@@ -29,6 +29,7 @@ enum _Action {
 }
 
 /// 글, 댓글, 스토리의 점 세 개. 내 것이면 고치기([onEdit]가 있을 때)와 지우기, 남의 것이면 신고와 차단이 나온다.
+/// [isRemovable]이면 남의 것도 지울 수 있다. 내 스토리의 질문에 온 답이다.
 /// [onGone]은 지우거나 차단해서 더 볼 수 없을 때 부른다.
 Future<void> openFeedMenu(
   BuildContext context,
@@ -38,12 +39,15 @@ Future<void> openFeedMenu(
   required FeedMember author,
   required VoidCallback onGone,
   VoidCallback? onEdit,
+  bool isRemovable = false,
 }) async {
   final repository = ref.read(feedRepositoryProvider);
   final isOfficial = author.official != null;
   final action = await showFeedMenuSheet(context, [
     for (final action
-        in mine ? [if (onEdit != null) _Action.edit, _Action.delete] : const [_Action.block, _Action.report])
+        in mine
+            ? [if (onEdit != null) _Action.edit, _Action.delete]
+            : [if (isRemovable) _Action.delete, _Action.block, _Action.report])
       (
         value: action,
         label: isOfficial && action == _Action.block ? '이 계정 차단하기' : action.label,
@@ -60,6 +64,7 @@ Future<void> openFeedMenu(
         FeedTargetKind.post => ('이 사진을 지울까요?', '좋아요와 댓글도 함께 지워요. 되돌릴 수 없어요.', '사진을 지웠어요'),
         FeedTargetKind.comment => ('이 댓글을 지울까요?', '되돌릴 수 없어요.', '댓글을 지웠어요'),
         FeedTargetKind.story => ('이 스토리를 지울까요?', '되돌릴 수 없어요.', '스토리를 지웠어요'),
+        FeedTargetKind.answer => ('이 답을 지울까요?', '답한 학생에게 알리지 않아요. 되돌릴 수 없어요.', '답을 지웠어요'),
       };
       // 댓글은 프로필에 모이지 않는다
       final what = isOfficial && target.kind != FeedTargetKind.comment ? '단체의 프로필과 피드에서 사라져요. 되돌릴 수 없어요.' : message;

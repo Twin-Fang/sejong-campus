@@ -1,6 +1,7 @@
 import '../../../official/domain/entities/official.dart';
 import 'feed_member.dart';
 import 'feed_post.dart';
+import 'story_sticker.dart';
 
 /// 올린 때부터 24시간만 보이는 사진 한 장.
 class Story {
@@ -13,6 +14,7 @@ class Story {
     required this.liked,
     required this.createdAt,
     this.uploader,
+    this.stickers = const [],
   });
 
   final String id;
@@ -28,7 +30,10 @@ class Story {
   final DateTime createdAt;
   final Uploader? uploader;
 
-  Story copyWith({bool? seen, bool? liked}) => Story(
+  /// 아래에 놓인 것부터다.
+  final List<StorySticker> stickers;
+
+  Story copyWith({bool? seen, bool? liked, List<StorySticker>? stickers}) => Story(
     id: id,
     photo: photo,
     content: content,
@@ -37,6 +42,7 @@ class Story {
     liked: liked ?? this.liked,
     createdAt: createdAt,
     uploader: uploader,
+    stickers: stickers ?? this.stickers,
   );
 }
 

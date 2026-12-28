@@ -58,7 +58,7 @@ class _Banner extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
-    final (:photos, content: _, :ratio, audience: _, :account) = upload.draft;
+    final (:photos, content: _, :ratio, audience: _, :account, stickers: _) = upload.draft;
     final name = ratio == null ? '스토리' : '사진';
     final error = upload.error;
     final thumb = PhotoThumb(photos.first, ratio: ratio ?? FeedRatio.square, size: _size, radius: 6);

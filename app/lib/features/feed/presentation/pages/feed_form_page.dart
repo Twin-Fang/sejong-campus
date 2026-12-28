@@ -184,6 +184,7 @@ class _FormState extends ConsumerState<_Form> with KeepsDraft<_Form, _Draft> {
       ratio: _ratio,
       audience: _audience,
       account: _account,
+      stickers: const [],
     )).ignore();
     // 올라가는 것은 피드에서 보인다
     context.go(CommunityTab.feed.path);
