@@ -118,7 +118,7 @@ class PostCard extends StatelessWidget {
                     Text(ago(post.createdAt), style: CommunityText.meta),
                   ],
                 ),
-                const SizedBox(height: AppSpace.s6),
+                const SizedBox(height: AppSpace.s8),
                 Text(
                   isLarge ? keepWords(post.title) : post.title,
                   maxLines: isLarge ? null : 1,
@@ -131,7 +131,7 @@ class PostCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: CommunityText.cardPreview,
                 ),
-                const SizedBox(height: AppSpace.s8),
+                const SizedBox(height: AppSpace.s10),
                 Row(
                   spacing: AppSpace.s8,
                   children: [
