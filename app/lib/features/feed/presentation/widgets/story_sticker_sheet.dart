@@ -47,8 +47,8 @@ const _characters = [Avatar.s, Avatar.e, Avatar.j, Avatar.o, Avatar.n, Avatar.g,
 const _emojis =
     '😀 😂 🥹 😍 😘 😎 🤩 🥳 😴 😭 😡 😱 🤔 🫠 🤗 🙏 👍 👏 🙌 💪 🤞 ✌️ 👀 💯 ❤️ 💔 💕 ✨ ⭐ 🔥 🎉 🎂 🎓 📚 ✏️ 💻 ☕ 🍜 🍗 🍺 ⚽ 🎧 🎮 🌸 🌧️ ❄️ 🌙 🐶';
 
-/// 아래에서 올라오는 스티커 판. 고르지 않고 닫으면 null이다.
-Future<StickerPick?> showStickerSheet(BuildContext context) => showModalBottomSheet<StickerPick>(
+/// 아래에서 올라오는 스티커 판. 화면의 위에서 [top]만큼 떨어진다. 고르지 않고 닫으면 null이다.
+Future<StickerPick?> showStickerSheet(BuildContext context, {required double top}) => showModalBottomSheet<StickerPick>(
   context: context,
   useRootNavigator: true,
   isScrollControlled: true,
@@ -56,11 +56,13 @@ Future<StickerPick?> showStickerSheet(BuildContext context) => showModalBottomSh
   barrierLabel: '스티커 닫기',
   backgroundColor: Colors.transparent,
   elevation: 0,
-  builder: (_) => const _StickerSheet(),
+  builder: (_) => _StickerSheet(top: top),
 );
 
 class _StickerSheet extends StatelessWidget {
-  const _StickerSheet();
+  const _StickerSheet({required this.top});
+
+  final double top;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +73,7 @@ class _StickerSheet extends StatelessWidget {
 
     final bottom = MediaQuery.viewPaddingOf(context).bottom;
     return SizedBox(
-      height: MediaQuery.sizeOf(context).height - MediaQuery.viewPaddingOf(context).top - 181.5,
+      height: MediaQuery.sizeOf(context).height - top,
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         child: BackdropFilter(

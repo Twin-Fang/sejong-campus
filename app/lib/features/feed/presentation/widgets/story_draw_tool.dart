@@ -101,7 +101,8 @@ class _StoryDrawToolState extends State<StoryDrawTool> {
           ),
         ),
         if (live == null) ...[
-          if (widget.onUndo case final onUndo?) StoryAct('되돌리기', onTap: onUndo),
+          if (widget.onUndo case final onUndo?) // 폭이 좁으면 옆의 도구와 겹쳐서 키우지 않는다
+            StoryAct('되돌리기', onTap: onUndo, maxScale: 1),
           StoryAct('완료', isMain: true, onTap: widget.onDone),
           Positioned(
             top: 4.5,

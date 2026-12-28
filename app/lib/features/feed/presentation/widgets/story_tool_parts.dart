@@ -13,15 +13,19 @@ import '../story_art.dart';
 /// 사진 위의 글이 밝은 사진에서도 읽히게 하는 그림자.
 const _shadow = [Shadow(color: Color(0xB3000000), blurRadius: 6)];
 
+/// 큰 글자에서도 사진과 도구의 자리를 남기는 가장 큰 배율.
+const storyMaxTextScale = 1.4;
+
 /// 도구의 "완료", "닫기", "되돌리기".
 class StoryAct extends StatelessWidget {
-  const StoryAct(this.label, {super.key, required this.onTap, this.isMain = false});
+  const StoryAct(this.label, {super.key, required this.onTap, this.isMain = false, this.maxScale = storyMaxTextScale});
 
   final String label;
   final VoidCallback onTap;
 
   /// 오른쪽의 굵은 단추.
   final bool isMain;
+  final double maxScale;
 
   @override
   Widget build(BuildContext context) => Align(
@@ -39,6 +43,7 @@ class StoryAct extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
               child: Text(
                 label,
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: maxScale),
                 style: (isMain ? FeedText.s14.copyWith(fontWeight: FontWeight.w700) : FeedText.s14.medium)
                     .tint(AppColors.onSolid)
                     .copyWith(shadows: _shadow),
@@ -64,6 +69,7 @@ class StoryHint extends StatelessWidget {
       child: Text(
         text,
         textAlign: TextAlign.center,
+        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: storyMaxTextScale),
         style: FeedText.s14.strong.tint(AppColors.onSolid).copyWith(shadows: _shadow),
       ),
     ),
@@ -237,13 +243,16 @@ class _StoryPaletteState extends State<StoryPalette> {
                 ),
               ),
               const SizedBox(width: 7.5),
-              Expanded(
-                child: PageView(
-                  onPageChanged: (page) => setState(() => _page = page),
-                  children: [
-                    for (final colors in storyColors)
-                      Row(children: [for (final color in colors) Expanded(child: _swatch(color))]),
-                  ],
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 315),
+                  child: PageView(
+                    onPageChanged: (page) => setState(() => _page = page),
+                    children: [
+                      for (final colors in storyColors)
+                        Row(children: [for (final color in colors) Expanded(child: _swatch(color))]),
+                    ],
+                  ),
                 ),
               ),
             ],

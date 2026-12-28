@@ -28,6 +28,9 @@ enum _Tool { text, stickers, frame, draw, filter, background }
 /// 얹는 사진의 긴 쪽.
 const _stickerSide = 1280;
 
+/// 스티커 판이 사진 판의 위에서 떨어진 거리.
+const _sheetTop = 181.0;
+
 /// 스토리 꾸미기. 사진 판은 올릴 사진과 똑같이 그리고, 그 위에 도구를 놓는다.
 /// 사진 판의 너비와, 사진 판의 위부터 화면 아래까지의 높이를 받는다.
 class StoryEditor extends StatefulWidget {
@@ -156,7 +159,7 @@ class StoryEditorState extends State<StoryEditor> {
   /// 판에서 고른 스티커를 가운데에 얹는다.
   Future<void> _stick() async {
     _use(_Tool.stickers);
-    final pick = await showStickerSheet(context);
+    final pick = await showStickerSheet(context, top: MediaQuery.viewPaddingOf(context).top + _sheetTop);
     if (!mounted) return;
     final look = switch (pick) {
       null => null,
@@ -443,7 +446,11 @@ class StoryEditorState extends State<StoryEditor> {
           children: [
             LineIcon(icon, color: AppColors.onSolid),
             Expanded(
-              child: Text(label, style: FeedText.s16.copyWith(fontSize: 15, height: 20 / 15).tint(AppColors.onSolid)),
+              child: Text(
+                label,
+                textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: storyMaxTextScale),
+                style: FeedText.s16.copyWith(fontSize: 15, height: 20 / 15).tint(AppColors.onSolid),
+              ),
             ),
           ],
         ),

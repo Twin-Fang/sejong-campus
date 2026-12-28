@@ -168,7 +168,7 @@ class _StoryTextToolState extends State<StoryTextTool> {
     children: [
       if (_hasColors)
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12.5),
+          padding: const EdgeInsets.fromLTRB(12.5, 10, 12.5, 0),
           child: StoryPalette(
             value: _look.color,
             onPicked: (color) => widget.onChanged(_look.copyWith(color: color)),
@@ -190,7 +190,7 @@ class _StoryTextToolState extends State<StoryTextTool> {
             ),
           ),
         ),
-      const SizedBox(height: 11.5),
+      const Spacer(),
       Container(
         height: 44,
         margin: const EdgeInsets.symmetric(horizontal: 12),
