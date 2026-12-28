@@ -8,6 +8,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -217,11 +218,11 @@ public class MemberActivityRepository {
     }
   }
 
-  /** memberId가 null이면 모든 학생의 최근 활동, kind가 null이면 모든 종류다. deletedOnly면 학생이 지운 것만 최근에 지운 것부터 준다 */
-  public Page<MemberActivityResponse> find(UUID memberId, MemberActivityKind kind, boolean deletedOnly, Pageable pageable) {
+  /** memberId가 null이면 모든 학생의 최근 활동, deletedOnly면 학생이 지운 것만 최근에 지운 것부터 준다 */
+  public Page<MemberActivityResponse> find(UUID memberId, Collection<MemberActivityKind> kinds, boolean deletedOnly, Pageable pageable) {
     boolean ofMember = memberId != null;
     List<Source> sources = SOURCES.stream()
-        .filter(source -> (kind == null || source.kind() == kind) && (!deletedOnly || source.isDeletable())).toList();
+        .filter(source -> kinds.contains(source.kind()) && (!deletedOnly || source.isDeletable())).toList();
     if (sources.isEmpty()) {
       return Page.empty(pageable);
     }

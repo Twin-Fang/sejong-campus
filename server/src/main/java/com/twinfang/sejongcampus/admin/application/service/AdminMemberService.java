@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.academic.application.service.AcademicService;
 import com.twinfang.sejongcampus.admin.application.dto.request.SuspendRequest;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminActionResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminActivityResponse;
+import com.twinfang.sejongcampus.admin.application.dto.response.AdminMemberCountsResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminMemberResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminMemberSummaryResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminQuestionResponse;
@@ -30,9 +31,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -50,6 +53,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminMemberService {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+  // 채팅과 AI 질문은 앱에서 보지 않는다. 신고(REPORT)에도 신고한 채팅과 질문의 내용이 들어 있어 뺀다
+  private static final Set<MemberActivityKind> APP_ACTIVITIES = EnumSet.of(MemberActivityKind.COMMUNITY, MemberActivityKind.MARKET,
+      MemberActivityKind.GATHER, MemberActivityKind.REVIEW, MemberActivityKind.EXAM, MemberActivityKind.CLUB);
   private static final Sort LATEST = Sort.by(Sort.Direction.DESC, "createdAt");
 
   private final MemberService memberService;
@@ -65,8 +71,13 @@ public class AdminMemberService {
   private final FileService fileService;
 
   @Transactional(readOnly = true)
-  public Page<AdminMemberSummaryResponse> search(String query, int page, int size) {
-    return adminMemberRepository.search(query.strip(), PageRequest.of(page, size));
+  public Page<AdminMemberSummaryResponse> search(String query, boolean suspendedOnly, int page, int size) {
+    return adminMemberRepository.search(query.strip(), suspendedOnly, PageRequest.of(page, size));
+  }
+
+  @Transactional(readOnly = true)
+  public AdminMemberCountsResponse getCounts() {
+    return adminMemberRepository.count();
   }
 
   public AdminMemberResponse getMember(UUID memberId, String admin) {
@@ -96,9 +107,16 @@ public class AdminMemberService {
   /** memberId가 null이면 모든 학생의 최근 활동이다. deletedOnly면 학생이 지운 것만 준다 */
   @Transactional(readOnly = true)
   public Page<MemberActivityResponse> getMemberActivities(UUID memberId, MemberActivityKind kind, boolean deletedOnly, int page, int size) {
-    Page<MemberActivityResponse> found = memberActivityRepository.find(memberId, kind, deletedOnly, PageRequest.of(page, size));
+    Page<MemberActivityResponse> found = memberActivityRepository.find(memberId,
+        kind == null ? EnumSet.allOf(MemberActivityKind.class) : Set.of(kind), deletedOnly, PageRequest.of(page, size));
     Map<UUID, List<FileResponse>> files = fileService.findKept(found.stream().map(MemberActivityResponse::targetId).filter(Objects::nonNull).toList());
     return found.map(activity -> activity.targetId() == null ? activity : activity.withFiles(files.getOrDefault(activity.targetId(), List.of())));
+  }
+
+  /** 앱 관리자에게 보일 한 학생의 활동 */
+  @Transactional(readOnly = true)
+  public Page<MemberActivityResponse> getAppActivities(UUID memberId, int page, int size) {
+    return memberActivityRepository.find(memberId, APP_ACTIVITIES, false, PageRequest.of(page, size));
   }
 
   @Transactional(readOnly = true)
