@@ -2,11 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import ai from "@/components/ai/ai.module.css";
 import { AuthPanel, authStyles as s } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
+import { Icon } from "@/components/Icon";
 import { ShareBar } from "@/components/ShareBar";
 import { TextField } from "@/components/TextField";
 import { ApiError, login } from "@/lib/api";
+import { AI_CONNECT, isFromAi } from "@/lib/aiConnect";
 import { getReturnPath } from "@/lib/returnPath";
 import { setSignupDraft } from "@/lib/signupDraft";
 import { PRIVACY_URL, TERMS_URL } from "@/lib/sitePages";
@@ -43,6 +46,7 @@ export default function LoginPage() {
   const [human, setHuman] = useState(false);
   const [busy, setBusy] = useState(false);
   const passwordRef = useRef<HTMLInputElement>(null), form = useAboveKeyboard();
+  const back = getReturnPath(), next = back.startsWith(`${AI_CONNECT}?`) ? "로그인하면 AI 연결을 이어서 할 수 있어요" : isFromAi(back) ? "로그인하면 AI가 만든 초안을 바로 볼 수 있어요" : "";
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -72,6 +76,7 @@ export default function LoginPage() {
   return (
     <AuthPanel screen="login">
       <form ref={form} noValidate onSubmit={submit}>
+        {next ? <p className={ai.next}><Icon name="link" size={20} />{next}</p> : null}
         <h1>로그인</h1>
         <p className={s.sub}>세종대 포털 계정으로 로그인해요.</p>
         <TextField className={s.field} label="학번 또는 교번" name="studentId" autoComplete="username" autoCapitalize="none" value={studentId} onChange={(e) => setStudentId(e.target.value)} />

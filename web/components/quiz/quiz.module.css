@@ -76,6 +76,10 @@ input.input { field-sizing: fixed; }
 .outline button > span { flex: 1; min-width: 0; font-size: var(--font-16); line-height: 24px; font-weight: 600; }
 .outline button > span > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plus { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0 8px; border: 0; background: none; font-size: var(--font-16); font-weight: 700; color: var(--brand); cursor: pointer; }
+.aiDraft { display: flex; gap: 12px; margin-bottom: 12px; padding: 14px 16px; border-radius: 12px; background: var(--seed-color-bg-brand-weak); font-size: var(--font-15); line-height: 23px; }
+.aiDraft svg { flex: none; color: var(--brand); }
+.aiDraft p { margin: 0; }
+.aiDraft strong { display: block; }
 .missing { margin-bottom: 12px; padding: 12px 16px; border-radius: 12px; background: var(--seed-color-bg-critical-weak); font-size: var(--font-15); line-height: 23px; font-weight: 600; }
 .missing button { min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .page .field { display: block; margin-top: 20px; }

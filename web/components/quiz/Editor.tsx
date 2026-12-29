@@ -2,9 +2,11 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { MakeWithAi } from "@/components/ai/MakeWithAi";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { leaveWith, useAskLeave } from "@/components/LeaveGuard";
+import { AI_SOURCE } from "@/lib/aiConnect";
 import { completeQuiz, putQuiz, uploadAttachment, uploadedUrl, type Quiz, type QuizDraft, type QuizQuestion } from "@/lib/api";
 import { prepare } from "@/lib/attachments";
 import { attempt, reasonOf } from "@/lib/community";
@@ -129,7 +131,9 @@ function QuestionForm({ question, number, onChange }: { question: QuizQuestion; 
 /** 퀴즈 하나를 고친다. 넓은 화면은 문제 목록과 문제를 나란히, 휴대폰은 하나씩 보인다. 고르는 문제는 주소의 q라 휴대폰의 뒤로 가기로 목록에 돌아온다 */
 export function Editor({ quiz }: { quiz: Quiz }) {
   const { draft, setDraft, missing, isReady, failed, flush, hold } = useAutosave(quiz), { title, questions } = draft, router = useRouter();
-  const q = Number(useSearchParams().get("q")), open = q > 0 && questions.length > 0, at = Math.min(Math.max(q, 1), questions.length) - 1, question = questions[at], pushed = useRef(false);
+  const params = useSearchParams(), q = Number(params.get("q")), open = q > 0 && questions.length > 0, at = Math.min(Math.max(q, 1), questions.length) - 1, question = questions[at], pushed = useRef(false);
+  // 문제를 고르면 주소가 바뀌어서 처음 연 때의 것을 기억한다
+  const [isAiDraft] = useState(params.get("from") === AI_SOURCE && !quiz.completed), isBlank = !questions.some((it) => it.text || it.imageId || it.answers.length || it.choices.some(Boolean));
   const [checked, setChecked] = useState(false), [busy, setBusy] = useState(false), leaving = useAskLeave(failed !== "", "저장하지 못한 내용이 있어요", "지금 나가면 마지막으로 저장한 뒤에 적은 내용이 사라져요.", "계속 쓰기");
   const change = (next: (now: QuizQuestion[]) => QuizQuestion[]) => setDraft((now) => ({ ...now, questions: next(now.questions) }));
 
@@ -193,8 +197,10 @@ export function Editor({ quiz }: { quiz: Quiz }) {
         <aside>
           <h1 className={s.hidden}>퀴즈 고치기</h1>
           {quiz.hiddenReason ? <p className={s.strip}>신고로 숨겨진 퀴즈예요. 내용을 고치면 확인한 뒤 다시 쓸 수 있어요. 까닭: {quiz.hiddenReason}</p> : null}
-          {checked && missing.length ? <div className={s.missing} role="alert">조금만 더 채우면 돼요<ul>{missing.slice(0, SHOWN_MISSING).map((it) => <li key={it.message}>{it.number === null ? it.message : <button type="button" onClick={() => select(it.number! - 1)}>{it.message}</button>}</li>)}</ul>{missing.length > SHOWN_MISSING ? <small>외 {missing.length - SHOWN_MISSING}개</small> : null}</div> : null}
+          {isAiDraft ? <div className={s.aiDraft}><Icon name="todo" /><p><strong>AI가 만든 초안이에요</strong>문제와 정답을 확인하고 완성해 주세요.</p></div> : null}
+          {(checked || isAiDraft) && missing.length ? <div className={s.missing} role="alert">조금만 더 채우면 돼요<ul>{missing.slice(0, SHOWN_MISSING).map((it) => <li key={it.message}>{it.number === null ? it.message : <button type="button" onClick={() => select(it.number! - 1)}>{it.message}</button>}</li>)}</ul>{missing.length > SHOWN_MISSING ? <small>외 {missing.length - SHOWN_MISSING}개</small> : null}</div> : null}
           <input className={`${s.input} ${s.quizTitle}`} aria-label="퀴즈 제목" placeholder="퀴즈 제목을 적어 주세요" maxLength={TITLE_LENGTH} value={title} onChange={(e) => setDraft((now) => ({ ...now, title: e.target.value }))} />
+          {isBlank ? <MakeWithAi className={s.row} /> : null}
           <h2>문제 {questions.length}개</h2>
           <ol className={s.outline}>{questions.map((it, i) => <li key={i}><button type="button" data-on={i === at ? "" : undefined} onClick={() => select(i)}><b>{i + 1}</b><span><span>{it.text || "문제를 적어 주세요"}</span><small>{kindName(it.kind)} · {it.seconds}초{it.imageId ? " · 사진" : ""}{it.explanation ? " · 해설" : ""}</small></span></button></li>)}</ol>
           <button type="button" className={s.plus} onClick={addQuestion}><Icon name="plus" size={20} />문제 더하기</button>
