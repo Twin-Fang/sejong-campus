@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-29T15:09:47Z",
-    "currentVersion": "0.84.0",
+    "lastUpdated": "2026-12-29T15:40:10Z",
+    "currentVersion": "0.85.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,31 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 100
+    "totalReleases": 101
   },
   "releases": [
+    {
+      "version": "0.85.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-29",
+      "pr_number": 1231,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **개선**\n  * 세종캠퍼스 팀이 학생의 답장을 확인하는 화면을 다듬었어요",
+      "parsed_changes": {
+        "개선": {
+          "title": "개선",
+          "items": [
+            "세종캠퍼스 팀이 학생의 답장을 확인하는 화면을 다듬었어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.84.0",
       "project_type": "react",
