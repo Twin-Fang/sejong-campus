@@ -12,7 +12,8 @@ String quizResultPath(String roomId, int round) => '$quizResultsPath/$roomId/$ro
 /// "어제", "오늘", "12월 28일".
 String quizDay(DateTime at) => daysLeft(seoulTime(at)) == -1 ? '어제' : dayText(at);
 
-String _didOn(DateTime at, String did) {
+/// "어제 고쳤어요", "12월 29일에 고쳤어요".
+String didOn(DateTime at, String did) {
   final day = quizDay(at);
   return '$day${day.endsWith('일') && day.contains('월') ? '에' : ''} $did';
 }
@@ -20,8 +21,8 @@ String _didOn(DateTime at, String did) {
 /// "3문제 · 어제 고쳤어요", "3문제 · 12월 29일에 방을 열었어요".
 String aboutQuiz(QuizSummary quiz) =>
     '${quiz.questionCount}문제 · ${switch (quiz.lastOpenedAt) {
-      final at? => _didOn(at, '방을 열었어요'),
-      null => _didOn(quiz.updatedAt, '고쳤어요'),
+      final at? => didOn(at, '방을 열었어요'),
+      null => didOn(quiz.updatedAt, '고쳤어요'),
     }}';
 
 String quizTitleOf(String title) => title.isEmpty ? '제목 없는 퀴즈' : title;

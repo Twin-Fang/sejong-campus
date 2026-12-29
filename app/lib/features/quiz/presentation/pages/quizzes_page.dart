@@ -18,6 +18,7 @@ import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/refetch_on_return.dart';
 import '../../../../core/widgets/section_failed.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../ai_connect/presentation/widgets/make_with_ai_row.dart';
 import '../../../community/presentation/community_labels.dart' show attempt;
 import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../game/presentation/game_labels.dart' show morePath;
@@ -157,6 +158,7 @@ class _QuizzesPageState extends ConsumerState<QuizzesPage> {
             detailLines: 2,
             onTap: () => context.push(quizResultsPath),
           ),
+          const MakeWithAiRow(),
           ..._mine(context),
         ],
       ),

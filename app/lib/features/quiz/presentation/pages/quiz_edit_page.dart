@@ -13,7 +13,9 @@ import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/notice_toast.dart';
+import '../../../ai_connect/presentation/widgets/make_with_ai_row.dart';
 import '../../../community/presentation/community_labels.dart' show attempt;
 import '../../../game/presentation/game_labels.dart' show alertPath;
 import '../../../game/presentation/widgets/game_parts.dart';
@@ -25,20 +27,28 @@ import '../widgets/quiz_parts.dart';
 
 const _saveDelay = Duration(milliseconds: 700);
 const _shownMissing = 3;
+// 웹(web/components/Icon.tsx)과 같은 선이다
+const _todoPath =
+    'M9 5.5H6.5a1 1 0 0 0-1 1V19a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V6.5a1 1 0 0 0-1-1H15M9 4h6v3.5H9ZM9 13.5l2.2 2.2 4-4.2';
 
 /// 지운 문제를 되돌릴 수 있는 동안에는 저장을 미룬다. 저장하면 그 문제의 사진이 서버에서 지워진다.
 const _undoTime = Duration(milliseconds: 5500);
 
 /// 퀴즈 만들기와 고치기.
 class QuizEditPage extends ConsumerWidget {
-  const QuizEditPage({super.key, required this.id});
+  const QuizEditPage({super.key, required this.id, this.isFromAi = false});
 
   final String id;
+
+  /// AI가 준 주소로 열었다.
+  final bool isFromAi;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(quizProvider(id));
-    if (async.value case final quiz? when !async.isReloading) return _Editor(quiz);
+    if (async.value case final quiz? when !async.isReloading) {
+      return _Editor(quiz, isAiDraft: isFromAi && !quiz.isCompleted);
+    }
     return BackScaffold(
       title: '퀴즈 고치기',
       body: QuizLoaded(
@@ -54,9 +64,12 @@ class QuizEditPage extends ConsumerWidget {
 
 /// 문제 목록과 문제 하나를 번갈아 보인다. 적는 대로 저장한다.
 class _Editor extends ConsumerStatefulWidget {
-  const _Editor(this.quiz);
+  const _Editor(this.quiz, {required this.isAiDraft});
 
   final Quiz quiz;
+
+  /// AI가 만든 초안이라 확인하고 완성하라고 알린다.
+  final bool isAiDraft;
 
   @override
   ConsumerState<_Editor> createState() => _EditorState();
@@ -83,6 +96,10 @@ class _EditorState extends ConsumerState<_Editor> {
   bool _busy = false;
 
   List<QuizQuestion> get _questions => _draft.questions;
+
+  bool get _isBlank => _questions.every(
+    (it) => it.text.isEmpty && it.imageId == null && it.answers.isEmpty && it.choices.every((choice) => choice.isEmpty),
+  );
 
   @override
   void initState() {
@@ -277,7 +294,8 @@ class _EditorState extends ConsumerState<_Editor> {
           GameHint(hiddenQuizText(reason)),
           const SizedBox(height: AppSpace.s14),
         ],
-        if (_isChecked && _missing.isNotEmpty) _missingBox(context),
+        if (widget.isAiDraft) _aiDraftBox(context),
+        if ((_isChecked || widget.isAiDraft) && _missing.isNotEmpty) _missingBox(context),
         QuizField(
           semanticsLabel: '퀴즈 제목',
           hint: '퀴즈 제목을 적어 주세요',
@@ -285,6 +303,7 @@ class _EditorState extends ConsumerState<_Editor> {
           maxLength: quizTitleLength,
           onChanged: (title) => _change(title: title),
         ),
+        if (_isBlank) ...[const SizedBox(height: AppSpace.s8), const MakeWithAiRow(side: 0)],
         const SizedBox(height: AppSpace.s20),
         Semantics(header: true, child: Text('문제 ${_questions.length}개', style: textTheme.titleLarge)),
         for (final (index, question) in _questions.indexed) ...[_outlineRow(context, index, question), const Divider()],
@@ -342,6 +361,31 @@ class _EditorState extends ConsumerState<_Editor> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _aiDraftBox(BuildContext context) {
+    final colors = context.colors, style = Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: AppFont.s15);
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpace.s12),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s14),
+      decoration: BoxDecoration(color: colors.bgBrandWeak, borderRadius: BorderRadius.circular(AppRadius.r3)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpace.s12,
+        children: [
+          LineIcon(_todoPath, color: colors.fgBrand),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('AI가 만든 초안이에요', style: style?.copyWith(fontWeight: AppFont.bold)),
+                Text(keepWords('문제와 정답을 확인하고 완성해 주세요.'), style: style),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

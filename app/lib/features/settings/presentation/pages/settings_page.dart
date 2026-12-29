@@ -15,10 +15,13 @@ import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../router/locations.dart';
+import '../../../ai_connect/ai_connect_providers.dart';
+import '../../../ai_connect/presentation/widgets/make_with_ai_row.dart' show aiConnectPath;
 import '../../../auth/auth_providers.dart';
 import '../../../auth/presentation/ask_login.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
 import '../../../course/presentation/providers/course_data_providers.dart';
+import '../../../me/presentation/widgets/detail_layout.dart' show currentOf;
 import '../../settings_providers.dart';
 import '../providers/notification_settings_provider.dart';
 
@@ -113,6 +116,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             if (loggedIn) ...[
               if (expiresAt != null) AppRow(label: '로그인 유지', value: '${_lastDay(expiresAt)}까지'),
               const _CampusRow(),
+              const _AiRow(),
               AppRow(label: '로그아웃', onTap: _busy ? null : _logout),
             ] else
               AppRow(label: '로그인하기', onTap: () => context.push(loginLocation())),
@@ -193,6 +197,21 @@ class _CampusRow extends ConsumerWidget {
       _ => ('연결하기', '/courses/connect'),
     };
     return AppRow(label: '집현캠퍼스', value: value, onTap: () => context.push(path));
+  }
+}
+
+/// 연결한 AI의 수. 받지 못했을 때의 안내는 AI 연결 화면에 있다.
+class _AiRow extends ConsumerWidget {
+  const _AiRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = currentOf(ref.watch(aiConnectionsProvider))?.length;
+    return AppRow(
+      label: 'AI 연결',
+      value: count == null ? null : (count == 0 ? '연결하기' : '$count개'),
+      onTap: () => context.push(aiConnectPath),
+    );
   }
 }
 

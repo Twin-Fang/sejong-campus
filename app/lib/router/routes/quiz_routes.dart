@@ -28,7 +28,12 @@ List<RouteBase> quizRoutes(SessionStore session) => [
   ),
   GoRoute(
     path: '/quizzes/:id',
-    builder: (_, state) => memberPage(session, GuestTab.quizzes, QuizEditPage(id: state.pathParameters['id']!)),
+    builder: (_, state) => memberPage(
+      session,
+      GuestTab.quizzes,
+      // AI가 준 초안의 주소에는 from=ai가 붙는다
+      QuizEditPage(id: state.pathParameters['id']!, isFromAi: state.uri.queryParameters['from'] == 'ai'),
+    ),
   ),
   GoRoute(
     path: '/quizzes/:id/open',
