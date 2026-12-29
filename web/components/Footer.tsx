@@ -14,7 +14,7 @@ export function Footer() {
     <footer className={s.foot}>
       <div>
         <span className={s.brand}><Logo /><Wordmark /></span>
-        <p>세종대 교내 정보를 물어보면 근거와 함께 찾아 드려요.</p>
+        <p>세종대 생활에 필요한 모든 것, 세종캠퍼스 하나로</p>
       </div>
       <nav aria-label="바닥 메뉴">
         {FEATURE_GROUPS.map((g) => (

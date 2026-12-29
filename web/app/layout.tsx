@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   // 링크 미리보기 이미지 주소는 절대 주소여야 해서 운영 주소를 적는다
   metadataBase: new URL("https://www.sejong-campus.chuseok22.com"),
   title: "세종캠퍼스",
-  description: "세종대 교내 정보를 물어보면 근거와 함께 찾아 드려요.",
+  description: "세종대 생활에 필요한 모든 것, 세종캠퍼스 하나로",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
 

@@ -57,8 +57,8 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <div className={s.layer} aria-hidden={at !== 1}>
           <div className={s.graph}><KnowledgeGraph cap={90} /></div>
           <div className={s.say}>
-            <h2>학교 소식, <br />물어보면 찾아 드려요</h2>
-            <p>공지와 행사가 이어진 지식에서 근거와 함께 답해요.</p>
+            <h2>세종대 생활에 필요한 모든 것, <br />세종캠퍼스 하나로</h2>
+            <p>공지부터 수업, 동아리, 장터까지 한곳에 모았어요.</p>
           </div>
         </div>
         <p className={s.dots}>

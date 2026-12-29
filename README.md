@@ -5,7 +5,7 @@
 
 [![세캠: 흩어진 세종대 소식을 한곳에](https://twin-fang.github.io/sejong-campus/assets/og.jpg)](https://twin-fang.github.io/sejong-campus/)
 
-세종대학교의 흩어진 공지와 프로그램을 모아 취향에 맞게 추천해 주는 서비스예요. 궁금한 것을 물어보면 학교 공지를 근거로 답해요.
+세종대 생활에 필요한 모든 것, 세종캠퍼스 하나로. 공지부터 수업, 동아리, 장터까지 한곳에 모았어요. 나에게 맞는 공지를 추천하고, 궁금한 것을 물어보면 학교 공지를 근거로 답해요.
 
 **[소개 페이지 보기](https://twin-fang.github.io/sejong-campus/)** | **[웹으로 쓰기](https://www.sejong-campus.chuseok22.com/)** | **[App Store에서 받기](https://apps.apple.com/kr/app/id6851184927)**
 
