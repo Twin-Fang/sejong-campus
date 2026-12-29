@@ -7,8 +7,8 @@ export const AI_GUIDE = "/me#ai";
 export const AI_SOURCE = "ai";
 export const isFromAi = (url: string) => url.startsWith(`${QUIZZES}/`) && new URLSearchParams(url.split("?")[1]).get("from") === AI_SOURCE;
 
-const LOCAL_HOSTS = ["localhost", "127.0.0.1"], KNOWN_HOSTS = ["claude.ai", "claude.com", "chatgpt.com"];
-export const isLocalHost = (host: string) => LOCAL_HOSTS.includes(host) || host === "[::1]";
+const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"], KNOWN_HOSTS = ["claude.ai", "claude.com", "chatgpt.com"];
+export const isLocalHost = (host: string) => LOCAL_HOSTS.includes(host);
 /** 앱의 이름은 누구나 지어낼 수 있어, 이 주소가 아니면 학생에게 한 번 더 확인하게 한다 */
 export const isKnownHost = (host: string) => KNOWN_HOSTS.includes(host);
 
