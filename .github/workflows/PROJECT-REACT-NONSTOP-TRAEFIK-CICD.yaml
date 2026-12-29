@@ -254,6 +254,8 @@ jobs:
             NAME="${{ env.CONTAINER_NAME }}"
             IMAGE="${{ secrets.DOCKERHUB_USERNAME }}/${{ env.PROJECT_NAME }}-${{ env.DOCKER_IMAGE_PREFIX }}:${BRANCH_REF}"
             ROUTER_HOST="${{ env.ROUTER_HOST }}"
+            # www를 빼고 들어온 주소. 로그인이 www에서만 되므로 www로 넘긴다
+            BARE_HOST="${ROUTER_HOST#www.}"
             STOP_TIMEOUT=${{ env.STOP_TIMEOUT_SECONDS }}
 
             has_container() { SUDO docker ps -a --format '{{.Names}}' | grep -qx "$1"; }
@@ -380,6 +382,11 @@ jobs:
               --label "traefik.http.routers.$NAME.rule=Host(\`$ROUTER_HOST\`)" \
               --label "traefik.http.routers.$NAME.entrypoints=web" \
               --label "traefik.http.services.$NAME.loadbalancer.server.port=${{ env.CONTAINER_INTERNAL_PORT }}" \
+              --label "traefik.http.routers.$NAME-bare.rule=Host(\`$BARE_HOST\`)" \
+              --label "traefik.http.routers.$NAME-bare.entrypoints=web" \
+              --label "traefik.http.routers.$NAME-bare.middlewares=$NAME-www" \
+              --label "traefik.http.middlewares.$NAME-www.redirectregex.regex=^https?://[^/]+/(.*)" \
+              --label "traefik.http.middlewares.$NAME-www.redirectregex.replacement=https://$ROUTER_HOST/\${1}" \
               -e TZ=Asia/Seoul \
               -v /etc/localtime:/etc/localtime:ro \
               -e NODE_ENV=production \
