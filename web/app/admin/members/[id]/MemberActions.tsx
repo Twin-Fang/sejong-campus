@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Modal, SegmentedControl, TextInput } from "@mantine/core";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { deleteMemberPhoto, suspendMember, withdrawMember, type AdminMember, type SuspensionScope } from "@/lib/api";
@@ -45,6 +46,7 @@ export function MemberActions({ member, onChanged }: { member: AdminMember; onCh
 
   return (
     <div className={s.acts}>
+      <Button component={Link} href={`/admin/support/${member.id}`} variant="default">메시지 보내기</Button>
       {member.photoUrl ? <Button variant="default" onClick={() => show("photo")}>프로필 사진 지우기</Button> : null}
       <Button variant="default" onClick={() => show("suspend")}>정지하기</Button>
       <Button variant="light" onClick={() => show("withdraw")}>탈퇴시키기</Button>

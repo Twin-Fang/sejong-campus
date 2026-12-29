@@ -103,6 +103,16 @@ public class ChatRoomService {
     return roomId;
   }
 
+  /** 세종캠퍼스가 이 회원에게 말하는 방을 열거나 찾는다. 나갔으면 다시 들어오고, 들어왔다고 알리지 않는다 */
+  public UUID openWith(ChatRoomKind kind, UUID targetId, String title, UUID memberId) {
+    UUID roomId = roomRepository.findOrCreate(kind, targetId, "", title);
+    roomRepository.lock(roomId);
+    if (roomRepository.findParticipant(roomId, memberId).isEmpty()) {
+      roomRepository.enter(roomId, new ChatEntrant(memberId, AuthorDisplay.FULL));
+    }
+    return roomId;
+  }
+
   /** openFixed로 연 방에 있는 사람을 맞춘다. 다른 변경과 엇갈리지 않게 memberIds는 방을 잠근 뒤에 읽는다. 닫은 방에서는 내보내기만 한다 */
   public void matchMembers(UUID roomId, Supplier<Set<UUID>> memberIds) {
     roomRepository.lock(roomId);

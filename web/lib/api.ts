@@ -1059,9 +1059,9 @@ export const selectApplicants = (id: string, applicantIds: string[]) => request(
 /** 함께하는 학생의 단체 채팅방을 열거나 찾아 그 방의 id를 준다 */
 export const openGatherChat = (id: string) => request<{ id: string }>("POST", `${gatherPath(id)}/chat`);
 /** 채팅. 여러 서비스가 함께 쓰고, 방이 어느 서비스의 것인지는 kind로 안다. targetId는 그 서비스의 글이다 */
-export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP" | /** 세종캠퍼스와 동아리 회장단 */ "CLUB_LEADER_GROUP" | "FRIEND_DIRECT" | "COURSE_GROUP" | "TEAM_GROUP" | /** 같이 하기의 글마다 하나 */ "GATHER_GROUP";
+export type ChatRoomKind = "MARKET_DIRECT" | "MARKET_GROUP" | "CLUB_GROUP" | /** 세종캠퍼스와 동아리 회장단 */ "CLUB_LEADER_GROUP" | "FRIEND_DIRECT" | "COURSE_GROUP" | "TEAM_GROUP" | /** 같이 하기의 글마다 하나 */ "GATHER_GROUP" | /** 세종캠퍼스와 학생 한 명 */ "SUPPORT_GROUP";
 /** 채팅 목록을 나누는 서비스 */
-export type ChatDomain = "MARKET" | "CLUB" | "FRIEND" | "COURSE" | "TEAM" | "GATHER";
+export type ChatDomain = "MARKET" | "CLUB" | "FRIEND" | "COURSE" | "TEAM" | "GATHER" | "SUPPORT";
 /** 메시지에 있는 이모티콘. 막은 묶음이면 id 말고는 모두 null이다 */
 export type SentEmoticon = { id: string; packId: string; name: string; url: string } | { id: string; packId: null; name: null; url: null };
 /** 답장한 메시지. content는 글이고, 글이 없으면 "사진"이나 "이모티콘", 파일 이름이다. 볼 수 없는 메시지면 모두 null이다 */
@@ -1862,7 +1862,7 @@ export type AdminDashboard = {
   lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 /** 처리할 일의 건수(#759). 각 화면의 처리 전 목록에 있는 수와 같다. */
-export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "officialReports" | "studentNewsApplications" | "studentNewsReports" | "gameReports" | "shopReports", number>;
+export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "officialReports" | "studentNewsApplications" | "studentNewsReports" | "gameReports" | "shopReports" | "supportReplies", number>;
 export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 
@@ -2231,6 +2231,17 @@ export const getAdminChatRoom = (id: string) => request<AdminChatRoomDetail>("GE
 export const getAdminChatMessages = (roomId: string, beforeSeq: number) => request<AdminChatMessages>("GET", `${ADMIN_CHAT}/rooms/${encodeURIComponent(roomId)}/messages?beforeSeq=${beforeSeq}`);
 export const adminChatPhotoUrl = (messageId: string, fileId: string) => `${BASE_URL}${ADMIN_CHAT}/messages/${messageId}/files/${fileId}/content`;
 export const getAdminMemberChats = (memberId: string, page: number) => request<Paged<AdminMemberChat>>("GET", `${ADMIN_CHAT}/members/${encodeURIComponent(memberId)}/rooms?page=${page}`);
+
+/** 관리자가 세종캠퍼스 이름으로 학생 한 명과 말하는 방(#1224). 아직 보낸 적이 없으면 chatRoomId와 lastMessageAt이 null이다. left는 학생이 방에서 나갔는지다 */
+export type SupportRoom = { memberId: string; studentId: string; name: string; chatRoomId: string | null; left: boolean; unreadCount: number; lastMessageAt: string | null };
+const SUPPORT = "/api/admin/support";
+export const supportApi = {
+  getRooms: (page: number) => request<Paged<SupportRoom>>("GET", `${SUPPORT}?page=${page}`),
+  getRoom: (memberId: string) => request<SupportRoom>("GET", `${SUPPORT}/${encodeURIComponent(memberId)}`),
+  /** clientMessageId는 메시지마다 새로 만들고, 다시 보낼 때는 같은 값을 쓴다 */
+  send: (memberId: string, body: { clientMessageId: string; content: string }) => request("POST", `${SUPPORT}/${encodeURIComponent(memberId)}/messages`, body),
+  read: (memberId: string, seq: number) => request("PUT", `${SUPPORT}/${encodeURIComponent(memberId)}/read`, { seq }),
+};
 
 // 모든 장터 글(#758). 숨긴 글과 학생이 지운 글도 온다
 /** 숨긴 글은 마감됐어도 HIDDEN이고, 지운 글은 늘 DELETED다 */

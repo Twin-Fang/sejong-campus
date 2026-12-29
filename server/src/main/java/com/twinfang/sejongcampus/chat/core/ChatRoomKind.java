@@ -18,7 +18,9 @@ public enum ChatRoomKind {
   COURSE_GROUP(ChatDomain.COURSE, false, 300),
   TEAM_GROUP(ChatDomain.TEAM, false, 50),
   /** 같이 하기의 글마다 하나인 방 */
-  GATHER_GROUP(ChatDomain.GATHER, false, 300);
+  GATHER_GROUP(ChatDomain.GATHER, false, 300),
+  /** 세종캠퍼스와 학생 한 명. 참여자는 학생뿐이고 세종캠퍼스는 방 이름으로만 있어 단체 방으로 둔다 */
+  SUPPORT_GROUP(ChatDomain.SUPPORT, false, 1);
 
   private final ChatDomain domain;
   private final boolean direct;

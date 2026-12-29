@@ -12,6 +12,7 @@ const LEAVE: Partial<Record<ChatRoomKind, string>> = {
   FRIEND_DIRECT: "지난 대화는 다시 볼 수 없어요. 친구 목록에서 다시 대화할 수 있어요.",
   COURSE_GROUP: "지난 대화는 다시 볼 수 없어요. 과목 채팅방에는 언제든 다시 들어올 수 있어요.",
   GATHER_GROUP: "참여도 함께 취소하고 지난 대화는 다시 볼 수 없어요. 자리가 있으면 글에서 다시 참여할 수 있어요.",
+  SUPPORT_GROUP: "지난 대화는 다시 볼 수 없어요. 세종캠퍼스에서 새 메시지를 보내면 다시 보여요.",
   TEAM_GROUP: "지난 대화는 다시 볼 수 없어요. 초대 링크가 있으면 다시 들어올 수 있어요.",
 };
 
@@ -27,7 +28,7 @@ function GatherTop({ id, roomId, news }: { id: string; roomId: string; news?: st
   return item ? <GatherStrip item={item} roomId={roomId} /> : null;
 }
 
-/** 친구, 과목, 팀, 같이 하기의 채팅방. 알림은 모든 방을 이 주소로 열어서 장터와 동아리의 방이면 그 서비스로 넘겨 준다 */
+/** 친구, 과목, 팀, 같이 하기, 세종캠퍼스의 채팅방. 알림은 모든 방을 이 주소로 열어서 장터와 동아리의 방이면 그 서비스로 넘겨 준다 */
 function Room({ roomId }: { roomId: string }) {
   const chat = useChatRoom(roomId), router = useRouter(), room = chat.detail?.room, moved = room && CHAT_HOMES[room.kind] !== CHAT ? roomHref(room) : null;
   useEffect(() => { if (moved) router.replace(moved); }, [moved, router]);

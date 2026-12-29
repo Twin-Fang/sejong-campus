@@ -23,7 +23,7 @@ export default function ChatPage() {
     <>
       <Link href="/admin/chats" className={s.back}>채팅 목록으로</Link>
       <div className={s.head}><h1>{room.title}</h1><span>{ROOMS[room.kind]}</span></div>
-      {room.kind === "CLUB_LEADER_GROUP" ? <Link href={`/admin/club-leaders?tab=rooms&item=${room.targetId}`} className={s.back}>세종캠퍼스 이름으로 메시지 보내기</Link> : isPostRoom || label ? <Paper withBorder component="section" className={s.panel}>
+      {room.kind === "CLUB_LEADER_GROUP" ? <Link href={`/admin/club-leaders?tab=rooms&item=${room.targetId}`} className={s.back}>세종캠퍼스 이름으로 메시지 보내기</Link> : room.kind === "SUPPORT_GROUP" ? withdrawn ? null : <Link href={`/admin/support/${room.targetId}`} className={s.back}>세종캠퍼스 이름으로 메시지 보내기</Link> : isPostRoom || label ? <Paper withBorder component="section" className={s.panel}>
         <h2>{isPostRoom ? isMarketRoom(room.kind) ? "연결된 장터 글" : "연결된 같이 하기 글" : room.kind === "CLUB_GROUP" ? "동아리" : "분반"}</h2>
         {!isPostRoom ? <p className={s.answer}>{label}</p> : post ? <><Link href={`/admin/${isMarketRoom(room.kind) ? "market" : "gather"}/${room.targetId}`} className={s.back}>{post.title}</Link> {post.hidden ? <Badge color="crimson">숨긴 글</Badge> : null} {post.deletedAt ? <Deleted at={post.deletedAt} /> : null}<p className={s.answer}>{post.content}</p></>
           : <p className={s.empty}>학생이 탈퇴해서 사라진 글이에요</p>}

@@ -74,7 +74,7 @@ class ChatRoomPage extends ConsumerWidget {
     return ChatTheme(
       child: _RoomScaffold(
         title: title,
-        count: room == null || !room.isGroup ? null : room.memberCount,
+        count: room == null || !room.isGroup || room.domain == ChatDomain.support ? null : room.memberCount,
         about: about,
         onProfile: profile == null ? null : () => context.push(profile),
         home: service?.home ?? '/',

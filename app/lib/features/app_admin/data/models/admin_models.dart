@@ -239,6 +239,7 @@ const _rooms = {
   'FRIEND_DIRECT': '친구 1:1 채팅',
   'COURSE_GROUP': '과목 채팅',
   'TEAM_GROUP': '팀 채팅',
+  'SUPPORT_GROUP': '세종캠퍼스 메시지',
 };
 const _feedTargets = {'FEED_POST': '글', 'FEED_COMMENT': '댓글', 'STORY': '스토리', 'STORY_ANSWER': '스토리 질문의 답'};
 
