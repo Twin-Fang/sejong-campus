@@ -68,11 +68,20 @@ public class QuizService {
 
   /** 완성한 퀴즈도 고친 뒤에 빠진 것이 생기면 만드는 중으로 돌아간다 */
   public QuizResponse update(UUID memberId, UUID id, @Valid QuizRequest request) {
+    return save(memberId, id, request, true);
+  }
+
+  /** AI가 고친 퀴즈는 학생이 다시 확인하도록 늘 만드는 중으로 돌린다. 이미 연 방은 문제를 따로 갖고 있어 그대로다 */
+  public QuizResponse updateAsDraft(UUID memberId, UUID id, @Valid QuizRequest request) {
+    return save(memberId, id, request, false);
+  }
+
+  private QuizResponse save(UUID memberId, UUID id, QuizRequest request, boolean keepsCompleted) {
     restrictionService.requireWritable(memberId);
     requireSeconds(request);
     QuizRow quiz = requireMine(memberId, id);
     String title = request.title().strip();
-    quizRepository.update(id, title, request.questions(), quiz.completed() && findMissing(title, request.questions()).isEmpty());
+    quizRepository.update(id, title, request.questions(), keepsCompleted && quiz.completed() && findMissing(title, request.questions()).isEmpty());
     if (!imageIds(quiz.questions()).equals(imageIds(request.questions()))) {
       syncImages(memberId);
     }

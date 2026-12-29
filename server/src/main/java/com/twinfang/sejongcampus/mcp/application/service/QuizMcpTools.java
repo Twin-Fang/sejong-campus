@@ -78,11 +78,11 @@ public class QuizMcpTools {
   }
 
   @McpTool(name = "update_quiz", title = "퀴즈 고치기",
-      description = "퀴즈의 제목과 문제를 보낸 것으로 모두 바꾼다. 보내지 않은 문제는 사라지므로, 먼저 get_quiz로 지금 내용을 받아 고치지 않을 문제까지 함께 보낸다." + RESULT,
+      description = "퀴즈의 제목과 문제를 보낸 것으로 모두 바꾼다. 보내지 않은 문제는 사라지므로, 먼저 get_quiz로 지금 내용을 받아 고치지 않을 문제까지 함께 보낸다. 완성한 퀴즈를 고치면 다시 만드는 중이 되어, 학생이 확인하고 완성해야 새 방을 열 수 있다." + RESULT,
       annotations = @McpAnnotations(title = "퀴즈 고치기", idempotentHint = true, openWorldHint = false))
   public CallToolResult updateQuiz(@McpToolParam(description = "고칠 퀴즈의 id") String quizId, @McpToolParam(description = "퀴즈의 제목. 40자까지") String title,
       @McpToolParam(description = QUESTIONS) List<Question> questions) {
-    return runner.run(McpScope.QUIZ_WRITE, memberId -> toResult(quizService.update(memberId, parseId(quizId), toRequest(title, questions))));
+    return runner.run(McpScope.QUIZ_WRITE, memberId -> toResult(quizService.updateAsDraft(memberId, parseId(quizId), toRequest(title, questions))));
   }
 
   // 서비스는 어느 문제의 시간이 틀렸는지 알리지 않아서 여기서 먼저 본다

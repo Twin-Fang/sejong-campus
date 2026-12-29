@@ -39,7 +39,8 @@ public class McpAddress {
     return web + "/ai/connect";
   }
 
+  /** from=ai가 있으면 웹이 초안을 확인하라는 안내를 함께 보인다 */
   public String quizEdit(Object quizId) {
-    return web + "/quizzes/" + quizId + "/edit";
+    return web + "/quizzes/" + quizId + "?from=ai";
   }
 }
