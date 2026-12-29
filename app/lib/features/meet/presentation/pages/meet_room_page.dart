@@ -7,8 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_haptics.dart';
-import '../../../../core/widgets/app_line_tabs.dart';
 import '../../../../core/widgets/back_scaffold.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../../../core/widgets/message_view.dart';
@@ -54,8 +54,8 @@ class _MeetRoomPageState extends ConsumerState<MeetRoomPage> with KeepsDraft<Mee
   Set<String>? _before;
   bool _saving = false;
 
-  /// 고른 탭. 고르기 전에는 내 시간을 골랐으면 모두의 시간이다.
-  bool? _showsAll;
+  /// 이미 고른 내 시간을 고치고 있다. 아직 고르지 않았으면 이 값과 상관없이 칠하는 것부터 보인다.
+  bool _edits = false;
 
   /// 칠하거나 저장하는 사이에 떠난 요청의 답은 옛것이라 버린다.
   int _latest = 0;
@@ -69,7 +69,7 @@ class _MeetRoomPageState extends ConsumerState<MeetRoomPage> with KeepsDraft<Mee
   @override
   set draft(({Set<String>? slots}) kept) {
     _slots = kept.slots;
-    if (kept.slots != null) _showsAll = false;
+    if (kept.slots != null) _edits = true;
   }
 
   Set<String> get _saved => _meet?.me?.slots ?? const {};
@@ -137,12 +137,14 @@ class _MeetRoomPageState extends ConsumerState<MeetRoomPage> with KeepsDraft<Mee
       if (!mounted) return;
       AppHaptics.light();
       showNotice(context, '내 시간을 저장했어요');
+      // 새로 받은 뒤에 넘겨야 옛 시간이 잠깐 보이지 않는다
+      await _refresh();
+      if (!mounted) return;
       setState(() {
         // 저장하는 사이에 더 칠했으면 그대로 둔다
         if (_slots != null && setEquals(_slots, slots)) _slots = null;
-        if (_slots == null) _showsAll = true;
+        if (_slots == null) _edits = false;
       });
-      await _refresh();
     } catch (error) {
       if (!mounted) return;
       AppHaptics.error();
@@ -157,6 +159,18 @@ class _MeetRoomPageState extends ConsumerState<MeetRoomPage> with KeepsDraft<Mee
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  bool get _isPainting => _meet?.confirmed == null && (_edits || !(_meet?.me?.responded ?? false));
+
+  /// 칠하던 것을 버리고 모두의 시간으로 돌아간다.
+  Future<void> _stopEditing() async {
+    if (_slots != null && !await askLeave(context, title: '저장하지 않고 나갈까요?', message: '칠한 시간이 사라져요.')) return;
+    if (!mounted) return;
+    setState(() {
+      _slots = _before = null;
+      _edits = false;
+    });
   }
 
   void _close() => context.canPop() ? context.pop() : context.go('/meets');
@@ -175,12 +189,20 @@ class _MeetRoomPageState extends ConsumerState<MeetRoomPage> with KeepsDraft<Mee
       },
       child: BackScaffold(
         title: meet?.name ?? '약속',
-        onBack: meet != null && _slots != null
+        onBack: meet != null && _isPainting && (meet.me?.responded ?? false)
+            ? _stopEditing
+            : meet != null && _slots != null
             ? _leave
             : context.canPop()
             ? null
             : _close,
         actions: [
+          if (meet != null && meet.confirmed == null && !_isPainting)
+            TextButton(
+              onPressed: () => setState(() => _edits = true),
+              style: TextButton.styleFrom(foregroundColor: context.colors.fgNeutral),
+              child: const Text('내 시간 고치기'),
+            ),
           if (meet != null) ...[
             IconButton(
               tooltip: '초대하기',
@@ -212,37 +234,19 @@ class _MeetRoomPageState extends ConsumerState<MeetRoomPage> with KeepsDraft<Mee
 
   Widget _body(Meet meet) {
     if (meet.confirmed case final time?) return MeetDone(meet: meet, time: time, onRefresh: _refresh);
-    final showsAll = _showsAll ?? meet.me?.responded ?? false;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        AppLineTabs(
-          options: const [(false, '내 시간'), (true, '모두의 시간')],
-          selected: showsAll,
-          onSelect: (value) => setState(() {
-            _showsAll = value;
-            // 칠하던 손가락을 두고 탭을 옮기면 끝났다는 알림이 오지 않는다
-            _before = null;
-          }),
-        ),
-        Expanded(
-          child: showsAll
-              ? MeetAllTab(meet: meet, onRefresh: _refresh)
-              : MeetMineTab(
-                  meet: meet,
-                  slots: _mine,
-                  isDirty: _slots != null,
-                  isSaving: _saving,
-                  onDraw: _draw,
-                  onDrawEnd: _endDraw,
-                  onFill: (slots) {
-                    AppHaptics.select();
-                    setState(() => _change(slots));
-                  },
-                  onSave: _save,
-                ),
-        ),
-      ],
+    if (!_isPainting) return MeetAllTab(meet: meet, onRefresh: _refresh);
+    return MeetMineTab(
+      meet: meet,
+      slots: _mine,
+      isDirty: _slots != null,
+      isSaving: _saving,
+      onDraw: _draw,
+      onDrawEnd: _endDraw,
+      onFill: (slots) {
+        AppHaptics.select();
+        setState(() => _change(slots));
+      },
+      onSave: _save,
     );
   }
 }
