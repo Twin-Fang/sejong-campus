@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import '../../../auth/domain/entities/avatar.dart';
 import '../../../emoticon/domain/entities/emoticon.dart';
 import '../../../game/domain/entities/game.dart';
+import '../../../quiz/domain/entities/quiz.dart' show SharedQuiz;
 
 /// 서버의 ChatMessageType. joined와 left는 들어오고 나간 안내, notice는 방이 딸린 서비스가 남긴 안내다.
 enum ChatMessageType { message, joined, left, notice }
@@ -145,6 +146,7 @@ class ChatMessage {
     this.story,
     this.emoticon,
     this.game,
+    this.quiz,
     this.shared,
     this.reactions = ChatReactions.none,
   });
@@ -184,6 +186,9 @@ class ChatMessage {
 
   /// 미니게임의 방이나 결과가 아니면 null이다. [text]에는 같은 내용이 글로 있다.
   final SharedGame? game;
+
+  /// 퀴즈의 방이나 결과가 아니면 null이다. [text]에는 같은 내용이 글로 있다.
+  final SharedQuiz? quiz;
 
   /// 피드의 글이나 스토리를 보낸 것이 아니면 null이다. 있으면 [text]는 "게시물을 보냈어요" 같은 안내라 카드만 그린다.
   final ChatShared? shared;
