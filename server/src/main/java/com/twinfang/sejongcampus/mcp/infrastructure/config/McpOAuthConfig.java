@@ -40,6 +40,7 @@ import org.springframework.security.oauth2.server.authorization.client.Registere
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.security.oauth2.server.authorization.converter.OAuth2ClientRegistrationRegisteredClientConverter;
 import org.springframework.security.oauth2.server.authorization.settings.AuthorizationServerSettings;
+import org.springframework.security.oauth2.server.authorization.settings.ClientSettings;
 import org.springframework.security.oauth2.server.authorization.settings.OAuth2TokenFormat;
 import org.springframework.security.oauth2.server.authorization.token.DelegatingOAuth2TokenGenerator;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2AccessTokenGenerator;
@@ -133,6 +134,7 @@ public class McpOAuthConfig {
         .clientAuthenticationMethods(it -> replace(it, List.of(ClientAuthenticationMethod.NONE)))
         .authorizationGrantTypes(it -> replace(it, List.of(AuthorizationGrantType.AUTHORIZATION_CODE, AuthorizationGrantType.REFRESH_TOKEN)))
         .scopes(it -> replace(it, McpScope.all()))
+        .clientSettings(ClientSettings.builder().requireProofKey(true).requireAuthorizationConsent(true).build())
         .build();
   }
 
@@ -161,7 +163,8 @@ public class McpOAuthConfig {
   // 화면의 글을 흉내 내지 못하게 줄바꿈과 보이지 않는 글자, 글의 방향을 바꾸는 글자를 뺀다
   private static String toName(String name, String redirectUri) {
     String cleaned = name == null ? "" : name.replaceAll("\\p{C}|\\p{Zl}|\\p{Zp}", "").strip();
-    return cleaned.isEmpty() ? McpRedirect.host(redirectUri) : cleaned.substring(0, Math.min(MAX_NAME_LENGTH, cleaned.length()));
+    return cleaned.isEmpty() ? McpRedirect.host(redirectUri) : cleaned.codePoints().limit(MAX_NAME_LENGTH)
+        .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();
   }
 
   private static <T> void replace(Set<T> values, Collection<T> replacements) {

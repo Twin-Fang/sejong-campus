@@ -17,10 +17,13 @@ public class McpRedirect {
   private static final Set<String> LOCAL_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]");
   private static final int MAX_LENGTH = 500;
 
-  /** https이거나 학생 컴퓨터에서 도는 앱의 주소만 받는다. 사람이 다른 사이트로 읽을 수 있는 user@host 꼴은 받지 않는다 */
+  /**
+   * https이거나 학생 컴퓨터에서 도는 앱의 주소만 받는다. 사람이 다른 사이트로 읽을 수 있는 user@host 꼴은 받지 않는다.
+   * 라이브러리가 여러 주소를 쉼표로 이어 저장하고 다시 나누므로, 쉼표가 있으면 확인하지 않은 주소가 생긴다
+   */
   public boolean isAllowed(String uri) {
     return parse(uri)
-        .filter(it -> uri.length() <= MAX_LENGTH && it.getHost() != null && it.getRawUserInfo() == null && it.getRawFragment() == null)
+        .filter(it -> uri.length() <= MAX_LENGTH && !uri.contains(",") && it.getHost() != null && it.getRawUserInfo() == null && it.getRawFragment() == null)
         .filter(it -> "https".equals(it.getScheme()) || "http".equals(it.getScheme()) && isLocal(it.getHost()))
         .isPresent();
   }

@@ -16,11 +16,15 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configurers.oauth2.server.authorization.OAuth2AuthorizationServerConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationServerMetadata;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeAuthenticationProvider;
 import org.springframework.security.oauth2.server.authorization.authentication.OAuth2AuthorizationCodeRequestAuthenticationException;
@@ -35,6 +39,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 외부 AI 앱이 쓰는 두 곳. 학생이 허용하는 OAuth 주소는 지금의 로그인 쿠키로, 도구(/mcp)는 OAuth로 받은 토큰으로만 연다.
@@ -48,6 +53,7 @@ public class McpSecurityConfig {
 
   private final McpAddress address;
   private final McpRequestCountRepository countRepository;
+  private final JsonMapper jsonMapper;
 
   @Bean
   @Order(3)
@@ -60,7 +66,7 @@ public class McpSecurityConfig {
         .securityMatcher(server.getEndpointsMatcher())
         .with(server, it -> it
             .authorizationServerMetadataEndpoint(metadata -> metadata.authorizationServerMetadataCustomizer(this::describe))
-            .clientRegistrationEndpoint(registration -> registration.openRegistrationAllowed(true).authenticationProviders(providers -> providers.forEach(provider -> {
+            .clientRegistrationEndpoint(registration -> registration.openRegistrationAllowed(true).errorResponseHandler(this::sendRegistrationError).authenticationProviders(providers -> providers.forEach(provider -> {
               if (provider instanceof OAuth2ClientRegistrationAuthenticationProvider register) {
                 register.setRegisteredClientConverter(McpOAuthConfig::register);
                 // 받은 값은 등록하면서 우리가 정한 값으로 바꾼다. 라이브러리의 확인은 범위를 적은 앱을 모두 거절한다
@@ -147,6 +153,16 @@ public class McpSecurityConfig {
     response.setStatus(HttpStatus.UNAUTHORIZED.value());
     response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer resource_metadata=\"" + address.resourceMetadata() + "\", scope=\"" + String.join(" ", McpScope.all()) + "\""
         + (request.getHeader(HttpHeaders.AUTHORIZATION) == null ? "" : ", error=\"invalid_token\""));
+  }
+
+  /** 라이브러리는 저장하다 난 오류의 글까지 그대로 보내서, 우리가 적은 설명만 알린다 */
+  private void sendRegistrationError(HttpServletRequest request, HttpServletResponse response, AuthenticationException exception) throws IOException {
+    OAuth2Error error = ((OAuth2AuthenticationException) exception).getError();
+    Map<String, String> body = OAuth2ErrorCodes.INVALID_REDIRECT_URI.equals(error.getErrorCode()) && error.getDescription() != null
+        ? Map.of("error", error.getErrorCode(), "error_description", error.getDescription()) : Map.of("error", error.getErrorCode());
+    response.setStatus(HttpStatus.BAD_REQUEST.value());
+    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+    response.getOutputStream().write(jsonMapper.writeValueAsBytes(body));
   }
 
   /** 돌아갈 주소를 믿을 수 없으면 옮기지 않고 400으로 끝낸다 */
