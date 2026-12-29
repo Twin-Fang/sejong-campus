@@ -17,7 +17,7 @@ export const blankQuestion = (kind: QuizKind = "CHOICE"): QuizQuestion => ({ kin
 export const toBody = ({ title, questions }: QuizDraft): QuizDraft => ({ title, questions: questions.map((it) => (it.kind === "CHOICE" ? it : { ...it, choices: [] })) });
 
 /** "어제 고쳤어요", "12월 29일에 방을 열었어요" */
-const didOn = (iso: string, did: string) => { const day = dayLabel(iso); return `${day}${day.endsWith("일") && /\d/.test(day) ? "에" : ""} ${did}`; };
+export const didOn = (iso: string, did: string) => { const day = dayLabel(iso); return `${day}${day.endsWith("일") && /\d/.test(day) ? "에" : ""} ${did}`; };
 export const aboutQuiz = ({ questionCount, lastOpenedAt, updatedAt }: QuizSummary) => `${questionCount}문제 · ${lastOpenedAt ? didOn(lastOpenedAt, "방을 열었어요") : didOn(updatedAt, "고쳤어요")}`;
 
 /** 띄어쓰기와 대소문자를 빼고 견준다 */
