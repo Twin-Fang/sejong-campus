@@ -13,7 +13,11 @@ import '../../../../core/widgets/bright_screen.dart';
 import '../../../../core/widgets/notice_toast.dart';
 import '../../../../core/widgets/qr_code.dart';
 import '../../../auth/domain/entities/me.dart';
+import '../../../chat/chat_providers.dart';
+import '../../../chat/domain/entities/chat.dart';
+import '../../../chat/presentation/chat_labels.dart' show roomName;
 import '../../../community/presentation/community_labels.dart' show attempt;
+import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../domain/entities/game.dart';
 import '../../domain/game_rules.dart';
 import '../../game_providers.dart';
@@ -24,6 +28,23 @@ import 'game_parts.dart';
 import 'game_sheet.dart';
 import 'list_editors.dart';
 import 'lunch_editor.dart';
+
+/// 방이나 결과를 남길 채팅방을 고른다. 고르지 않으면 null이다. 퀴즈 방도 쓴다.
+Future<String?> pickChatRoom(BuildContext context, WidgetRef ref, {required String title}) async {
+  List<ChatRoom>? found;
+  await attempt(context, () async => found = await ref.read(chatRepositoryProvider).getRooms(null));
+  if (!context.mounted || found == null) return null;
+  final rooms = [...found!.where((it) => !it.closed)];
+  if (rooms.isEmpty) {
+    showNotice(context, '친구나 팀과 채팅을 시작하면 여기에서 고를 수 있어요.', kind: NoticeKind.info);
+    return null;
+  }
+  return showChoiceSheet<String>(
+    context,
+    title: title,
+    choices: [for (final room in rooms) (value: room.id, label: roomName(room), detail: '${room.memberCount}명')],
+  );
+}
 
 /// 친구 부르기: QR, 코드, 링크. 채팅방에 보내기를 누르면 true를 돌려준다.
 class InviteSheet extends StatelessWidget {
