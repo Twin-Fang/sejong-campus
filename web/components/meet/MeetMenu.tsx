@@ -18,7 +18,7 @@ import s from "./meet.module.css";
 
 /** 방 이름 옆의 버튼과 점 세 개. 만든 사람은 고치고 지우고, 참여한 사람은 나간다 */
 export function MeetMenu({ meet, onMove }: { meet: Meet; /** 다른 화면으로 가기 전에 부른다. 저장하지 않은 것이 있으면 묻는다 */ onMove: (go: () => void) => void }) {
-  const { id, creator, participants } = meet, router = useRouter(), [open, setOpen] = useState<"menu" | "members" | "end" | null>(null), [busy, setBusy] = useState(false), home = `${MEETS}/${id}`;
+  const { id, creator, participants, confirmed } = meet, router = useRouter(), [open, setOpen] = useState<"menu" | "members" | "end" | null>(null), [busy, setBusy] = useState(false), home = `${MEETS}/${id}`;
   const close = () => setOpen(null);
   const go = (href: string) => ({ href, onClick: (e: React.MouseEvent) => { e.preventDefault(); close(); onMove(() => router.push(href)); } });
   async function end() {
@@ -29,9 +29,11 @@ export function MeetMenu({ meet, onMove }: { meet: Meet; /** 다른 화면으로
     toast(creator ? "약속을 지웠어요" : "약속에서 나갔어요", "undone");
     router.replace(MEETS);
   }
+  const canFix = !confirmed && participants.some((it) => it.me && it.responded);
   return (
     <div className={s.acts}>
-      <Link {...go(`${home}/invite`)} className={`${ui.btn} ${s.btn}`}>초대하기</Link>
+      {canFix ? <Link {...go(`${home}/mine`)} className={`${ui.btn} ${s.btn}`}>내 시간 고치기</Link> : null}
+      <Link {...go(`${home}/invite`)} className={`${ui.btn} ${s.btn}${canFix ? ` ${s.wide}` : ""}`}>초대하기</Link>
       {creator ? <Link {...go(`${home}/edit`)} className={`${ui.btn} ${s.btn} ${s.wide}`}>약속 고치기</Link> : null}
       <button type="button" className={c.iconButton} aria-label="약속 더 보기" onClick={() => setOpen("menu")}><Icon name="more" size={22} /></button>
       {open === "menu" ? (
