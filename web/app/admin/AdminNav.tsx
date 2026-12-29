@@ -48,6 +48,7 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     { href: "/admin/gather", label: "같이 하기", icon: "people", pending: ["gatherReports"] },
     { href: "/admin/shops", label: "학교 주변", icon: "pin", pending: ["shopReports"] },
     { href: "/admin/games", label: "미니게임", icon: "wheel", pending: ["gameReports"] },
+    { href: "/admin/quizzes", label: "퀴즈", icon: "todo", pending: ["quizReports"] },
     { href: "/admin/market", label: "장터", icon: "tag" },
     { href: "/admin/chats", label: "채팅", icon: "chat" },
     { href: "/admin/emoticons", label: "이모티콘", icon: "smile", pending: ["emoticonApplications"] },
