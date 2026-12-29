@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-class GameWatchers {
+public class GameWatchers {
 
   private static final String PREFIX = "sejong-campus:game:watchers:";
   private static final Duration LIFETIME = Duration.ofSeconds(10);
@@ -20,7 +20,7 @@ class GameWatchers {
   private final StringRedisTemplate redisTemplate;
 
   /** watcherId는 구경하는 화면이 스스로 만든 값이고, 들어온 학생이면 null이다 */
-  int see(UUID roomId, UUID watcherId) {
+  public int see(UUID roomId, UUID watcherId) {
     String key = PREFIX + roomId;
     try {
       if (watcherId != null) {
