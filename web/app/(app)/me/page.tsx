@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import s from "@/components/me/me.module.css";
 import { AcademicSection } from "@/components/me/AcademicSection";
+import { AiSection } from "@/components/ai/AiSection";
 import { AccountSection } from "@/components/me/AccountSection";
 import { CompetencySection } from "@/components/me/CompetencySection";
 import { CommunitySection } from "@/components/me/CommunitySection";
@@ -28,7 +29,7 @@ const failedWith = (err: unknown) => ({ value: null, failed: reasonOf(err) });
 const onHash = (changed: () => void) => { addEventListener("hashchange", changed); return () => removeEventListener("hashchange", changed); };
 const useHash = () => useSyncExternalStore(onHash, () => location.hash.slice(1), () => "");
 
-/** 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 메뉴나 한 줄 요약을 누르면 연다(#time, #grades, #finance, #competency, #profile, #community, #account). */
+/** 내 정보. 첫 화면은 "내 조건으로 지금 무엇을 할 수 있는지"에 답하고, 나머지는 메뉴나 한 줄 요약을 누르면 연다(#time, #grades, #finance, #competency, #profile, #community, #ai, #account). */
 export default function MePage() {
   const me = useMe(), setMe = useSetMe(), hash = useHash();
   const [eligible, setEligible] = useState<Loaded<Eligible>>(WAITING);
@@ -85,6 +86,7 @@ export default function MePage() {
         <MenuSheet groups={GROUPS} current={view} title={VIEWS[view].title} titleRef={title} />
         <p className={s.about}>{VIEWS[view].about}</p>
         {view === "account" ? <AccountSection />
+          : view === "ai" ? <AiSection />
           : view === "community" ? <CommunitySection />
           : view === "credit" ? (credit.value ? <CreditSection key={credit.value.histories.content[0]?.id} first={credit.value} /> : credit.failed ? <SectionFailed message={`크레딧을 불러오지 못했어요. ${credit.failed}`} /> : null)
           : view === "profile" ? <IntroductionSection />

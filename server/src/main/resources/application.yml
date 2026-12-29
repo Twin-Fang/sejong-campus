@@ -39,6 +39,17 @@ spring:
       timeout: 500ms
       repositories:
         enabled: false
+  ai:
+    mcp:
+      server:
+        name: sejong-campus
+        # 서버 두 대가 번갈아 받아도 되게 세션을 두지 않는다
+        protocol: STATELESS
+        instructions: 세종캠퍼스(세종대학교 학생 서비스)에서 학생 본인의 퀴즈를 만들고 고친다. 만든 퀴즈는 초안이므로, 결과의 editUrl을 학생에게 알려 확인하고 완성하게 한다.
+        capabilities:
+          resource: false
+          prompt: false
+          completion: false
   servlet:
     multipart:
       max-file-size: 10MB
@@ -66,6 +77,10 @@ logging:
     # RabbitMQ와 연결되지 않으면 5초마다 INFO 로그에 긴 오류를 적는다. 하나만 끄면 다른 이름으로 적는다. 연결 상태는 ChatPublisher가 적는다
     org.springframework.messaging.simp.stomp.StompBrokerRelayMessageHandler: warn
     org.springframework.web.SimpLogging: warn
+    # 잘못된 요청의 내용(학생이 만드는 문제)을 오류와 함께 로그에 적는다. 도구 안에서 난 오류는 McpToolRunner가 적는다
+    io.modelcontextprotocol: error
+    io.modelcontextprotocol.util.ToolInputValidator: off
+    org.springframework.ai.mcp.server.webmvc.transport: off
 
 app:
   worker:

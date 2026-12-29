@@ -96,7 +96,7 @@ enum AppFeature {
     '/quizzes',
     FeatureKind.memberScreen,
     '문제를 만들고 다 함께 풀어요',
-    '카훗 문제 풀기 시험 공부 스터디 복습 쪽지 시험 OX 객관식 단답형 방 코드',
+    '카훗 문제 풀기 시험 공부 스터디 복습 쪽지 시험 OX 객관식 단답형 방 코드 AI 연결 Claude ChatGPT',
     isNew: true,
   ),
   classics('고전독서 시험 예약', '/classics', FeatureKind.memberScreen, '책과 시간을 골라 시험을 예약해요', '졸업 인증 고특 독서', isNew: true),

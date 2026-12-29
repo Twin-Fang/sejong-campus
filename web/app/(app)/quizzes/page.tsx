@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { MakeWithAi } from "@/components/ai/MakeWithAi";
 import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/Button";
 import { Sheet } from "@/components/community/Sheet";
@@ -54,6 +55,7 @@ export default function QuizzesPage() {
       <Hosting />
       <button type="button" className={s.row} onClick={() => setEntering(true)}><Icon name="door" /><span>코드로 들어가기<small>방장이 알려 준 네 글자로 바로 들어가요</small></span><Icon name="next" size={20} /></button>
       <Link href={QUIZ_RESULTS} className={s.row}><Icon name="clock" /><span>지난 결과<small>내가 만들거나 푼 퀴즈의 순위와 해설을 다시 봐요</small></span><Icon name="next" size={20} /></Link>
+      <MakeWithAi className={s.row} />
       {error ? <SectionFailed message={`내 퀴즈를 불러오지 못했어요. ${error}`} onRetry={retry} />
         : !quizzes ? <Waiting>{THREE.map((it) => <div key={it} className={s.quiz}><span><Skeleton w="50%" /><small><Skeleton w="30%" /></small></span></div>)}</Waiting>
         : !quizzes.length ? <div className={s.empty}><MenuIcon name="quiz" size={72} /><h2>첫 퀴즈를 만들어 보세요</h2><p>O/X, 객관식, 단답형 문제를 섞을 수 있어요</p></div>

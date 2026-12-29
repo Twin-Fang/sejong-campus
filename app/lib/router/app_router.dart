@@ -14,6 +14,7 @@ import '../core/widgets/swipe_back_page.dart';
 import '../core/widgets/message_view.dart';
 import '../core/widgets/solid_scenes.dart';
 import '../core/widgets/tab_scroll.dart';
+import '../features/ai_connect/presentation/pages/ai_connect_page.dart';
 import '../features/app_admin/presentation/admin_lock.dart';
 import '../features/app_admin/presentation/providers/admin_providers.dart';
 import '../features/auth/presentation/pages/login_page.dart';
@@ -262,6 +263,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/settings',
         builder: (_, _) => const SettingsPage(),
         routes: [
+          GoRoute(path: 'ai', builder: (_, _) => memberPage(session, GuestTab.aiConnect, const AiConnectPage())),
           GoRoute(
             path: 'notifications',
             builder: (_, _) => memberPage(session, GuestTab.notificationSettings, const NotificationSettingsPage()),

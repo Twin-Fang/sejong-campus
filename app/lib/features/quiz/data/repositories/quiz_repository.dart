@@ -45,7 +45,9 @@ class QuizRepository {
 
   Future<Quiz> create(QuizDraft draft) async => quizFromJson(await _call('POST', _root, quizToJson(draft)));
 
-  Future<Quiz> save(String id, QuizDraft draft) async => quizFromJson(await _call('PUT', _quiz(id), quizToJson(draft)));
+  /// [updatedAt]은 마지막으로 받은 값이다. 그 뒤에 다른 곳에서 고쳤으면 저장하지 않고 QUIZ_CHANGED가 온다.
+  Future<Quiz> save(String id, QuizDraft draft, String updatedAt) async =>
+      quizFromJson(await _call('PUT', _quiz(id), {...quizToJson(draft), 'updatedAt': updatedAt}));
 
   Future<void> complete(String id) => _send('POST', '${_quiz(id)}/complete');
 

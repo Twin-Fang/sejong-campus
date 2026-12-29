@@ -45,10 +45,12 @@ Quiz quizFromJson(Map<String, dynamic> json) => (
         ),
     ],
   ),
+  isCompleted: json['completed'] as bool,
   missing: [
     for (final row in _rows(json['missing'])) (number: row['number'] as int?, message: row['message'] as String),
   ],
   hiddenReason: json['hiddenReason'] as String?,
+  updatedAt: json['updatedAt'] as String,
 );
 
 Map<String, dynamic> quizToJson(QuizDraft draft) => {

@@ -101,7 +101,15 @@ typedef QuizSummary = ({
 /// 완성하기 전에 채울 것. [number]가 null이면 퀴즈 전체에 관한 것이다.
 typedef QuizMissing = ({int? number, String message});
 
-typedef Quiz = ({String id, QuizDraft draft, List<QuizMissing> missing, String? hiddenReason});
+/// [updatedAt]은 저장할 때 서버에 그대로 돌려보내는 값이라 글로 둔다.
+typedef Quiz = ({
+  String id,
+  QuizDraft draft,
+  bool isCompleted,
+  List<QuizMissing> missing,
+  String? hiddenReason,
+  String updatedAt,
+});
 
 /// [nickname]은 이름을 고르는 방에서 방장도 풀 때만 적는다.
 typedef QuizRoomSettings = ({String name, bool isNicknameAllowed, bool hostPlays, String? nickname});

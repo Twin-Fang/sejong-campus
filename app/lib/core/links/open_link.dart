@@ -18,6 +18,7 @@ const _webPaths = {
   '/me#grades': '/study/grades',
   '/me#credit': '/credit',
   '/me#account': '/settings',
+  '/me#ai': '/settings/ai',
 };
 
 final _roomPath = RegExp(r'^/(?:games|quizzes)/rooms/[0-9a-f-]{36}$');

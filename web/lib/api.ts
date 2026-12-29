@@ -1371,7 +1371,8 @@ const QUIZZES = "/api/quizzes", quizPath = (id: string) => `${QUIZZES}/${encodeU
 export const getQuizzes = () => request<QuizSummary[]>("GET", QUIZZES);
 export const getQuiz = (id: string) => request<Quiz>("GET", quizPath(id));
 export const createQuiz = (body: QuizDraft) => request<Quiz>("POST", QUIZZES, body);
-export const putQuiz = (id: string, body: QuizDraft) => request<Quiz>("PUT", quizPath(id), body);
+/** updatedAt은 마지막으로 받은 값. 그 뒤에 다른 곳에서 고쳤으면 저장하지 않고 QUIZ_CHANGED가 온다 */
+export const putQuiz = (id: string, body: QuizDraft, updatedAt: string) => request<Quiz>("PUT", quizPath(id), { ...body, updatedAt });
 export const completeQuiz = (id: string) => request<Quiz>("POST", `${quizPath(id)}/complete`);
 export const deleteQuiz = (id: string) => request("DELETE", quizPath(id));
 /** READY는 문제가 나오기 전의 3초다 */
@@ -1452,6 +1453,24 @@ export const dismissQuizRoomReports = (id: string) => request("PUT", `${adminQui
 export const getQuizActions = () => request<AdminAction[]>("GET", `${ADMIN_QUIZZES}/actions`);
 /** 퀴즈나 방에 있는 문제의 사진 */
 export const adminQuizImageUrl = (place: "quiz" | "room", id: string, number: number) => `${BASE_URL}${place === "quiz" ? adminQuiz(id) : adminQuizRoom(id)}/questions/${number}/image`;
+
+// 학생이 쓰는 AI 앱을 연결하기(#1233)
+/** 학생이 AI 앱에 넣는 주소 */
+export const AI_CONNECT_ADDRESS = `${BASE_URL}/mcp`;
+/** 로그인한 뒤 허용을 이어 가는 서버의 주소. request는 물음표 뒤의 값이라 다른 사이트로 갈 수 없다 */
+export const aiAuthorizeUrl = (request: string) => `${BASE_URL}/oauth2/authorize?${request}`;
+/** clientName은 앱이 스스로 적은 이름이라 host와 함께 보인다. local이면 학생의 컴퓨터에서 도는 앱이다 */
+export type AiConsent = { clientName: string; host: string; local: boolean; permissions: string[] };
+export type AiConnection = { id: string; clientName: string; host: string; permissions: string[]; createdAt: string; lastUsedAt: string | null };
+export type AdminAiConnection = { studentId: string; studentName: string; connection: AiConnection };
+export const getAiConsent = (state: string) => request<AiConsent>("GET", `/api/mcp/consents?${new URLSearchParams({ state })}`);
+/** 돌아갈 주소에는 한 번 쓰는 코드가 들어 있다. 화면, 로그, 저장소에 남기지 않는다 */
+export const answerAiConsent = (state: string, allowed: boolean) => request<{ redirectUrl: string }>("POST", "/api/mcp/consents", { state, allowed });
+export const getAiConnections = () => request<AiConnection[]>("GET", "/api/mcp/connections");
+export const deleteAiConnection = (id: string) => request("DELETE", `/api/mcp/connections/${encodeURIComponent(id)}`);
+export const getAdminAiConnections = (keyword: string) => request<AdminAiConnection[]>("GET", `/api/admin/mcp/connections?${new URLSearchParams({ keyword })}`);
+export const deleteAdminAiConnection = (id: string) => request("DELETE", `/api/admin/mcp/connections/${encodeURIComponent(id)}`);
+export const getAiConnectionActions = () => request<AdminAction[]>("GET", "/api/admin/mcp/actions");
 
 // 미니게임(#1018). 혼자 하는 게임의 결과는 서버에 보내지 않는다
 export type GameType = "LUNCH" | "LADDER" | "WHEEL";

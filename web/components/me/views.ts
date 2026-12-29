@@ -9,6 +9,7 @@ export const VIEWS = {
   credit: { title: "크레딧", about: "남은 크레딧과 받고 쓴 내역을 볼 수 있어요." },
   profile: { title: "프로필", about: "나를 소개하고 다른 학생에게 알려 보세요. 넣고 싶은 것만 넣어도 돼요." },
   community: { title: "커뮤니티 활동", about: "내가 쓴 글과 댓글을 다시 보고, 차단한 학생을 풀 수 있어요." },
+  ai: { title: "AI 연결", about: "쓰던 AI에게 말하면 세종캠퍼스에 바로 넣어 줘요." },
   account: { title: "계정", about: "관심 분야와 로그인 상태를 확인하고 로그아웃할 수 있어요." },
 } as const;
 export type View = keyof typeof VIEWS;
@@ -21,7 +22,7 @@ export function meGroups(base = ""): MenuGroup[] {
   return [
     { name: "공지", items: [{ key: "eligible", href: base || "#", title: "지원할 공지" }, { key: "saved", href: "/saved", title: "저장한 공지" }] },
     { name: "학교생활", items: [item("time"), item("grades"), item("finance"), item("competency")] },
-    { name: "나", items: [item("credit"), item("profile"), { key: "friends", href: "/friends", title: "친구" }, item("community"), item("account")] },
+    { name: "나", items: [item("credit"), item("profile"), { key: "friends", href: "/friends", title: "친구" }, item("community"), item("ai"), item("account")] },
     { name: "도움", items: [{ key: "ask", href: NEW_INQUIRY, title: "문의하기" }, { key: "inquiries", href: INQUIRIES, title: "내 문의" }] },
   ];
 }
