@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.chat.infrastructure.repository;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatGameResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatPinResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatQuizResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatReplyResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatShareResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatStoryResponse;
@@ -30,7 +31,7 @@ public class ChatMessageRepository {
 
   private static final String COLUMNS = """
       SELECT s.id, s.room_id, s.seq, s.type, s.sender_id, s.content, s.hidden, s.client_message_id, s.created_at,
-        s.reply_to_id, s.story_reply, s.story_id, s.emoticon_id, s.game, s.shared_type, s.shared_id, s.admin_name IS NOT NULL AS official,
+        s.reply_to_id, s.story_reply, s.story_id, s.emoticon_id, s.game, s.quiz, s.shared_type, s.shared_id, s.admin_name IS NOT NULL AS official,
         p.author_display, m.student_id, m.major, m.name AS member_name,
       """ + ChatSql.AVATAR + " ";
   private static final String JOIN_SENDER = """
@@ -82,6 +83,11 @@ public class ChatMessageRepository {
 
   public void linkGame(UUID id, ChatGameResponse game) {
     jdbcClient.sql("UPDATE chat_message SET game = CAST(:game AS jsonb) WHERE id = :id").param("game", jsonMapper.writeValueAsString(game)).param("id", id)
+        .update();
+  }
+
+  public void linkQuiz(UUID id, ChatQuizResponse quiz) {
+    jdbcClient.sql("UPDATE chat_message SET quiz = CAST(:quiz AS jsonb) WHERE id = :id").param("quiz", jsonMapper.writeValueAsString(quiz)).param("id", id)
         .update();
   }
 
@@ -268,6 +274,7 @@ public class ChatMessageRepository {
         message && rs.getBoolean("story_reply") ? ChatStoryResponse.ofId(rs.getObject("story_id", UUID.class)) : null, official,
         emoticonId == null ? null : SentEmoticonResponse.ofId(emoticonId),
         message && rs.getString("game") != null ? jsonMapper.readValue(rs.getString("game"), ChatGameResponse.class) : null,
+        message && rs.getString("quiz") != null ? jsonMapper.readValue(rs.getString("quiz"), ChatQuizResponse.class) : null,
         message && rs.getString("shared_type") != null
             ? ChatShareResponse.ofId(ChatShareType.valueOf(rs.getString("shared_type")), rs.getObject("shared_id", UUID.class)) : null, List.of(), null);
   }

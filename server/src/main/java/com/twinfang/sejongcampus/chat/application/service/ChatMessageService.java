@@ -4,6 +4,7 @@ import com.twinfang.sejongcampus.chat.application.dto.request.ChatMessageRequest
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatGameResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessageResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ChatMessagesResponse;
+import com.twinfang.sejongcampus.chat.application.dto.response.ChatQuizResponse;
 import com.twinfang.sejongcampus.chat.application.service.ChatPublisher.ChatMessageSaved;
 import com.twinfang.sejongcampus.chat.core.ChatMessageType;
 import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
@@ -70,6 +71,12 @@ public class ChatMessageService {
   public void sendGame(UUID roomId, UUID memberId, UUID clientMessageId, String content, ChatGameResponse game) {
     ChatMessageResponse sent = send(roomId, memberId, new ChatMessageRequest(clientMessageId, content, null, null, null, null), null);
     messageRepository.linkGame(sent.id(), game);
+  }
+
+  /** 퀴즈 방이나 결과를 남긴다. 다시 보내면 처음 것만 남는다 */
+  public void sendQuiz(UUID roomId, UUID memberId, UUID clientMessageId, String content, ChatQuizResponse quiz) {
+    ChatMessageResponse sent = send(roomId, memberId, new ChatMessageRequest(clientMessageId, content, null, null, null, null), null);
+    messageRepository.linkQuiz(sent.id(), quiz);
   }
 
   /** 피드의 글이나 스토리를 보내고, 적은 글은 그다음 메시지로 보낸다. 볼 수 있는지는 부르는 쪽이 확인한다. 다시 보내면 처음 것만 남는다 */
