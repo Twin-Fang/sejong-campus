@@ -147,6 +147,7 @@ def create_chat(request: ChatRequest) -> ai.Answer:
     *texts, next_action = dlp.mask_answer([sentence.text for sentence in answer.sentences] + [answer.nextAction])
     return ai.Answer(
         found=answer.found,
+        exact=answer.exact,
         sentences=[
             ai.Sentence(text=text, sources=sentence.sources)
             for text, sentence in zip(texts, answer.sentences, strict=True)

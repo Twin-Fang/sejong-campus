@@ -26,7 +26,8 @@ public class WorkerClient {
 
   private final RestClient restClient;
 
-  public record Answer(boolean found, List<Sentence> sentences, String nextAction) {
+  // exact는 물은 것에 답했는지다. 관련 안내나 문의처만 알렸으면 false다. 배포하는 동안 이전 워커의 답에는 없어 null일 수 있다
+  public record Answer(boolean found, Boolean exact, List<Sentence> sentences, String nextAction) {
   }
 
   // sources는 보낸 문서의 1부터 시작하는 번호다
