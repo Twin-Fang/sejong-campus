@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-29T14:38:24Z",
-    "currentVersion": "0.83.0",
+    "lastUpdated": "2026-12-29T15:09:47Z",
+    "currentVersion": "0.84.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,37 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 99
+    "totalReleases": 100
   },
   "releases": [
+    {
+      "version": "0.84.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-29",
+      "pr_number": 1229,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 챗봇이 학교 안내, 학칙, 수강편람, 학사일정까지 찾아 답해요\n\n* **개선**\n  * 물은 답을 찾지 못하면 문의할 곳을 알려 주고 크레딧을 돌려줘요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "챗봇이 학교 안내, 학칙, 수강편람, 학사일정까지 찾아 답해요"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "물은 답을 찾지 못하면 문의할 곳을 알려 주고 크레딧을 돌려줘요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.83.0",
       "project_type": "react",
