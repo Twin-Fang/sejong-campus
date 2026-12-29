@@ -81,6 +81,7 @@ public class QuizService {
     requireSeconds(request);
     QuizRow quiz = requireMine(memberId, id);
     String title = request.title().strip();
+    requireUnchanged(quiz, title, request);
     quizRepository.update(id, title, request.questions(), keepsCompleted && quiz.completed() && findMissing(title, request.questions()).isEmpty());
     if (!imageIds(quiz.questions()).equals(imageIds(request.questions()))) {
       syncImages(memberId);
@@ -127,6 +128,14 @@ public class QuizService {
 
   private Set<UUID> imageIds(List<QuizQuestion> questions) {
     return questions.stream().map(QuizQuestion::imageId).filter(Objects::nonNull).collect(Collectors.toSet());
+  }
+
+  // 저장한 뒤 답을 받지 못한 화면은 같은 내용을 다시 보낸다. 덮어쓸 것이 없으므로 받는다
+  private void requireUnchanged(QuizRow quiz, String title, QuizRequest request) {
+    boolean isSame = title.equals(quiz.title()) && request.questions().equals(quiz.questions());
+    if (request.updatedAt() != null && !request.updatedAt().equals(quiz.updatedAt()) && !isSame) {
+      throw new CustomException(ErrorCode.QUIZ_CHANGED);
+    }
   }
 
   private void requireSeconds(QuizRequest request) {

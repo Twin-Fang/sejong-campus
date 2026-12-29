@@ -94,7 +94,7 @@ public class QuizMcpTools {
       throw new CustomException(ErrorCode.INVALID_REQUEST, wrong + ": 푸는 시간은 10, 20, 30, 45, 60 가운데 하나여야 해요.");
     }
     return new QuizRequest(title, questions.stream()
-        .map(it -> new QuizQuestion(it.kind(), it.text(), it.imageId(), it.explanation(), it.choices(), it.answers(), it.seconds())).toList());
+        .map(it -> new QuizQuestion(it.kind(), it.text(), it.imageId(), it.explanation(), it.choices(), it.answers(), it.seconds())).toList(), null);
   }
 
   private Result toResult(QuizResponse quiz) {

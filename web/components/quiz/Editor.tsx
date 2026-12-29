@@ -7,7 +7,7 @@ import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { leaveWith, useAskLeave } from "@/components/LeaveGuard";
 import { AI_SOURCE } from "@/lib/aiConnect";
-import { completeQuiz, putQuiz, uploadAttachment, uploadedUrl, type Quiz, type QuizDraft, type QuizQuestion } from "@/lib/api";
+import { ApiError, completeQuiz, getQuiz, putQuiz, uploadAttachment, uploadedUrl, type Quiz, type QuizDraft, type QuizQuestion } from "@/lib/api";
 import { prepare } from "@/lib/attachments";
 import { attempt, reasonOf } from "@/lib/community";
 import { useKept } from "@/lib/kept";
@@ -20,20 +20,28 @@ const SAVE_DELAY_MS = 700, SHOWN_MISSING = 3;
 /** 지운 문제를 되돌릴 수 있는 동안에는 저장을 미룬다. 저장하면 그 문제의 사진이 서버에서 지워진다 */
 const UNDO_MS = 5500;
 
-/** 적는 대로 저장한다. 저장은 한 번에 하나씩 하고, 그사이 적은 것은 이어서 저장한다 */
+/** 화면에서 고치는 것. base는 서버에서 마지막으로 받은 updatedAt이고, 로그인이 풀려 적던 것을 남길 때도 함께 남는다 */
+type Editing = QuizDraft & { base: { current: string } };
+const editingOf = ({ title, questions, updatedAt }: Quiz): Editing => ({ title, questions, base: { current: updatedAt } });
+
+/** 적는 대로 저장한다. 저장은 한 번에 하나씩 하고, 그사이 적은 것은 이어서 저장한다. 다른 곳에서 고쳤으면 멈추고 새 내용을 불러올 때까지 기다린다 */
 function useAutosave(quiz: Quiz) {
-  const { id } = quiz, [first] = useState<QuizDraft>(() => ({ title: quiz.title, questions: quiz.questions }));
-  const [draft, setDraft] = useKept<QuizDraft>("quiz", first), [missing, setMissing] = useState(quiz.missing), [failed, setFailed] = useState("");
+  const { id } = quiz, [first] = useState(() => editingOf(quiz));
+  const [draft, setDraft] = useKept<Editing>("quiz", first), [missing, setMissing] = useState(quiz.missing), [failed, setFailed] = useState(""), [changed, setChanged] = useState(false);
   const latest = useRef(draft), lacking = useRef(quiz.missing), saved = useRef(first), running = useRef<Promise<boolean> | null>(null), timer = useRef<ReturnType<typeof setTimeout>>(undefined), heldUntil = useRef(0);
+  const stopped = useRef(false), /** 보냈지만 저장했는지 모르는 것. 이것부터 다시 보내야 내가 저장한 것을 남이 고친 것으로 보지 않는다 */ unsure = useRef<Editing | null>(null);
   const flush = useCallback((): Promise<boolean> => {
     clearTimeout(timer.current);
     if (running.current) return running.current;
+    if (stopped.current) return Promise.resolve(false);
     if (saved.current === latest.current) return Promise.resolve(true);
     const run = async () => {
       try {
         while (saved.current !== latest.current) {
-          const sending = latest.current;
-          const next = await putQuiz(id, toBody(sending));
+          const sending = (unsure.current ??= latest.current);
+          const next = await putQuiz(id, toBody(sending), sending.base.current);
+          unsure.current = null;
+          sending.base.current = next.updatedAt;
           saved.current = sending;
           lacking.current = next.missing;
           setMissing(next.missing);
@@ -41,7 +49,10 @@ function useAutosave(quiz: Quiz) {
         setFailed("");
         return true;
       } catch (err) {
-        setFailed(reasonOf(err));
+        if (err instanceof ApiError && err.status < 500) unsure.current = null;
+        stopped.current = err instanceof ApiError && err.reason === "QUIZ_CHANGED";
+        setChanged(stopped.current);
+        setFailed(stopped.current ? "" : reasonOf(err));
         return false;
       } finally {
         running.current = null;
@@ -49,6 +60,14 @@ function useAutosave(quiz: Quiz) {
     };
     return (running.current = run());
   }, [id]);
+  const show = useCallback((next: Quiz) => {
+    saved.current = latest.current = editingOf(next);
+    lacking.current = next.missing;
+    stopped.current = false;
+    setDraft(latest.current);
+    setMissing(next.missing);
+    setChanged(false);
+  }, [setDraft]);
   useEffect(() => {
     latest.current = draft;
     if (draft === saved.current) return;
@@ -56,11 +75,17 @@ function useAutosave(quiz: Quiz) {
     return () => clearTimeout(timer.current);
   }, [draft, flush]);
   useEffect(() => {
-    const onHide = () => { if (document.hidden) void flush(); };
-    document.addEventListener("visibilitychange", onHide);
-    return () => { document.removeEventListener("visibilitychange", onHide); void flush(); };
-  }, [flush]);
-  return { draft, setDraft, missing, /** 저장한 것에 빠진 것이 없는지 */ isReady: () => !lacking.current.length, failed, flush, hold: () => { heldUntil.current = Date.now() + UNDO_MS; } };
+    const onVisibility = async () => {
+      if (!(await flush()) || document.hidden) return;
+      const { current: seen } = latest, { current: base } = seen.base;
+      // 받지 못해도 저장할 때 서버가 다시 견준다
+      const next = await getQuiz(id).catch(() => null);
+      if (next && next.updatedAt !== base && latest.current === seen && seen.base.current === base) show(next);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { document.removeEventListener("visibilitychange", onVisibility); void flush(); };
+  }, [id, flush, show]);
+  return { draft, setDraft, missing, /** 저장한 것에 빠진 것이 없는지 */ isReady: () => !lacking.current.length, failed, /** 다른 곳에서 고쳐서 저장을 멈췄는지 */ changed, reload: () => attempt(async () => show(await getQuiz(id))), flush, hold: () => { heldUntil.current = Date.now() + UNDO_MS; } };
 }
 
 /** 단답형에서 인정할 답 */
@@ -130,11 +155,11 @@ function QuestionForm({ question, number, onChange }: { question: QuizQuestion; 
 
 /** 퀴즈 하나를 고친다. 넓은 화면은 문제 목록과 문제를 나란히, 휴대폰은 하나씩 보인다. 고르는 문제는 주소의 q라 휴대폰의 뒤로 가기로 목록에 돌아온다 */
 export function Editor({ quiz }: { quiz: Quiz }) {
-  const { draft, setDraft, missing, isReady, failed, flush, hold } = useAutosave(quiz), { title, questions } = draft, router = useRouter();
+  const { draft, setDraft, missing, isReady, failed, changed, reload, flush, hold } = useAutosave(quiz), { title, questions } = draft, router = useRouter();
   const params = useSearchParams(), q = Number(params.get("q")), open = q > 0 && questions.length > 0, at = Math.min(Math.max(q, 1), questions.length) - 1, question = questions[at], pushed = useRef(false);
   // 문제를 고르면 주소가 바뀌어서 처음 연 때의 것을 기억한다
   const [isAiDraft] = useState(params.get("from") === AI_SOURCE && !quiz.completed), isBlank = !questions.some((it) => it.text || it.imageId || it.answers.length || it.choices.some(Boolean));
-  const [checked, setChecked] = useState(false), [busy, setBusy] = useState(false), leaving = useAskLeave(failed !== "", "저장하지 못한 내용이 있어요", "지금 나가면 마지막으로 저장한 뒤에 적은 내용이 사라져요.", "계속 쓰기");
+  const [checked, setChecked] = useState(false), [busy, setBusy] = useState(false), leaving = useAskLeave(failed !== "" || changed, "저장하지 못한 내용이 있어요", "지금 나가면 마지막으로 저장한 뒤에 적은 내용이 사라져요.", "계속 쓰기");
   const change = (next: (now: QuizQuestion[]) => QuizQuestion[]) => setDraft((now) => ({ ...now, questions: next(now.questions) }));
 
   function select(index: number) {
@@ -168,7 +193,7 @@ export function Editor({ quiz }: { quiz: Quiz }) {
     select(at - 1);
   }
   async function leave() {
-    if (failed) return leaveWith(() => router.push(QUIZZES));
+    if (failed || changed) return leaveWith(() => router.push(QUIZZES));
     if (await flush()) router.push(QUIZZES);
   }
   async function finish() {
@@ -190,9 +215,10 @@ export function Editor({ quiz }: { quiz: Quiz }) {
       <div className={s.editTop}>
         <button type="button" className={`${s.back} ${s.listOnly}`} onClick={() => void leave()}><Icon name="arrow" />퀴즈</button>
         <button type="button" className={`${s.back} ${s.openOnly}`} onClick={toList}><Icon name="arrow" />{at + 1}번 문제<small>전체 {questions.length}문제</small></button>
-        {failed ? <p role="alert">저장하지 못했어요. {failed} <button type="button" onClick={() => void flush()}>다시 시도하기</button></p> : <p>적는 대로 저장해요</p>}
+        {failed ? <p role="alert">저장하지 못했어요. {failed} <button type="button" onClick={() => void flush()}>다시 시도하기</button></p> : <p>{changed ? "저장을 멈췄어요" : "적는 대로 저장해요"}</p>}
         <div className={`${s.dock} ${s.listOnly}`}><Button variant="main" disabled={busy} onClick={() => void finish()}>다 만들었어요</Button></div>
       </div>
+      {changed ? <div className={s.changed} role="alert"><p><strong>다른 곳에서 고친 내용이 있어요</strong>불러오면 여기서 저장하지 못한 내용은 사라져요.</p><Button onClick={() => void reload()}>새 내용 불러오기</Button></div> : null}
       <div className={s.edit}>
         <aside>
           <h1 className={s.hidden}>퀴즈 고치기</h1>

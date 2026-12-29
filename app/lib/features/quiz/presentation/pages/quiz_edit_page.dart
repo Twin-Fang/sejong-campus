@@ -81,6 +81,10 @@ class _EditorState extends ConsumerState<_Editor> {
   late final AppLifecycleListener _lifecycle;
   late QuizDraft _draft = widget.quiz.draft, _saved = _draft;
   late List<QuizMissing> _missing = widget.quiz.missing;
+  late String _updatedAt = widget.quiz.updatedAt;
+
+  /// 보냈지만 저장했는지 모르는 것. 이것부터 다시 보내야 내가 저장한 것을 남이 고친 것으로 보지 않는다.
+  QuizDraft? _unsure;
   Future<bool>? _saving;
   Timer? _timer;
   DateTime _heldUntil = DateTime(0);
@@ -90,6 +94,9 @@ class _EditorState extends ConsumerState<_Editor> {
 
   /// 저장하지 못한 까닭. 저장했으면 비어 있다.
   String _failed = '';
+
+  /// 다른 곳에서 고쳐서 저장을 멈췄다. 새 내용을 불러오면 다시 저장한다.
+  bool _isChanged = false;
 
   /// "다 만들었어요"를 눌러 빠진 것을 알리는 중이다.
   bool _isChecked = false;
@@ -107,7 +114,7 @@ class _EditorState extends ConsumerState<_Editor> {
     _repository;
     // 늦게 읽으면 처음 고친 것이 저장한 것이 되어 서버에 가지 않는다
     _saved = _draft;
-    _lifecycle = AppLifecycleListener(onHide: _flush);
+    _lifecycle = AppLifecycleListener(onHide: _flush, onShow: _refresh);
   }
 
   @override
@@ -120,6 +127,7 @@ class _EditorState extends ConsumerState<_Editor> {
   /// 바로 저장한다. 저장은 한 번에 하나씩 하고, 그사이 적은 것은 이어서 저장한다. 모두 저장했으면 참이다.
   Future<bool> _flush() {
     _timer?.cancel();
+    if (_isChanged) return Future.value(false);
     if (identical(_saved, _draft) && _saving == null) return Future.value(true);
     return _saving ??= _save().whenComplete(() => _saving = null);
   }
@@ -127,20 +135,49 @@ class _EditorState extends ConsumerState<_Editor> {
   Future<bool> _save() async {
     try {
       while (!identical(_saved, _draft)) {
-        final sending = _draft;
-        final quiz = await _repository.save(widget.quiz.id, sending);
+        final sending = _unsure ??= _draft;
+        final quiz = await _repository.save(widget.quiz.id, sending, _updatedAt);
+        _unsure = null;
+        _updatedAt = quiz.updatedAt;
         _saved = sending;
         _missing = quiz.missing;
       }
       _failed = '';
       return true;
     } catch (error) {
-      _failed = errorMessageOf(error);
+      if (error case AppException(:final statusCode?) when statusCode < 500) _unsure = null;
+      _isChanged = error is AppException && error.reason == 'QUIZ_CHANGED';
+      _failed = _isChanged ? '' : errorMessageOf(error);
       return false;
     } finally {
       if (mounted) setState(() {});
     }
   }
+
+  /// 앱으로 돌아왔을 때 저장하지 않은 것이 없으면, 그사이 다른 곳에서 고친 내용을 보인다.
+  Future<void> _refresh() async {
+    if (!await _flush()) return;
+    final draft = _draft, updatedAt = _updatedAt;
+    try {
+      final quiz = await _repository.getQuiz(widget.quiz.id);
+      if (mounted && quiz.updatedAt != updatedAt && identical(_draft, draft) && _updatedAt == updatedAt) _show(quiz);
+    } on AppException {
+      // 받지 못해도 저장할 때 서버가 다시 견준다
+    }
+  }
+
+  Future<void> _reload() => attempt(context, () async {
+    final quiz = await _repository.getQuiz(widget.quiz.id);
+    if (mounted) _show(quiz);
+  });
+
+  void _show(Quiz quiz) => setState(() {
+    _saved = _draft = quiz.draft;
+    _missing = quiz.missing;
+    _updatedAt = quiz.updatedAt;
+    _isChanged = false;
+    if ((_at ?? 0) >= _questions.length) _at = null;
+  });
 
   void _change({String? title, List<QuizQuestion>? questions}) {
     setState(() => _draft = (title: title ?? _draft.title, questions: questions ?? _questions));
@@ -231,33 +268,42 @@ class _EditorState extends ConsumerState<_Editor> {
     final at = _at, count = _questions.length;
     return BackScaffold(
       title: at == null ? '퀴즈 고치기' : '${at + 1}번 문제',
-      subtitle: at == null ? '적는 대로 저장해요' : '전체 $count문제 · 적는 대로 저장해요',
+      subtitle: '${at == null ? '' : '전체 $count문제 · '}${_isChanged ? '저장을 멈췄어요' : '적는 대로 저장해요'}',
       onBack: _back,
-      body: GameLayout(
-        // 목록과 문제를 오갈 때 앞 화면에서 내린 만큼을 이어받지 않는다
-        key: ValueKey((at, _isChecked)),
-        footer: [
-          if (at == null)
-            AppButton(label: '다 만들었어요', onPressed: _busy ? null : _finish)
-          else if (at < count - 1)
-            AppButton(label: '다음 문제 고치기', onPressed: () => setState(() => _at = at + 1))
-          else
-            AppButton(label: '문제 더하기', onPressed: _add),
-        ],
+      // 문제를 고치다 내려가 있어도 저장을 멈춘 것이 보이게 한다
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_failed.isNotEmpty) ...[
-            RoomStrip(icon: alertPath, text: '저장하지 못했어요. $_failed'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: AppLinkButton(label: '다시 시도하기', onPressed: _flush),
-              ),
+          if (_isChanged) _changedBox(context),
+          Expanded(
+            child: GameLayout(
+              // 목록과 문제를 오갈 때 앞 화면에서 내린 만큼을 이어받지 않는다
+              key: ValueKey((at, _isChecked)),
+              footer: [
+                if (at == null)
+                  AppButton(label: '다 만들었어요', onPressed: _busy ? null : _finish)
+                else if (at < count - 1)
+                  AppButton(label: '다음 문제 고치기', onPressed: () => setState(() => _at = at + 1))
+                else
+                  AppButton(label: '문제 더하기', onPressed: _add),
+              ],
+              children: [
+                if (_failed.isNotEmpty) ...[
+                  RoomStrip(icon: alertPath, text: '저장하지 못했어요. $_failed'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: AppLinkButton(label: '다시 시도하기', onPressed: _flush),
+                    ),
+                  ),
+                ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+                  child: at == null ? _outline(context) : _question(at),
+                ),
+              ],
             ),
-          ],
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
-            child: at == null ? _outline(context) : _question(at),
           ),
         ],
       ),
@@ -386,6 +432,30 @@ class _EditorState extends ConsumerState<_Editor> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _changedBox(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: AppFont.s15);
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s12),
+        decoration: BoxDecoration(
+          color: context.colors.bgCriticalWeak,
+          borderRadius: BorderRadius.circular(AppRadius.r3),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('다른 곳에서 고친 내용이 있어요', style: style?.copyWith(fontWeight: AppFont.bold)),
+            Text(keepWords('불러오면 여기서 저장하지 못한 내용은 사라져요.'), style: style),
+            const SizedBox(height: AppSpace.s10),
+            AppButton(label: '새 내용 불러오기', neutral: true, compact: true, onPressed: _reload),
+          ],
+        ),
       ),
     );
   }

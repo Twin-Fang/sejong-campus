@@ -1371,7 +1371,8 @@ const QUIZZES = "/api/quizzes", quizPath = (id: string) => `${QUIZZES}/${encodeU
 export const getQuizzes = () => request<QuizSummary[]>("GET", QUIZZES);
 export const getQuiz = (id: string) => request<Quiz>("GET", quizPath(id));
 export const createQuiz = (body: QuizDraft) => request<Quiz>("POST", QUIZZES, body);
-export const putQuiz = (id: string, body: QuizDraft) => request<Quiz>("PUT", quizPath(id), body);
+/** updatedAt은 마지막으로 받은 값. 그 뒤에 다른 곳에서 고쳤으면 저장하지 않고 QUIZ_CHANGED가 온다 */
+export const putQuiz = (id: string, body: QuizDraft, updatedAt: string) => request<Quiz>("PUT", quizPath(id), { ...body, updatedAt });
 export const completeQuiz = (id: string) => request<Quiz>("POST", `${quizPath(id)}/complete`);
 export const deleteQuiz = (id: string) => request("DELETE", quizPath(id));
 /** READY는 문제가 나오기 전의 3초다 */
