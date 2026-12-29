@@ -10,6 +10,8 @@ import java.util.function.UnaryOperator;
 import org.springframework.jdbc.core.JdbcOperations;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.oauth2.core.OAuth2AccessToken;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
 import org.springframework.security.oauth2.core.OAuth2RefreshToken;
 import org.springframework.security.oauth2.core.endpoint.OAuth2ParameterNames;
 import org.springframework.security.oauth2.server.authorization.JdbcOAuth2AuthorizationService;
@@ -18,6 +20,7 @@ import org.springframework.security.oauth2.server.authorization.OAuth2Authorizat
 import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /** 라이브러리는 토큰을 그대로 저장한다. DB가 새어 나가도 쓸 수 없게 저장할 때 해시로 바꾸고, 찾을 때는 받은 토큰만 되돌려 준다 */
 @Repository
@@ -30,12 +33,20 @@ public class HashedAuthorizationService extends JdbcOAuth2AuthorizationService {
     super(jdbcOperations, clientRepository);
   }
 
-  /** 못 쓰게 된 연결은 남기지 않고 지운다. 바꾼 refresh 토큰은 다시 쓰이는지 보려고 적어 둔다 */
+  /**
+   * 못 쓰게 된 연결은 남기지 않고 지운다. 바꾼 refresh 토큰은 다시 쓰이는지 보려고 적어 둔다.
+   * 라이브러리는 행이 없으면 새로 넣는다. 토큰을 바꾸는 사이에 끊은 연결이 되살아나지 않게, 허용한 뒤에는 행을 먼저 잡고 없으면 거절한다
+   */
   @Override
+  @Transactional
   public void save(OAuth2Authorization authorization) {
     if (authorization.getRefreshToken() != null && authorization.getRefreshToken().isInvalidated()) {
       remove(authorization);
       return;
+    }
+    if (authorization.getToken(OAuth2AuthorizationCode.class) != null && getJdbcOperations()
+        .queryForList("SELECT id FROM oauth2_authorization WHERE id = ? FOR UPDATE", String.class, authorization.getId()).isEmpty()) {
+      throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
     }
     if (authorization.getRefreshToken() != null) {
       getJdbcOperations().update("""

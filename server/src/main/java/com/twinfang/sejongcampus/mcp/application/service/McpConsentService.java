@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
 import org.springframework.security.oauth2.server.authorization.OAuth2Authorization;
 import org.springframework.security.oauth2.server.authorization.OAuth2AuthorizationConsentService;
@@ -84,6 +85,9 @@ public class McpConsentService {
           new OAuth2AuthorizationConsentAuthenticationProvider(clientRepository, authorizationService, consentService)
               .authenticate(new OAuth2AuthorizationConsentAuthenticationToken(address.issuer(), client.getClientId(), student, state, scopes, null));
       return result.getAuthorizationCode().getTokenValue();
+    } catch (OAuth2AuthenticationException e) {
+      // 허용하는 사이에 오래된 요청으로 지워졌거나 이미 답했다
+      throw new CustomException(ErrorCode.MCP_CONSENT_EXPIRED);
     } finally {
       AuthorizationServerContextHolder.resetContext();
     }
