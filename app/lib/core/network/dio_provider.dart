@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'reconnecting_adapter.dart';
 import 'session_interceptor.dart';
 import 'session_store.dart';
 
@@ -32,6 +33,7 @@ final dioProvider = Provider<Dio>((ref) {
       followRedirects: false,
     ),
   );
+  dio.httpClientAdapter = ReconnectingAdapter();
   dio.interceptors.add(SessionInterceptor(ref.watch(sessionStoreProvider), Uri.parse(_baseUrl)));
   if (kDebugMode) dio.interceptors.add(_requestLog);
   ref.onDispose(dio.close);
