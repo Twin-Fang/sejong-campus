@@ -18,18 +18,17 @@ import com.twinfang.sejongcampus.game.core.GameSetup;
 import com.twinfang.sejongcampus.game.core.GameSetup.WheelItem;
 import com.twinfang.sejongcampus.game.core.GameType;
 import com.twinfang.sejongcampus.game.core.MoneyText;
+import com.twinfang.sejongcampus.game.core.RoomCode;
 import com.twinfang.sejongcampus.game.infrastructure.repository.AdminGameRepository;
 import com.twinfang.sejongcampus.game.infrastructure.repository.GameRoomRepository;
 import com.twinfang.sejongcampus.game.infrastructure.repository.GameRoomRepository.ParticipantRow;
 import com.twinfang.sejongcampus.game.infrastructure.repository.GameRoomRepository.RoomRow;
 import com.twinfang.sejongcampus.game.infrastructure.repository.GameRoomRepository.SpinRow;
-import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
@@ -43,9 +42,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class GameRoomService {
 
-  // 비슷하게 보이는 0과 O, 1과 I와 L은 뺀다
-  private static final String CODE_LETTERS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
-  private static final int CODE_LENGTH = 4;
   // 화면은 1초마다 방이 바뀌었는지 묻는다. 모두가 알게 된 뒤에 함께 움직이기 시작한다
   private static final long SPIN_LEAD_MILLIS = 1500;
   private static final int MIN_CHOICES = 2;
@@ -55,7 +51,6 @@ public class GameRoomService {
   private final GameFoodService foodService;
   private final GameWatchers watchers;
   private final CommunityRestrictionService restrictionService;
-  private final SecureRandom random = new SecureRandom();
 
   @Transactional(readOnly = true)
   public List<GameStatusResponse> getGames() {
@@ -67,7 +62,7 @@ public class GameRoomService {
     restrictionService.requireWritable(memberId);
     requireEnabled(request.game());
     requireNoMoney(Stream.concat(Stream.of(request.name(), request.nickname()), request.setup().texts()));
-    UUID id = Stream.generate(this::newCode)
+    UUID id = Stream.generate(RoomCode::create)
         .map(code -> roomRepository.create(code, request.name().strip(), request.game(), request.setup(), memberId))
         .flatMap(Optional::stream).findFirst().orElseThrow();
     roomRepository.join(id, memberId, request.nickname().strip());
@@ -251,10 +246,6 @@ public class GameRoomService {
     if (texts.anyMatch(MoneyText::matches)) {
       throw new CustomException(ErrorCode.GAME_MONEY);
     }
-  }
-
-  private String newCode() {
-    return random.ints(CODE_LENGTH, 0, CODE_LETTERS.length()).mapToObj(i -> String.valueOf(CODE_LETTERS.charAt(i))).collect(Collectors.joining());
   }
 
   private CustomException notFound() {

@@ -63,6 +63,7 @@ import 'routes/exams_routes.dart';
 import 'routes/event_routes.dart';
 import 'routes/friend_routes.dart';
 import 'routes/game_routes.dart';
+import 'routes/quiz_routes.dart';
 import 'routes/inquiry_routes.dart';
 import 'routes/market_routes.dart';
 import 'routes/meet_routes.dart';
@@ -224,6 +225,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ...friendRoutes(session),
       ...meetRoutes(session),
       ...gameRoutes(session),
+      ...quizRoutes(session),
       ...eventRoutes(session),
       ...promotionRoutes(session),
       ...todoRoutes(session),

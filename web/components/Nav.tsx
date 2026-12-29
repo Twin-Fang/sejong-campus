@@ -11,7 +11,7 @@ import { useNewChat } from "@/lib/chat";
 import { drawn, revealFrom } from "@/lib/reveal";
 import s from "./Nav.module.css";
 
-const STUDY: Tab = { href: "/study", label: "수업", icon: "study", also: ["/courses", "/timetable", "/registration", "/reviews", "/exams", "/classrooms"] };
+const STUDY: Tab = { href: "/study", label: "수업", icon: "study", also: ["/courses", "/timetable", "/registration", "/reviews", "/exams", "/quizzes", "/classrooms"] };
 
 /** 넓은 화면의 위쪽 메뉴와 바닥 메뉴 */
 export const PLACES: Tab[] = [
@@ -35,8 +35,8 @@ const ASK = "/search";
 /** 그 화면 안의 자세한 화면도 같은 자리로 본다 */
 export const isPlace = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
 export const isInPlace = (path: string, { href, also = [] }: Tab) => [href, ...also].some((it) => isPlace(path, it));
-// 글을 읽고 쓰는 화면은 댓글 칸과 올리기 버튼이, 미니게임은 돌리기 버튼이, 시간표 짜기는 도구 줄이 아래에 붙는다. 서비스의 탭은 여기에 걸려도 메뉴를 보인다
-const WRITING = /^\/(chat|community|market|clubs\/chat|graduate\/recruits|games)\/.|^\/timetable$|^\/nearby\/new$/;
+// 글을 읽고 쓰는 화면은 댓글 칸과 올리기 버튼이, 미니게임은 돌리기 버튼이, 시간표 짜기는 도구 줄이, 퀴즈는 만들기와 제출하기 버튼이 아래에 붙는다. 서비스의 탭은 여기에 걸려도 메뉴를 보인다
+const WRITING = /^\/(chat|community|market|clubs\/chat|graduate\/recruits|games)\/.|^\/quizzes(?!\/results)|^\/timetable$|^\/nearby\/new$/;
 /** 왼쪽의 뒤로 가기(60)와 사이(8). 서비스 안에서는 메뉴가 이만큼 오른쪽에 있다 */
 const SHIFT = 68;
 

@@ -40,6 +40,7 @@ AdminPending pendingFromJson(Json json) {
       'examReports',
       'profileReports',
       'answerReports',
+      'quizReports',
     ]),
     clubs: sum(['clubApplications']),
     showcases: sum(['showcaseApplications']),
@@ -301,6 +302,7 @@ AdminReport reportFromJson(ReportKind kind, Json json, {required bool isHandled}
   ReportKind.exam => _examReport(json, isHandled),
   ReportKind.profile => _profileReport(json, isHandled),
   ReportKind.answer => _answerReport(json, isHandled),
+  ReportKind.quiz => _quizReport(json, isHandled),
 };
 
 String? _reporter(Object? json) => json == null ? null : _nameAndNumber(_personFromJson(json as Json));
@@ -518,6 +520,69 @@ AdminReport _answerReport(Json json, bool isHandled) {
     handledAt: _at(json['handledAt']),
     isHandled: isHandled,
     isDismissed: json['status'] == 'DISMISSED',
+  );
+}
+
+AdminPerson? _quizPerson(Json json) => json['studentId'] == null
+    ? null
+    : (name: json['studentName'] as String, studentId: json['studentId'] as String, major: null);
+
+/// 퀴즈([quiz])나 방([room]) 가운데 하나가 있다. 방에는 방 이름과 사람 이름도 신고 대상이라 함께 보인다.
+AdminReport _quizReport(Json json, bool isHandled) {
+  final room = json['room'] as Json?, detail = room ?? json['quiz'] as Json, isRoom = room != null;
+  final target = detail[isRoom ? 'room' : 'quiz'] as Json, id = target['id'] as String;
+  final path = '$adminRoot/reports/quizzes/${isRoom ? 'ROOM' : 'QUIZ'}/$id';
+  final reports = _list(detail['reports']), questions = _list(detail['questions']).indexed;
+  final handled = reports.where((report) => report['handledAt'] != null).firstOrNull;
+  final names = {for (final player in _list(detail['players'])) player['name'] as String};
+  return AdminReport(
+    kind: ReportKind.quiz,
+    id: id,
+    handlePath: path,
+    place: isRoom ? '퀴즈 방' : '퀴즈',
+    title: target[isRoom ? 'name' : 'title'] as String,
+    content: [
+      if (names.isNotEmpty) '함께한 사람: ${names.join(', ')}',
+      for (final (index, question) in questions)
+        [
+          '${index + 1}. ${question['text']}',
+          for (final choice in (question['choices'] as List? ?? const [])) '- $choice',
+          '정답: ${(question['answers'] as List).join(', ')}',
+          if ((question['explanation'] as String? ?? '').isNotEmpty) '해설: ${question['explanation']}',
+        ].join('\n'),
+    ].join('\n\n'),
+    files: [
+      for (final (index, question) in questions)
+        if (question['imageId'] != null)
+          (
+            name: '${index + 1}번 문제 사진',
+            contentType: 'image/jpeg',
+            sizeBytes: 0,
+            path: '$path/questions/${index + 1}/image',
+          ),
+    ],
+    author: _quizPerson(target),
+    authorNote: '',
+    suspension: null,
+    reasons: [
+      for (final report in reports)
+        (
+          label: _reasons[report['reason']] ?? report['reason'] as String,
+          detail: report['detail'] as String? ?? '',
+          at: DateTime.parse(report['createdAt'] as String),
+          by: switch (_quizPerson(report)) {
+            final person? => _nameAndNumber(person),
+            null => null,
+          },
+        ),
+    ],
+    isHidden: target[isRoom ? 'closeReason' : 'hiddenReason'] != null,
+    isDeleted: false,
+    createdAt: DateTime.parse(target['createdAt'] as String),
+    handledBy: handled?['handledBy'] as String?,
+    handledAt: _at(handled?['handledAt']),
+    isHandled: isHandled,
+    isQuizRoom: isRoom,
   );
 }
 

@@ -20,7 +20,7 @@ const _webPaths = {
   '/me#account': '/settings',
 };
 
-final _gameRoomPath = RegExp(r'^/games/rooms/[0-9a-f-]{36}$');
+final _roomPath = RegExp(r'^/(?:games|quizzes)/rooms/[0-9a-f-]{36}$');
 const _adminHome = '/admin';
 // 링크로 주고받는 화면의 웹 주소. web/lib/share.ts, apple-app-site-association, AndroidManifest.xml과 같이 고친다
 const _id = '[0-9a-f-]{36}';
@@ -88,19 +88,19 @@ Uri? readOurQr(String text) {
   return isOurs ? Uri(path: uri.path, queryParameters: {'code': uri.queryParameters['code']}) : null;
 }
 
-/// 우리 미니게임 방의 QR이면 그 화면의 주소를 준다. 다른 QR이면 null이다.
-String? readGameQr(String text) {
+/// 우리 미니게임이나 퀴즈 방의 QR이면 그 화면의 주소를 준다. 다른 QR이면 null이다.
+String? readRoomQr(String text) {
   final uri = Uri.tryParse(text);
-  return uri != null && uri.host == _ourHost && _gameRoomPath.hasMatch(uri.path) ? uri.path : null;
+  return uri != null && uri.host == _ourHost && _roomPath.hasMatch(uri.path) ? uri.path : null;
 }
 
-/// 우리 초대나 미니게임 방의 링크면 그 화면의 주소를 준다. 동아리는 가입 신청의 결과를 보는 주소(club)도 있다. 다른 주소면 null이다.
+/// 우리 초대나 미니게임, 퀴즈 방의 링크면 그 화면의 주소를 준다. 동아리는 가입 신청의 결과를 보는 주소(club)도 있다. 다른 주소면 null이다.
 Uri? readInvite(Uri uri) {
   final club = uri.queryParameters['club'] ?? '';
   if (uri.host == _ourHost && uri.path == '/clubs/join' && club.isNotEmpty) {
     return Uri(path: uri.path, queryParameters: {'club': club});
   }
-  final room = readGameQr('$uri');
+  final room = readRoomQr('$uri');
   return room == null ? readOurQr('$uri') : Uri(path: room);
 }
 

@@ -100,5 +100,5 @@ export const resultLine = ({ game, title, detail }: { game: GameType; title: str
 
 const NICKNAME = "sejong-game-nickname";
 /** 방에서 쓸 이름의 처음 값. 전에 쓴 이름이 없으면 성을 뺀 이름이다 */
-export const firstNickname = (name: string) => (localStorage.getItem(NICKNAME) ?? (name.length > 1 ? name.slice(1) : name)).slice(0, NAME_LENGTH);
+export const firstNickname = (name: string, length = NAME_LENGTH) => (localStorage.getItem(NICKNAME) ?? (name.length > 1 ? name.slice(1) : name)).slice(0, length);
 export const keepNickname = (nickname: string) => localStorage.setItem(NICKNAME, nickname);

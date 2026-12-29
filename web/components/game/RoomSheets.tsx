@@ -7,7 +7,7 @@ import { QrCode } from "@/components/friend/QrCode";
 import { Icon } from "@/components/Icon";
 import { SectionFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
-import { changeGameSetup, getChatRooms, joinGameRoom, reportGameRoom, shareGame, type GameRoom } from "@/lib/api";
+import { changeGameSetup, getChatRooms, joinGameRoom, type GameRoom, type ReportReason } from "@/lib/api";
 import { attempt, REASONS } from "@/lib/community";
 import { candidatesOf, firstNickname, isMoney, isUsable, keepNickname, MIN_CHOICES, MONEY_FOUND, NAME_LENGTH, outcomesFor, roomPath } from "@/lib/game";
 import { toast, toastError } from "@/lib/toast";
@@ -49,27 +49,28 @@ export function JoinSheet({ room, name, onJoined, onClose }: { room: OpenRoom; /
   );
 }
 
-/** 방이나 결과를 남길 채팅방을 고른다 */
-export function ChatSheet({ roomId, number, onClose }: { roomId: string; /** 없으면 방을 보낸다 */ number?: number; onClose: () => void }) {
+/** 방이나 결과를 남길 채팅방을 고른다. 퀴즈 방도 쓴다 */
+export function ChatSheet({ result, send: share, onClose }: { /** 거짓이면 방을 보낸다 */ result: boolean; send: (to: { chatRoomId: string; clientMessageId: string }) => Promise<unknown>; onClose: () => void }) {
   const { value, error, retry } = useLoad(useCallback(() => getChatRooms(), [])), [busy, setBusy] = useState(false), [clientMessageId] = useState(() => crypto.randomUUID());
   const rooms = value?.content.filter((it) => !it.closed);
   async function send(chatRoomId: string) {
     setBusy(true);
-    if (await attempt(() => shareGame(roomId, { chatRoomId, clientMessageId, number }))) { onClose(); toast(number ? "채팅방에 결과를 남겼어요" : "채팅방에 보냈어요"); } else setBusy(false);
+    if (await attempt(() => share({ chatRoomId, clientMessageId }))) { onClose(); toast(result ? "채팅방에 결과를 남겼어요" : "채팅방에 보냈어요"); } else setBusy(false);
   }
   return (
-    <Sheet title={`어느 채팅방에 ${number ? "남길까요" : "보낼까요"}?`} className={s.sheet} onClose={onClose}>
+    <Sheet title={`어느 채팅방에 ${result ? "남길까요" : "보낼까요"}?`} className={s.sheet} onClose={onClose}>
       {error ? <SectionFailed message={error} onRetry={retry} /> : !rooms ? <p className={s.hint} role="status">불러오고 있어요</p> : !rooms.length ? <p className={s.hint}>친구나 팀과 채팅을 시작하면 여기에서 고를 수 있어요.</p>
         : rooms.map((it) => <button key={it.id} type="button" disabled={busy} onClick={() => void send(it.id)}><span className={s.act}><Icon name="talk" /><span>{it.peer ?? it.title}<small>{it.memberCount}명</small></span></span></button>)}
     </Sheet>
   );
 }
 
-export function ReportSheet({ roomId, onClose }: { roomId: string; onClose: () => void }) {
+/** 신고하는 까닭을 고른다. 퀴즈 방도 쓴다 */
+export function ReportSheet({ send, onClose }: { send: (reason: ReportReason) => Promise<unknown>; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   return (
     <Sheet title="왜 신고해요?" desc="누가 신고했는지는 다른 학생에게 알리지 않아요." onClose={onClose}>
-      {REASONS.map((it) => <button key={it.value} type="button" disabled={busy} onClick={() => { setBusy(true); void attempt(() => reportGameRoom(roomId, it.value)).then((sent) => { if (sent) { onClose(); toast("신고했어요. 확인할게요."); } else setBusy(false); }); }}>{it.label}</button>)}
+      {REASONS.map((it) => <button key={it.value} type="button" disabled={busy} onClick={() => { setBusy(true); void attempt(() => send(it.value)).then((sent) => { if (sent) { onClose(); toast("신고했어요. 확인할게요."); } else setBusy(false); }); }}>{it.label}</button>)}
     </Sheet>
   );
 }

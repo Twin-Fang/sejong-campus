@@ -8,6 +8,7 @@ import UserNotifications
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   /// 화면을 밝게 하기 전의 밝기. 휴대폰 전체의 밝기가 바뀌므로 직접 되돌려야 한다.
   private var brightnessBefore: CGFloat?
+  private var isBright = false, isAwake = false
 
   /// 미니게임의 짧은 소리. 이름은 앱 자산의 주소다.
   private var sounds: [String: AVAudioPlayer] = [:]
@@ -82,6 +83,10 @@ import UserNotifications
       case "setBright":
         self?.setBright(call.arguments as! Bool)
         result(nil)
+      case "setAwake":
+        self?.isAwake = call.arguments as! Bool
+        self?.keepScreenOn()
+        result(nil)
       case "loadSounds":
         do {
           try self?.loadSounds(call.arguments as! [String])
@@ -131,8 +136,13 @@ import UserNotifications
     }
   }
 
+  private func keepScreenOn() {
+    UIApplication.shared.isIdleTimerDisabled = isBright || isAwake
+  }
+
   private func setBright(_ isOn: Bool) {
-    UIApplication.shared.isIdleTimerDisabled = isOn
+    isBright = isOn
+    keepScreenOn()
     let screen = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.screen }.first
     if isOn {
       brightnessBefore = screen?.brightness

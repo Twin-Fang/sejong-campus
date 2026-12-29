@@ -13,6 +13,7 @@ class AppTextField extends StatelessWidget {
     this.label,
     this.hint,
     this.controller,
+    this.focusNode,
     this.keyboardType,
     this.textInputAction,
     this.autofillHints,
@@ -32,6 +33,7 @@ class AppTextField extends StatelessWidget {
   final String? label;
   final String? hint;
   final TextEditingController? controller;
+  final FocusNode? focusNode;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final Iterable<String>? autofillHints;
@@ -56,6 +58,7 @@ class AppTextField extends StatelessWidget {
     final border = OutlineInputBorder(borderRadius: BorderRadius.circular(AppRadius.r3), borderSide: BorderSide.none);
     final field = TextField(
       controller: controller,
+      focusNode: focusNode,
       keyboardType: keyboardType,
       textInputAction: textInputAction,
       autofillHints: autofillHints,

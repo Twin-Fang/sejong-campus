@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
 import '../../../../core/widgets/line_icon.dart';
 import '../../domain/entities/game.dart';
@@ -10,7 +11,7 @@ import '../../domain/game_rules.dart';
 
 const _nextPath = 'M9 6l6 6-6 6';
 
-/// 그림과 이름이 있는 누르는 한 줄. [detail]은 길면 한 줄로 줄인다.
+/// 그림과 이름이 있는 누르는 한 줄. [detail]은 [detailLines]줄보다 길면 줄인다.
 class GameRow extends StatelessWidget {
   const GameRow({
     super.key,
@@ -18,12 +19,14 @@ class GameRow extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.detail,
+    this.detailLines = 1,
     this.side = AppSpace.s20,
   });
 
   final String icon;
   final String label;
   final String? detail;
+  final int detailLines;
   final VoidCallback? onTap;
 
   /// 옆 여백. 이미 여백이 있는 창에서는 0이다.
@@ -52,7 +55,12 @@ class GameRow extends StatelessWidget {
                       children: [
                         Text(keepWords(label), style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.bold)),
                         if (detail case final detail?)
-                          Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodyMedium),
+                          Text(
+                            detail,
+                            maxLines: detailLines,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyMedium,
+                          ),
                       ],
                     ),
                   ),
@@ -178,6 +186,7 @@ class GameLayout extends StatelessWidget {
     children: [
       Expanded(
         child: SingleChildScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.only(top: AppSpace.s8, bottom: AppSpace.s16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
         ),
@@ -188,4 +197,94 @@ class GameLayout extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// 방의 맨 위에 붙는 한 줄 안내.
+class RoomStrip extends StatelessWidget {
+  const RoomStrip({super.key, required this.icon, required this.text, this.isLive = true});
+
+  final String icon;
+  final String text;
+
+  /// 남은 시간처럼 계속 바뀌는 글이면 거짓이고, 바뀔 때마다 읽지 않는다.
+  final bool isLive;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: isLive,
+    child: Container(
+      margin: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s14),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s10),
+      decoration: BoxDecoration(color: context.colors.bgNeutralWeak, borderRadius: BorderRadius.circular(AppRadius.r3)),
+      child: Row(
+        spacing: AppSpace.s8,
+        children: [
+          LineIcon(icon, size: 20),
+          Expanded(
+            child: Text(
+              keepWords(text),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.colors.fgNeutral),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// 구역의 제목.
+class RoomHeading extends StatelessWidget {
+  const RoomHeading(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s24, AppSpace.s20, AppSpace.s8),
+    child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleLarge)),
+  );
+}
+
+/// 방에 있는 사람 하나. 나는 크림슨이다. [detail]은 이름이 같은 사람을 구분하는 학과다.
+class PlayerTag extends StatelessWidget {
+  const PlayerTag({super.key, required this.name, required this.isHost, required this.isMe, this.detail});
+
+  final String name;
+  final bool isHost;
+  final bool isMe;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors, textTheme = Theme.of(context).textTheme;
+    return Semantics(
+      label: [name, ?detail, if (isHost) '방장', if (isMe) '나'].join(', '),
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: 7),
+        decoration: ShapeDecoration(
+          color: isMe ? colors.bgBrandWeak : colors.bgNeutralWeak,
+          shape: const StadiumBorder(),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: AppSpace.s6,
+          children: [
+            Text(
+              name,
+              style: textTheme.bodyLarge?.copyWith(
+                fontSize: AppFont.s15,
+                color: isMe ? colors.fgBrand : colors.fgNeutral,
+              ),
+            ),
+            if (detail case final detail?)
+              Flexible(
+                child: Text(detail, style: textTheme.labelSmall?.copyWith(color: colors.fgMuted)),
+              ),
+            if (isHost) Text('방장', style: textTheme.labelSmall?.copyWith(color: colors.fgMuted)),
+          ],
+        ),
+      ),
+    );
+  }
 }

@@ -210,6 +210,7 @@ class AdminRepository {
       ReportKind.exam => ('exams', {'removed': isHandled}),
       ReportKind.profile => ('profiles', {'open': !isHandled}),
       ReportKind.answer => ('answers', {'open': !isHandled}),
+      ReportKind.quiz => ('quizzes', {'open': !isHandled}),
     };
     return pagedFromJson(
       await _getJson('/reports/$path', {...query, 'page': page}),
@@ -217,7 +218,8 @@ class AdminRepository {
     );
   });
 
-  Future<void> handleReport(AdminReport report, ReportAction action) => _guard(
+  /// [reason]은 퀴즈를 숨기거나 방을 닫을 때만 적는다.
+  Future<void> handleReport(AdminReport report, ReportAction action, {String? reason}) => _guard(
     () => _dio.put<void>(
       report.handlePath,
       data: report.kind == ReportKind.answer
@@ -233,6 +235,7 @@ class AdminRepository {
               'action': report.kind == ReportKind.exam && action == ReportAction.dismiss
                   ? 'RESTORE'
                   : action.name.toUpperCase(),
+              'reason': ?reason,
             },
     ),
   );

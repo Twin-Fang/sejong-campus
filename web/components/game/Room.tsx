@@ -11,7 +11,7 @@ import { Icon } from "@/components/Icon";
 import { Skeleton, Waiting } from "@/components/Skeleton";
 import { LoadFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
-import { ApiError, changeGameSetup, leaveGameRoom, spinGame, type GameRoom, type GameType } from "@/lib/api";
+import { ApiError, changeGameSetup, leaveGameRoom, reportGameRoom, shareGame, spinGame, type GameRoom, type GameType } from "@/lib/api";
 import { attempt, reasonOf } from "@/lib/community";
 import { candidatesOf, GAME_INFO, GAME_TYPES, GAMES, MIN_CHOICES, resultLine } from "@/lib/game";
 import { useMaybeMe } from "@/lib/me";
@@ -140,10 +140,10 @@ function Playing({ room, state, name }: { room: Extract<GameRoom, { closed: fals
       ) : null}
       {step === "invite" ? <InviteSheet room={room} onShare={() => setStep("send")} onClose={close} /> : null}
       {step === "join" && name !== null && !joined ? <JoinSheet room={room} name={name} onJoined={() => { close(); void refresh(); }} onClose={close} /> : null}
-      {step === "report" ? <ReportSheet roomId={id} onClose={close} /> : null}
+      {step === "report" ? <ReportSheet send={(reason) => reportGameRoom(id, reason)} onClose={close} /> : null}
       {step === "setup" && host ? <SetupSheet key={game} room={room} onSaved={() => { close(); void refresh(); }} onClose={close} /> : null}
-      {step === "send" ? <ChatSheet key="send" roomId={id} onClose={close} /> : null}
-      {step === "result" && spin ? <ChatSheet key="result" roomId={id} number={spin.number} onClose={close} /> : null}
+      {step === "send" ? <ChatSheet key="send" result={false} send={(to) => shareGame(id, to)} onClose={close} /> : null}
+      {step === "result" && spin ? <ChatSheet key="result" result send={(to) => shareGame(id, { ...to, number: spin.number })} onClose={close} /> : null}
       <Dialog open={step === "leave"} onClose={close} title="방에서 나갈까요?" actions={<><Button onClick={close}>닫기</Button><Button variant="danger" disabled={busy} onClick={() => void leave()}>나가기</Button></>}>
         {host ? "방장이 나가면 다음으로 먼저 들어온 사람이 방장이 돼요." : "코드나 링크로 언제든 다시 들어올 수 있어요."}
       </Dialog>

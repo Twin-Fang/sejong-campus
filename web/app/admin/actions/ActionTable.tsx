@@ -14,6 +14,7 @@ const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPE
   STORY_HIDE: "스토리를 숨겼어요", STORY_RESTORE: "스토리를 다시 보이게 했어요", STORY_DISMISS: "스토리 신고를 문제없음으로 뒀어요", STORY_DELETE: "스토리를 지웠어요",
   STORY_ANSWER_HIDE: "스토리 질문의 답을 숨겼어요", STORY_ANSWER_RESTORE: "스토리 질문의 답을 다시 보이게 했어요", STORY_ANSWER_DISMISS: "스토리 질문의 답 신고를 문제없음으로 뒀어요", STORY_ANSWER_DELETE: "스토리 질문의 답을 지웠어요",
   GAME_ROOM_CLOSE: "미니게임의 방을 닫았어요", GAME_ROOM_DISMISS: "미니게임의 방 신고를 문제없음으로 뒀어요",
+  QUIZ_HIDE: "퀴즈를 숨겼어요", QUIZ_RESTORE: "퀴즈를 되돌렸어요", QUIZ_DISMISS: "퀴즈 신고를 문제없음으로 뒀어요", QUIZ_ROOM_CLOSE: "퀴즈 방을 닫았어요", QUIZ_ROOM_DISMISS: "퀴즈 방 신고를 문제없음으로 뒀어요",
   GATHER_HIDE: "같이 하기의 글을 숨겼어요", GATHER_RESTORE: "같이 하기의 글을 다시 보이게 했어요", GATHER_DISMISS: "같이 하기의 글 신고를 문제없음으로 뒀어요", GATHER_CLOSE: "같이 하기의 모집을 끝냈어요",
   MARKET_HIDE: "장터 글을 숨겼어요", MARKET_RESTORE: "장터 글을 다시 보이게 했어요", MARKET_DISMISS: "장터 글 신고를 문제없음으로 뒀어요",
   COURSE_REVIEW_HIDE: "강의평을 숨겼어요", COURSE_REVIEW_RESTORE: "강의평을 다시 보이게 했어요", COURSE_REVIEW_DISMISS: "강의평 신고를 문제없음으로 뒀어요",
