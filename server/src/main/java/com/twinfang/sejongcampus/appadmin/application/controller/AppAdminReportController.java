@@ -23,6 +23,10 @@ import com.twinfang.sejongcampus.feed.core.FeedTarget;
 import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import com.twinfang.sejongcampus.member.application.dto.response.ReportedProfileResponse;
 import com.twinfang.sejongcampus.member.application.service.ProfileReportService;
+import com.twinfang.sejongcampus.quiz.application.dto.request.QuizModerationRequest;
+import com.twinfang.sejongcampus.quiz.application.dto.response.ReportedQuizResponse;
+import com.twinfang.sejongcampus.quiz.application.service.AdminQuizService;
+import com.twinfang.sejongcampus.quiz.core.QuizTarget;
 import com.twinfang.sejongcampus.search.application.dto.request.AnswerReportStatusRequest;
 import com.twinfang.sejongcampus.search.application.dto.response.AnswerReportResponse;
 import com.twinfang.sejongcampus.search.application.service.AnswerReportService;
@@ -59,6 +63,7 @@ public class AppAdminReportController {
   private final ExamService examService;
   private final ProfileReportService profileReportService;
   private final AnswerReportService answerReportService;
+  private final AdminQuizService adminQuizService;
   private final FileDownload fileDownload;
 
   @GetMapping("/community")
@@ -176,6 +181,27 @@ public class AppAdminReportController {
   public void handleProfileReport(@PathVariable UUID memberId, @Valid @RequestBody ReportHandleRequest request,
       @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
     profileReportService.handle(memberId, request.action(), adminName);
+  }
+
+  @GetMapping("/quizzes")
+  public PagedModel<ReportedQuizResponse> getQuizReports(
+      @RequestParam(defaultValue = "true") boolean open,
+      @RequestParam(defaultValue = "0") @Min(0) int page,
+      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return new PagedModel<>(adminQuizService.getReported(open, page, size));
+  }
+
+  @PutMapping("/quizzes/{target}/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void handleQuizReport(@PathVariable QuizTarget target, @PathVariable UUID id,
+      @Valid @RequestBody QuizModerationRequest request, @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
+    adminQuizService.handleReport(target, id, request.action(), request.reason(), adminName);
+  }
+
+  @GetMapping("/quizzes/{target}/{id}/questions/{number}/image")
+  public ResponseEntity<Resource> getQuizImage(@PathVariable QuizTarget target, @PathVariable UUID id, @PathVariable int number) {
+    return fileDownload.respond(target == QuizTarget.ROOM ? adminQuizService.getRoomImage(id, number) : adminQuizService.getQuizImage(id, number),
+        CacheControl.noStore());
   }
 
   @GetMapping("/answers")

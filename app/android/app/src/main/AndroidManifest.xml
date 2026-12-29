@@ -37,7 +37,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
                 <data android:scheme="flutter-run"/>
             </intent-filter>
-            <!-- 앱으로 여는 초대, 미니게임 방, 공유한 화면의 링크. 웹의 /.well-known/assetlinks.json이 이 앱을 확인해 준다 -->
+            <!-- 앱으로 여는 초대, 미니게임과 퀴즈 방, 공유한 화면의 링크. 웹의 /.well-known/assetlinks.json이 이 앱을 확인해 준다 -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -49,6 +49,7 @@
                 <data android:path="/friends/add"/>
                 <data android:path="/clubs/join"/>
                 <data android:pathAdvancedPattern="/games/rooms/[0-9a-f-]{36}"/>
+                <data android:pathAdvancedPattern="/quizzes/rooms/[0-9a-f-]{36}"/>
                 <data android:pathAdvancedPattern="/notices/[0-9a-f-]{36}"/>
                 <data android:pathAdvancedPattern="/events/[0-9a-f-]{36}"/>
                 <data android:pathAdvancedPattern="/market/[0-9a-f-]{36}"/>

@@ -8,6 +8,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.support.PageableExecutionUtils;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -34,6 +37,9 @@ public class AdminQuizRepository {
       FROM """ + " " + QuizRoomRepository.STATES + "LEFT JOIN member m ON m.id = t.host_id WHERE t.round = t.current_round) v ";
 
   private final JdbcClient jdbcClient;
+
+  public record ReportedTarget(UUID id, boolean room) {
+  }
 
   /** keyword는 제목이나 학번, 이름의 일부다. 신고된 것은 처리 전인 것부터 준다 */
   public List<AdminQuizResponse> findQuizzes(boolean reportedOnly, boolean hiddenOnly, String keyword) {
@@ -72,6 +78,16 @@ public class AdminQuizRepository {
             SELECT p.reason, p.detail, m.student_id, m.name AS student_name, p.created_at, p.handled_at, p.handled_by
             FROM quiz_report p JOIN member m ON m.id = p.member_id WHERE :targetId IN (p.room_id, p.quiz_id) ORDER BY p.created_at DESC, p.id""")
         .param("targetId", targetId).query(AdminQuizReportResponse.class).list();
+  }
+
+  /** 신고된 퀴즈와 방을 나중에 신고된 것부터 준다. open이면 처리 전인 신고가 있는 것이다 */
+  public Page<ReportedTarget> findReported(boolean open, Pageable pageable) {
+    String reported = " FROM quiz_report GROUP BY quiz_id, room_id HAVING bool_or(handled_at IS NULL) = :open";
+    List<ReportedTarget> targets = jdbcClient.sql("SELECT coalesce(room_id, quiz_id) AS id, room_id IS NOT NULL AS room" + reported
+            + " ORDER BY max(created_at) DESC, 1 LIMIT :limit OFFSET :offset")
+        .param("open", open).param("limit", pageable.getPageSize()).param("offset", pageable.getOffset()).query(ReportedTarget.class).list();
+    return PageableExecutionUtils.getPage(targets, pageable,
+        () -> jdbcClient.sql("SELECT count(*) FROM (SELECT 1" + reported + ") t").param("open", open).query(Long.class).single());
   }
 
   /** 처리한 신고가 있었는지 돌려준다 */

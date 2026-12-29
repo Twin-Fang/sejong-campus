@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.admin.core.AdminActionType;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.community.core.ReportAction;
 import com.twinfang.sejongcampus.file.application.service.FileService;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import com.twinfang.sejongcampus.game.application.service.GameWatchers;
@@ -12,14 +13,18 @@ import com.twinfang.sejongcampus.quiz.application.dto.response.AdminQuizDetailRe
 import com.twinfang.sejongcampus.quiz.application.dto.response.AdminQuizResponse;
 import com.twinfang.sejongcampus.quiz.application.dto.response.AdminQuizRoomDetailResponse;
 import com.twinfang.sejongcampus.quiz.application.dto.response.AdminQuizRoomResponse;
+import com.twinfang.sejongcampus.quiz.application.dto.response.ReportedQuizResponse;
 import com.twinfang.sejongcampus.quiz.core.QuizPhase;
 import com.twinfang.sejongcampus.quiz.core.QuizQuestion;
+import com.twinfang.sejongcampus.quiz.core.QuizTarget;
 import com.twinfang.sejongcampus.quiz.infrastructure.repository.AdminQuizRepository;
 import com.twinfang.sejongcampus.quiz.infrastructure.repository.QuizRepository;
 import com.twinfang.sejongcampus.quiz.infrastructure.repository.QuizRoomRepository;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -119,6 +124,40 @@ public class AdminQuizService {
   public StoredFile getRoomImage(UUID id, int number) {
     requireRoom(id);
     return getImage(roomRepository.findQuestions(id), number);
+  }
+
+  /** 신고된 퀴즈와 방. 앱에서 본다 */
+  @Transactional(readOnly = true)
+  public Page<ReportedQuizResponse> getReported(boolean open, int page, int size) {
+    return adminQuizRepository.findReported(open, PageRequest.of(page, size))
+        .map(it -> it.room() ? new ReportedQuizResponse(null, getRoom(it.id())) : new ReportedQuizResponse(getQuiz(it.id()), null));
+  }
+
+  /** 앱에서 신고를 처리한다. 닫은 방은 되돌릴 수 없다 */
+  public void handleReport(QuizTarget target, UUID id, ReportAction action, String reason, String admin) {
+    boolean isRoom = target == QuizTarget.ROOM;
+    switch (action) {
+      case HIDE -> {
+        if (isRoom) {
+          closeRoom(id, reason, admin);
+        } else {
+          hide(id, reason, admin);
+        }
+      }
+      case RESTORE -> {
+        if (isRoom) {
+          throw new CustomException(ErrorCode.INVALID_REQUEST);
+        }
+        restore(id, admin);
+      }
+      case DISMISS -> {
+        if (isRoom) {
+          dismissRoomReports(id, admin);
+        } else {
+          dismissQuizReports(id, admin);
+        }
+      }
+    }
   }
 
   /** 퀴즈와 방을 관리한 최근 기록 */

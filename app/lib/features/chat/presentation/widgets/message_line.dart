@@ -21,6 +21,8 @@ import '../../../../core/widgets/notice_toast.dart';
 import '../../../emoticon/presentation/widgets/emoticon_image.dart';
 import '../../../game/presentation/game_labels.dart' show roomPath;
 import '../../../game/presentation/widgets/game_card.dart';
+import '../../../quiz/presentation/quiz_labels.dart' show quizRoomPath;
+import '../../../quiz/presentation/widgets/quiz_card.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../chat_providers.dart';
 import '../../domain/entities/chat.dart';
@@ -105,12 +107,13 @@ class MessageLine extends StatelessWidget {
   }
 
   Widget _message(BuildContext context, {required bool starts, required bool isTimed}) {
-    final ChatMessage(:reply, :story, :emoticon, :game) = message;
+    final ChatMessage(:reply, :story, :emoticon, :game, :quiz) = message;
     final go = reply?.id == null ? null : () => onGo(reply!);
     void openStory() => context.push('/community/stories/${story!.memberId}?story=${story.id}');
     final packId = emoticon?.packId;
     void openEmoticon() => context.push('/emoticons/$packId');
     void openGame() => openLink(context, roomPath(game!.roomId));
+    void openQuiz() => openLink(context, quizRoomPath(quiz!.roomId));
     final profile = _mine || !starts ? null : onProfile;
     // 화면 낭독기가 메시지를 읽는 자리에서 길게 누를 수 있게 하나로 묶는다. 안에서 누르는 것은 동작으로 고른다
     final line = MergeSemantics(
@@ -127,6 +130,7 @@ class MessageLine extends StatelessWidget {
           if (story?.id != null) const CustomSemanticsAction(label: '스토리 보기'): openStory,
           if (packId != null) const CustomSemanticsAction(label: '이모티콘 보기'): openEmoticon,
           if (game != null && game.number == null) const CustomSemanticsAction(label: '미니게임 방에 들어가기'): openGame,
+          if (quiz != null && quiz.round == null) const CustomSemanticsAction(label: '퀴즈 방에 들어가기'): openQuiz,
           const CustomSemanticsAction(label: '프로필 보기'): ?profile,
         },
         child: HoldSpot(
@@ -143,6 +147,7 @@ class MessageLine extends StatelessWidget {
             onStory: openStory,
             onEmoticon: openEmoticon,
             onGame: openGame,
+            onQuiz: openQuiz,
             onProfile: profile,
           ),
         ),
@@ -225,6 +230,7 @@ class _Bubbles extends StatelessWidget {
     required this.onStory,
     required this.onEmoticon,
     required this.onGame,
+    required this.onQuiz,
     required this.onProfile,
   });
 
@@ -239,6 +245,7 @@ class _Bubbles extends StatelessWidget {
   final VoidCallback onStory;
   final VoidCallback onEmoticon;
   final VoidCallback onGame;
+  final VoidCallback onQuiz;
   final VoidCallback? onProfile;
 
   @override
@@ -267,12 +274,13 @@ class _Bubbles extends StatelessWidget {
     final photos = message.photos.isEmpty
         ? null
         : _PhotoGrid([for (final photo in message.photos) _Photo(message: message, photo: photo)]);
-    // 미니게임과 보낸 게시물은 카드로 보인다. text에는 같은 내용이 글로 있다
-    final text = message.game == null && message.shared == null ? message.text : '';
+    // 미니게임, 퀴즈, 보낸 게시물은 카드로 보인다. text에는 같은 내용이 글로 있다
+    final text = message.game == null && message.quiz == null && message.shared == null ? message.text : '';
     final parts = [
       if (message.story case final story?) StoryReply(story: story, mine: mine, onTap: onStory),
       if (text.isEmpty && quote != null) MessageBubble('', mine: mine, quote: quote),
       if (message.game case final game?) GameCard(game, onEnter: onGame),
+      if (message.quiz case final quiz?) QuizCard(quiz, onEnter: onQuiz),
       if (message.shared case final shared?) SharedCard(shared, mine: mine),
       if (message.emoticon case final emoticon?) _Emoticon(emoticon, onTap: onEmoticon),
       ?photos,

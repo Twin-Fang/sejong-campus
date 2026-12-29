@@ -36,6 +36,9 @@ private val AVATARS = listOf("GATE", "S", "E", "J", "O", "N", "G")
 
 // 얼굴과 지문 확인(local_auth)이 FragmentActivity에서만 뜬다
 class MainActivity : FlutterFragmentActivity() {
+    private var isBright = false
+    private var isAwake = false
+
     // 미니게임의 짧은 소리. 소리를 처음 켤 때 만든다
     private var soundPool: SoundPool? = null
     private val sounds = mutableMapOf<String, Int>()
@@ -96,6 +99,11 @@ class MainActivity : FlutterFragmentActivity() {
                         setBright(call.arguments as Boolean)
                         result.success(null)
                     }
+                    "setAwake" -> {
+                        isAwake = call.arguments as Boolean
+                        keepScreenOn()
+                        result.success(null)
+                    }
                     "loadSounds" -> try {
                         loadSounds(call.arguments<List<String>>()!!)
                         result.success(null)
@@ -154,11 +162,16 @@ class MainActivity : FlutterFragmentActivity() {
 
     // 이 창에만 걸려서 휴대폰의 밝기 설정은 바뀌지 않는다
     private fun setBright(isOn: Boolean) {
-        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-        if (isOn) window.addFlags(flag) else window.clearFlags(flag)
+        isBright = isOn
+        keepScreenOn()
         window.attributes = window.attributes.apply {
             screenBrightness = if (isOn) BRIGHTNESS_OVERRIDE_FULL else BRIGHTNESS_OVERRIDE_NONE
         }
+    }
+
+    private fun keepScreenOn() {
+        val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (isBright || isAwake) window.addFlags(flag) else window.clearFlags(flag)
     }
 
     override fun onDestroy() {

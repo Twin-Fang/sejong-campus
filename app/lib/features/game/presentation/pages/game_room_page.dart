@@ -6,7 +6,6 @@ import '../../../../core/keep_words.dart';
 import '../../../../core/links/open_link.dart' show openInvited;
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/new_id.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_font.dart';
 import '../../../../core/theme/app_radius.dart';
 import '../../../../core/theme/app_space.dart';
@@ -23,9 +22,6 @@ import '../../../../core/widgets/solid_scenes.dart';
 import '../../../../router/locations.dart';
 import '../../../auth/domain/entities/me.dart';
 import '../../../auth/presentation/providers/me_provider.dart';
-import '../../../chat/chat_providers.dart';
-import '../../../chat/domain/entities/chat.dart';
-import '../../../chat/presentation/chat_labels.dart' show roomName;
 import '../../../community/presentation/community_labels.dart' show attempt;
 import '../../../community/presentation/widgets/choice_sheet.dart';
 import '../../../community/presentation/widgets/content_menu.dart' show askReport;
@@ -125,17 +121,11 @@ class _GameRoomPageState extends ConsumerState<GameRoomPage> {
   /// 채팅방에 방을, [number]가 있으면 그 번째 결과를 남긴다.
   Future<void> _share([int? number]) async {
     if (_busy) return;
-    List<ChatRoom>? found;
-    await _act(() async => found = await ref.read(chatRepositoryProvider).getRooms(null));
-    if (!mounted || found == null) return;
-    final rooms = [...found!.where((it) => !it.closed)];
-    if (rooms.isEmpty) return showNotice(context, '친구나 팀과 채팅을 시작하면 여기에서 고를 수 있어요.', kind: NoticeKind.info);
-    final picked = await showChoiceSheet<String>(
-      context,
-      title: '어느 채팅방에 ${number == null ? '보낼까요' : '남길까요'}?',
-      choices: [for (final room in rooms) (value: room.id, label: roomName(room), detail: '${room.memberCount}명')],
-    );
-    if (picked == null || !mounted) return;
+    setState(() => _busy = true);
+    final picked = await pickChatRoom(context, ref, title: '어느 채팅방에 ${number == null ? '보낼까요' : '남길까요'}?');
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (picked == null) return;
     final messageId = _messageIds.putIfAbsent((picked, number), newId);
     await _act(() async {
       await ref.read(gameRepositoryProvider).share(widget.id, chatRoomId: picked, messageId: messageId, number: number);
@@ -234,9 +224,9 @@ class _GameRoomPageState extends ConsumerState<GameRoomPage> {
       footer: _footer(room, view, problem, isLoggedIn: isLoggedIn),
       children: [
         if (view.isLost)
-          const _Strip(icon: alertPath, text: '연결이 끊겼어요. 다시 잇고 있어요')
+          const RoomStrip(icon: alertPath, text: '연결이 끊겼어요. 다시 잇고 있어요')
         else if (!room.isJoined)
-          _Strip(icon: eyePath, text: '구경하고 있어요. ${isLoggedIn ? '이름을 적으면' : '로그인하면'} 함께할 수 있어요'),
+          RoomStrip(icon: eyePath, text: '구경하고 있어요. ${isLoggedIn ? '이름을 적으면' : '로그인하면'} 함께할 수 있어요'),
         if (room.isHost) _gameTabs(room, isLocked: view.isTurning || _busy),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
@@ -259,16 +249,18 @@ class _GameRoomPageState extends ConsumerState<GameRoomPage> {
             onTap: () => saveResult(context, game, result, room: (name: room.name, number: spin!.number)),
           ),
         ],
-        const _Title('함께하는 사람'),
+        const RoomHeading('함께하는 사람'),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
           child: Wrap(
             spacing: AppSpace.s8,
             runSpacing: AppSpace.s8,
-            children: [for (final player in room.players) _PlayerTag(player)],
+            children: [
+              for (final player in room.players) PlayerTag(name: player.name, isHost: player.isHost, isMe: player.isMe),
+            ],
           ),
         ),
-        if (history.isNotEmpty) ...[const _Title('지금까지 나온 결과'), for (final past in history) _PastRow(past)],
+        if (history.isNotEmpty) ...[const RoomHeading('지금까지 나온 결과'), for (final past in history) _PastRow(past)],
       ],
     );
   }
@@ -375,85 +367,6 @@ class _Closed extends StatelessWidget {
       onAction: () => openInvited(context, gamesPath),
     ),
   );
-}
-
-/// 판 위에 붙는 한 줄 안내.
-class _Strip extends StatelessWidget {
-  const _Strip({required this.icon, required this.text});
-
-  final String icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    child: Container(
-      margin: const EdgeInsets.fromLTRB(AppSpace.s20, 0, AppSpace.s20, AppSpace.s14),
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s14, vertical: AppSpace.s10),
-      decoration: BoxDecoration(color: context.colors.bgNeutralWeak, borderRadius: BorderRadius.circular(AppRadius.r3)),
-      child: Row(
-        spacing: AppSpace.s8,
-        children: [
-          LineIcon(icon, size: 20),
-          Expanded(
-            child: Text(
-              keepWords(text),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.colors.fgNeutral),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _Title extends StatelessWidget {
-  const _Title(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s24, AppSpace.s20, AppSpace.s8),
-    child: Semantics(header: true, child: Text(text, style: Theme.of(context).textTheme.titleLarge)),
-  );
-}
-
-/// 방에 있는 사람 하나. 나는 크림슨이다.
-class _PlayerTag extends StatelessWidget {
-  const _PlayerTag(this.player);
-
-  final Player player;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors, textTheme = Theme.of(context).textTheme;
-    return Semantics(
-      label: [player.name, if (player.isHost) '방장', if (player.isMe) '나'].join(', '),
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s12, vertical: 7),
-        decoration: ShapeDecoration(
-          color: player.isMe ? colors.bgBrandWeak : colors.bgNeutralWeak,
-          shape: const StadiumBorder(),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpace.s6,
-          children: [
-            Text(
-              player.name,
-              style: textTheme.bodyLarge?.copyWith(
-                fontSize: AppFont.s15,
-                color: player.isMe ? colors.fgBrand : colors.fgNeutral,
-              ),
-            ),
-            if (player.isHost) Text('방장', style: textTheme.labelSmall?.copyWith(color: colors.fgMuted)),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _PastRow extends StatelessWidget {

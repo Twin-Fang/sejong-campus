@@ -1,24 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../community/presentation/community_labels.dart' show attempt;
 import '../../domain/game_rules.dart';
-import '../../game_providers.dart';
-import '../game_labels.dart';
 import 'game_sheet.dart';
 
-/// 네 글자 코드로 방을 찾는다. 갈 화면의 주소를 돌려준다.
-class CodeSheet extends ConsumerStatefulWidget {
-  const CodeSheet({super.key});
+/// 네 글자 코드로 방을 찾는다. 갈 화면의 주소를 돌려준다. 미니게임과 퀴즈가 같이 쓴다.
+class CodeSheet extends StatefulWidget {
+  const CodeSheet({super.key, required this.title, required this.message, required this.find});
+
+  final String title;
+  final String message;
+
+  /// 코드로 방의 주소를 찾는다.
+  final Future<String> Function(String code) find;
 
   @override
-  ConsumerState<CodeSheet> createState() => _CodeSheetState();
+  State<CodeSheet> createState() => _CodeSheetState();
 }
 
-class _CodeSheetState extends ConsumerState<CodeSheet> {
+class _CodeSheetState extends State<CodeSheet> {
   String _code = '';
   bool _busy = false;
 
@@ -27,17 +30,17 @@ class _CodeSheetState extends ConsumerState<CodeSheet> {
   Future<void> _enter() async {
     if (!_isReady) return;
     setState(() => _busy = true);
-    String? id;
-    await attempt(context, () async => id = await ref.read(gameRepositoryProvider).findByCode(_code.trim()));
+    String? path;
+    await attempt(context, () async => path = await widget.find(_code.trim()));
     if (!mounted) return;
     setState(() => _busy = false);
-    if (id case final id?) Navigator.pop(context, roomPath(id));
+    if (path case final path?) Navigator.pop(context, path);
   }
 
   @override
   Widget build(BuildContext context) => GameSheet(
-    title: '방 코드로 들어가기',
-    message: '방을 만든 사람의 화면에 코드가 있어요.',
+    title: widget.title,
+    message: widget.message,
     footer: [
       AppButton(label: '들어가기', onPressed: _isReady ? _enter : null),
       Center(

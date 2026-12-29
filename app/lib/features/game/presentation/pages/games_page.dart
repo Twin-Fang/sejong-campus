@@ -26,8 +26,16 @@ import '../widgets/game_parts.dart';
 class GamesPage extends ConsumerWidget {
   const GamesPage({super.key});
 
-  Future<void> _enterCode(BuildContext context) async {
-    final path = await showAppBottomSheet<String>(context, builder: (_) => const CodeSheet());
+  Future<void> _enterCode(BuildContext context, WidgetRef ref) async {
+    final repository = ref.read(gameRepositoryProvider);
+    final path = await showAppBottomSheet<String>(
+      context,
+      builder: (_) => CodeSheet(
+        title: '방 코드로 들어가기',
+        message: '방을 만든 사람의 화면에 코드가 있어요.',
+        find: (code) async => roomPath(await repository.findByCode(code)),
+      ),
+    );
     if (path != null && context.mounted) await context.push(path);
   }
 
@@ -59,7 +67,7 @@ class GamesPage extends ConsumerWidget {
               icon: linkPath,
               label: '방 코드로 들어가기',
               detail: isLoggedIn ? null : '로그인하면 코드로 들어갈 수 있어요',
-              onTap: isLoggedIn ? () => _enterCode(context) : () => context.push(loginLocation()),
+              onTap: isLoggedIn ? () => _enterCode(context, ref) : () => context.push(loginLocation()),
             ),
           ],
         ),

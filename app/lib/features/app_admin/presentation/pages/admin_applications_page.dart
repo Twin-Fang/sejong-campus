@@ -252,13 +252,46 @@ class _AdminShowcasePageState extends ConsumerState<AdminShowcasePage> with Admi
 }
 
 /// 돌려보내는 이유를 묻는다. 닫으면 null이다.
-Future<String?> askReason(BuildContext context, String name) =>
-    showAppBottomSheet<String>(context, builder: (_) => _ReasonSheet(name: name));
+Future<String?> askReason(BuildContext context, String name) => showReasonSheet(
+  context,
+  title: '$name 신청을 돌려보낼까요?',
+  message: '적은 이유는 신청한 학생에게 그대로 보여요.',
+  label: '돌려보내는 이유',
+  hint: '예: 임원인지 볼 수 있는 자료를 더해 주세요',
+  action: '돌려보내기',
+);
+
+/// 학생에게 보일 이유를 적고 [action]을 누른다. 닫으면 null이다.
+Future<String?> showReasonSheet(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String label,
+  required String hint,
+  required String action,
+  int maxLength = _maxReason,
+}) => showAppBottomSheet<String>(
+  context,
+  builder: (_) =>
+      _ReasonSheet(title: title, message: message, label: label, hint: hint, action: action, maxLength: maxLength),
+);
 
 class _ReasonSheet extends StatefulWidget {
-  const _ReasonSheet({required this.name});
+  const _ReasonSheet({
+    required this.title,
+    required this.message,
+    required this.label,
+    required this.hint,
+    required this.action,
+    required this.maxLength,
+  });
 
-  final String name;
+  final String title;
+  final String message;
+  final String label;
+  final String hint;
+  final String action;
+  final int maxLength;
 
   @override
   State<_ReasonSheet> createState() => _ReasonSheetState();
@@ -284,20 +317,23 @@ class _ReasonSheetState extends State<_ReasonSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSpace.s12,
         children: [
-          Text(keepWords('${widget.name} 신청을 돌려보낼까요?'), style: textTheme.titleLarge),
-          Text(keepWords('적은 이유는 신청한 학생에게 그대로 보여요.'), style: textTheme.bodyMedium),
+          Text(keepWords(widget.title), style: textTheme.titleLarge),
+          Text(keepWords(widget.message), style: textTheme.bodyMedium),
           AppTextField(
-            label: '돌려보내는 이유',
-            hint: '예: 임원인지 볼 수 있는 자료를 더해 주세요',
+            label: widget.label,
+            hint: widget.hint,
             controller: _reason,
-            maxLength: _maxReason,
+            maxLength: widget.maxLength,
             minLines: 3,
             maxLines: 6,
             onChanged: (_) => setState(() {}),
           ),
           ButtonPair(
             side: AppButton(label: '닫기', neutral: true, onPressed: () => Navigator.pop(context)),
-            main: AppButton(label: '돌려보내기', onPressed: reason.isEmpty ? null : () => Navigator.pop(context, reason)),
+            main: AppButton(
+              label: widget.action,
+              onPressed: reason.isEmpty ? null : () => Navigator.pop(context, reason),
+            ),
           ),
         ],
       ),

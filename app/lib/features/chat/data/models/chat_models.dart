@@ -1,5 +1,6 @@
 import '../../../auth/domain/entities/avatar.dart';
 import '../../../game/data/models/game_models.dart' show sharedGameFromJson;
+import '../../../quiz/data/models/quiz_models.dart' show sharedQuizFromJson;
 import '../../domain/entities/chat.dart';
 
 /// 서버의 ChatMessageResponse. API와 실시간 채널이 함께 쓴다.
@@ -65,6 +66,7 @@ ChatMessage chatMessageFromJson(Map<String, dynamic> json) => ChatMessage(
     _ => null,
   },
   game: sharedGameFromJson(json['game']),
+  quiz: sharedQuizFromJson(json['quiz']),
   shared: _sharedFromJson(json['shared']),
   reactions: _reactionsFromJson(json),
 );

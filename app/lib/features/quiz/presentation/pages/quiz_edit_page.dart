@@ -1,0 +1,384 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/keep_words.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_font.dart';
+import '../../../../core/theme/app_radius.dart';
+import '../../../../core/theme/app_space.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/back_scaffold.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
+import '../../../../core/widgets/notice_toast.dart';
+import '../../../community/presentation/community_labels.dart' show attempt;
+import '../../../game/presentation/game_labels.dart' show alertPath;
+import '../../../game/presentation/widgets/game_parts.dart';
+import '../../domain/entities/quiz.dart';
+import '../../quiz_providers.dart';
+import '../quiz_labels.dart';
+import '../widgets/question_form.dart';
+import '../widgets/quiz_parts.dart';
+
+const _saveDelay = Duration(milliseconds: 700);
+const _shownMissing = 3;
+
+/// 지운 문제를 되돌릴 수 있는 동안에는 저장을 미룬다. 저장하면 그 문제의 사진이 서버에서 지워진다.
+const _undoTime = Duration(milliseconds: 5500);
+
+/// 퀴즈 만들기와 고치기.
+class QuizEditPage extends ConsumerWidget {
+  const QuizEditPage({super.key, required this.id});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(quizProvider(id));
+    if (async.value case final quiz? when !async.isReloading) return _Editor(quiz);
+    return BackScaffold(
+      title: '퀴즈 고치기',
+      body: QuizLoaded(
+        value: async,
+        missing: '퀴즈를 찾지 못했어요',
+        failed: '퀴즈를 불러오지 못했어요',
+        onRetry: () => ref.invalidate(quizProvider(id)),
+        builder: (_) => const SizedBox.shrink(),
+      ),
+    );
+  }
+}
+
+/// 문제 목록과 문제 하나를 번갈아 보인다. 적는 대로 저장한다.
+class _Editor extends ConsumerStatefulWidget {
+  const _Editor(this.quiz);
+
+  final Quiz quiz;
+
+  @override
+  ConsumerState<_Editor> createState() => _EditorState();
+}
+
+class _EditorState extends ConsumerState<_Editor> {
+  // 화면을 닫은 뒤에도 마지막 저장을 마친다
+  late final _repository = ref.read(quizRepositoryProvider);
+  late final AppLifecycleListener _lifecycle;
+  late QuizDraft _draft = widget.quiz.draft, _saved = _draft;
+  late List<QuizMissing> _missing = widget.quiz.missing;
+  Future<bool>? _saving;
+  Timer? _timer;
+  DateTime _heldUntil = DateTime(0);
+
+  /// 고치고 있는 문제. 목록을 보고 있으면 null이다.
+  int? _at;
+
+  /// 저장하지 못한 까닭. 저장했으면 비어 있다.
+  String _failed = '';
+
+  /// "다 만들었어요"를 눌러 빠진 것을 알리는 중이다.
+  bool _isChecked = false;
+  bool _busy = false;
+
+  List<QuizQuestion> get _questions => _draft.questions;
+
+  @override
+  void initState() {
+    super.initState();
+    _repository;
+    _lifecycle = AppLifecycleListener(onHide: _flush);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    unawaited(_flush());
+    super.dispose();
+  }
+
+  /// 바로 저장한다. 저장은 한 번에 하나씩 하고, 그사이 적은 것은 이어서 저장한다. 모두 저장했으면 참이다.
+  Future<bool> _flush() {
+    _timer?.cancel();
+    if (identical(_saved, _draft) && _saving == null) return Future.value(true);
+    return _saving ??= _save().whenComplete(() => _saving = null);
+  }
+
+  Future<bool> _save() async {
+    try {
+      while (!identical(_saved, _draft)) {
+        final sending = _draft;
+        final quiz = await _repository.save(widget.quiz.id, sending);
+        _saved = sending;
+        _missing = quiz.missing;
+      }
+      _failed = '';
+      return true;
+    } catch (error) {
+      _failed = errorMessageOf(error);
+      return false;
+    } finally {
+      if (mounted) setState(() {});
+    }
+  }
+
+  void _change({String? title, List<QuizQuestion>? questions}) {
+    setState(() => _draft = (title: title ?? _draft.title, questions: questions ?? _questions));
+    _timer?.cancel();
+    final held = _heldUntil.difference(DateTime.now());
+    _timer = Timer(held > _saveDelay ? held : _saveDelay, _flush);
+  }
+
+  void _add() {
+    if (_questions.length >= quizMaxQuestions) {
+      return showErrorNotice(context, '문제는 $quizMaxQuestions개까지 만들 수 있어요.');
+    }
+    final kind = _at == null ? _questions.lastOrNull?.kind : _questions[_at!].kind;
+    _change(
+      questions: [
+        ..._questions,
+        QuizQuestion(kind: kind ?? QuizKind.choice),
+      ],
+    );
+    setState(() => _at = _questions.length - 1);
+  }
+
+  void _remove(int at) {
+    final removed = _questions[at];
+    _heldUntil = DateTime.now().add(_undoTime);
+    setState(() => _at = null);
+    _change(questions: [..._questions]..removeAt(at));
+    showNotice(
+      context,
+      '문제를 지웠어요',
+      kind: NoticeKind.undone,
+      actionLabel: '되돌리기',
+      onAction: () {
+        if (!mounted) return;
+        _change(questions: [..._questions]..insert(at.clamp(0, _questions.length), removed));
+      },
+    );
+  }
+
+  void _moveUp(int at) {
+    _change(
+      questions: [..._questions]
+        ..insert(at - 1, _questions[at])
+        ..removeAt(at + 1),
+    );
+    setState(() => _at = at - 1);
+  }
+
+  Future<void> _back() async {
+    if (_at != null) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      return setState(() => _at = null);
+    }
+    if (!await _flush()) {
+      if (!mounted) return;
+      final leaves = await showConfirmDialog(
+        context,
+        title: '저장하지 못한 내용이 있어요',
+        message: '지금 나가면 마지막으로 저장한 뒤에 적은 내용이 사라져요.',
+        closeLabel: '계속 쓰기',
+        confirmLabel: '나가기',
+      );
+      if (!leaves) return;
+    }
+    if (mounted) _leave();
+  }
+
+  void _leave() => context.canPop() ? context.pop() : context.go(quizzesPath);
+
+  Future<void> _finish() async {
+    setState(() => _busy = true);
+    final isSaved = await _flush();
+    if (!mounted) return;
+    if (isSaved && _missing.isEmpty && await attempt(context, () => _repository.complete(widget.quiz.id))) {
+      if (!mounted) return;
+      showNotice(context, '다 만들었어요. 이제 방을 열 수 있어요');
+      return _leave();
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _isChecked = isSaved;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final at = _at, count = _questions.length;
+    return BackScaffold(
+      title: at == null ? '퀴즈 고치기' : '${at + 1}번 문제',
+      subtitle: at == null ? '적는 대로 저장해요' : '전체 $count문제 · 적는 대로 저장해요',
+      onBack: _back,
+      body: GameLayout(
+        // 목록과 문제를 오갈 때 앞 화면에서 내린 만큼을 이어받지 않는다
+        key: ValueKey((at, _isChecked)),
+        footer: [
+          if (at == null)
+            AppButton(label: '다 만들었어요', onPressed: _busy ? null : _finish)
+          else if (at < count - 1)
+            AppButton(label: '다음 문제 고치기', onPressed: () => setState(() => _at = at + 1))
+          else
+            AppButton(label: '문제 더하기', onPressed: _add),
+        ],
+        children: [
+          if (_failed.isNotEmpty) ...[
+            RoomStrip(icon: alertPath, text: '저장하지 못했어요. $_failed'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: AppLinkButton(label: '다시 시도하기', onPressed: _flush),
+              ),
+            ),
+          ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20),
+            child: at == null ? _outline(context) : _question(at),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _question(int at) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      QuestionForm(
+        key: ValueKey(at),
+        question: _questions[at],
+        number: at + 1,
+        onChanged: (question) => _change(questions: [..._questions]..[at] = question),
+      ),
+      const SizedBox(height: AppSpace.s28),
+      Wrap(
+        spacing: AppSpace.s8,
+        runSpacing: AppSpace.s8,
+        children: [
+          AppButton(label: '앞으로 옮기기', neutral: true, compact: true, onPressed: at == 0 ? null : () => _moveUp(at)),
+          AppButton(label: '문제 지우기', neutral: true, compact: true, onPressed: () => _remove(at)),
+        ],
+      ),
+    ],
+  );
+
+  Widget _outline(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.quiz.hiddenReason case final reason?) ...[
+          GameHint(hiddenQuizText(reason)),
+          const SizedBox(height: AppSpace.s14),
+        ],
+        if (_isChecked && _missing.isNotEmpty) _missingBox(context),
+        QuizField(
+          semanticsLabel: '퀴즈 제목',
+          hint: '퀴즈 제목을 적어 주세요',
+          text: _draft.title,
+          maxLength: quizTitleLength,
+          onChanged: (title) => _change(title: title),
+        ),
+        const SizedBox(height: AppSpace.s20),
+        Semantics(header: true, child: Text('문제 ${_questions.length}개', style: textTheme.titleLarge)),
+        for (final (index, question) in _questions.indexed) ...[_outlineRow(context, index, question), const Divider()],
+        if (_questions.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpace.s12),
+            child: GameHint('‘문제 더하기’를 눌러 첫 문제를 만들어 보세요'),
+          ),
+        QuizAddButton(label: '문제 더하기', onPressed: _add),
+      ],
+    );
+  }
+
+  Widget _outlineRow(BuildContext context, int index, QuizQuestion question) {
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: () => setState(() => _at = index),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 64),
+        child: Row(
+          spacing: AppSpace.s12,
+          children: [
+            SizedBox(
+              width: 24,
+              child: Text(
+                '${index + 1}',
+                textAlign: TextAlign.center,
+                style: textTheme.bodyLarge?.copyWith(fontWeight: AppFont.extraBold),
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.s8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      question.text.isEmpty ? '문제를 적어 주세요' : question.text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyLarge,
+                    ),
+                    Text(
+                      [
+                        question.kind.label,
+                        '${question.seconds}초',
+                        if (question.imageId != null) '사진',
+                        if (question.explanation.isNotEmpty) '해설',
+                      ].join(' · '),
+                      style: textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _missingBox(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: AppFont.s15);
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: AppSpace.s12),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.s16, vertical: AppSpace.s12),
+        decoration: BoxDecoration(
+          color: context.colors.bgCriticalWeak,
+          borderRadius: BorderRadius.circular(AppRadius.r3),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('조금만 더 채우면 돼요', style: style),
+            for (final (:number, :message) in _missing.take(_shownMissing))
+              InkWell(
+                onTap: number == null ? null : () => setState(() => _at = number - 1),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 36),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    heightFactor: 1,
+                    child: Text(
+                      keepWords(message),
+                      style: style?.copyWith(decoration: number == null ? null : TextDecoration.underline),
+                    ),
+                  ),
+                ),
+              ),
+            if (_missing.length > _shownMissing)
+              Text('외 ${_missing.length - _shownMissing}개', style: Theme.of(context).textTheme.bodyMedium),
+          ],
+        ),
+      ),
+    );
+  }
+}
