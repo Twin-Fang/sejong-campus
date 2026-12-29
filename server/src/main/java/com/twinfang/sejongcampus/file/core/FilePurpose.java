@@ -32,6 +32,8 @@ public enum FilePurpose {
   STUDENT_NEWS_POSTER("student-news", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 10),
   BANNER_IMAGE("banner", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
   GAME_FOOD_IMAGE("game-food", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
+  // 대상이 퀴즈가 아니라 만든 회원이라서 그 학생의 퀴즈와 방에 쓰는 사진이 모두 함께 붙는다
+  QUIZ_IMAGE("quiz", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1000),
   SHOP_DEAL_IMAGE("shop-deal", true, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(5), 1),
   SHOP_REVIEW_IMAGE("shop-review", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 5),
   GIFTICON_IMAGE("gifticon", false, EnumSet.of(FileType.JPG, FileType.PNG, FileType.WEBP), DataSize.ofMegabytes(10), 1),
