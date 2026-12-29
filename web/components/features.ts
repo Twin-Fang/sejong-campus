@@ -20,6 +20,7 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
     { href: "/reviews", label: "강의평", icon: "reviews", about: "먼저 들은 학생의 평가를 봐요", keywords: "강의 평가 교수 후기 꿀강 별점" },
     { href: "/reviews/evaluation", label: "학교 강의평가", icon: "evaluation", isNew: true, about: "학교 강의평가를 한 번에 끝내요", keywords: "강평 만족도 강의의견 교수" },
     { href: "/exams", label: "족보", icon: "exams", about: "시험 자료를 보고 올려요", keywords: "기출 중간고사 기말고사 문제" },
+    { href: "/quizzes", label: "퀴즈", icon: "quiz", isNew: true, about: "문제를 만들고 다 함께 풀어요", keywords: "카훗 문제 풀기 시험 공부 스터디 복습 쪽지 시험 OX 객관식 단답형 방 코드" },
     { href: "/classrooms", label: "공간 예약", icon: "classroom", about: "빈 강의실과 스터디룸을 찾아 예약해요", keywords: "자리 라운지 S-Lounge 회의실 팀플 도서관 학술정보원" },
     { href: "/classrooms/reading", label: "열람실", icon: "readingRoom", about: "도서관에 빈자리가 있는지 봐요", keywords: "자리 좌석 공부 학술정보원" },
     { href: "/classics", label: "고전독서 시험 예약", icon: "classics", isNew: true, about: "책과 시간을 골라 시험을 예약해요", keywords: "졸업 인증 고특 독서" },
