@@ -107,7 +107,7 @@ export function Ranks({ ranks, changes = false }: { ranks: QuizRank[]; /** 앞 �
     </ol>
   );
 }
-/** 1위를 가운데 높이 둔다 */
+/** 1위를 가운데 높이 둔다. 칸이 좁아 이름 옆에 이어 쓰면 학과가 낱말 가운데서 끊겨서, 학과와 학번을 한 줄씩 놓고 긴 학과는 줄인다 */
 export function Podium({ ranks }: { ranks: QuizRank[] }) {
-  return <ol className={s.podium}>{ranks.slice(0, 3).map((it, i) => <li key={it.id} data-place={i + 1}><b>{it.rank}</b><strong><Name of={it} /></strong><small>{score(it)}</small><i /></li>)}</ol>;
+  return <ol className={s.podium}>{ranks.slice(0, 3).map((it, i) => <li key={it.id} data-place={i + 1}><b>{it.rank}</b><strong>{it.name}</strong>{it.nameDetail?.split(" ").map((part) => <small key={part} className={s.detail}>{part}</small>)}<small>{score(it)}</small><i /></li>)}</ol>;
 }

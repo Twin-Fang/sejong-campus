@@ -280,7 +280,7 @@ class QuizPodium extends StatelessWidget {
   Widget _place(BuildContext context, QuizRank rank, bool isFirst, double height) {
     final colors = context.colors, textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s8),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s4),
       child: Column(
         children: [
           MergeSemantics(
@@ -295,11 +295,23 @@ class QuizPodium extends StatelessWidget {
                     color: isFirst ? colors.fgBrand : null,
                   ),
                 ),
-                Text.rich(
-                  _nameSpan(context, rank),
+                Text(
+                  keepWords(rank.name),
                   textAlign: TextAlign.center,
                   style: textTheme.titleLarge?.copyWith(fontWeight: AppFont.extraBold),
                 ),
+                // 칸이 좁아 이어 쓰면 학과가 낱말 가운데서 끊긴다. 학과와 학번을 한 줄씩 놓고 긴 학과는 줄인다
+                for (final part in rank.detail?.split(' ') ?? const <String>[])
+                  Text(
+                    part,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelSmall?.copyWith(
+                      fontSize: AppFont.s12,
+                      height: 1.4,
+                      color: rank.isMe ? colors.fgBrand : colors.fgMuted,
+                    ),
+                  ),
                 Text(keepWords(_score(rank)), textAlign: TextAlign.center, style: textTheme.bodyMedium),
               ],
             ),
