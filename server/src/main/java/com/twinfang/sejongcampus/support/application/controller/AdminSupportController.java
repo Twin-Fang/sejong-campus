@@ -34,9 +34,9 @@ public class AdminSupportController {
   private final AdminAuthService adminAuthService;
 
   @GetMapping
-  public PagedModel<AdminSupportRoomResponse> getRooms(@RequestParam(defaultValue = "0") @Min(0) int page,
-      @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(roomService.getRooms(page, size));
+  public PagedModel<AdminSupportRoomResponse> getRooms(@RequestParam(defaultValue = "false") boolean unread,
+      @RequestParam(defaultValue = "0") @Min(0) int page, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+    return new PagedModel<>(roomService.getRooms(unread, page, size));
   }
 
   @GetMapping("/{memberId}")

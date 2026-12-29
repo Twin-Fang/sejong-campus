@@ -17,27 +17,33 @@ const _maxPhotoHeight = 240.0;
 
 /// 문의와 신고에 붙은 파일. 사진은 누르면 크게 보고, 문서는 눌러 저장한다.
 class AdminFiles extends StatelessWidget {
-  const AdminFiles(this.files, {super.key});
+  const AdminFiles(this.files, {super.key, this.side = AppSpace.s20});
 
   final List<AdminFile> files;
+
+  /// 사진 양옆의 여백.
+  final double side;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [for (final file in files) file.contentType.startsWith('image/') ? _Photo(file) : _Document(file)],
+    children: [
+      for (final file in files) file.contentType.startsWith('image/') ? _Photo(file, side: side) : _Document(file),
+    ],
   );
 }
 
 class _Photo extends ConsumerWidget {
-  const _Photo(this.file);
+  const _Photo(this.file, {required this.side});
 
   final AdminFile file;
+  final double side;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = adminFileProvider(file.path), async = ref.watch(provider), bytes = async.value;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.s20, vertical: AppSpace.s6),
+      padding: EdgeInsets.symmetric(horizontal: side, vertical: AppSpace.s6),
       child: bytes == null
           ? async.hasError && !async.isLoading
                 ? SectionFailed('사진을 불러오지 못했어요.', onRetry: () => ref.invalidate(provider))

@@ -2,7 +2,7 @@
 
 import { Badge, Button } from "@mantine/core";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Attachments } from "@/components/community/Attachments";
 import { ReactionIcon } from "@/components/chat/Reactions";
 import { Sent } from "@/components/emoticon/Sent";
@@ -13,7 +13,7 @@ import s from "../members/members.module.css";
 import { useFail } from "../useLoad";
 import { Shared } from "./Shared";
 
-const MOVES = { JOINED: "들어왔어요", LEFT: "나갔어요" };
+export const MOVES = { JOINED: "들어왔어요", LEFT: "나갔어요" };
 
 function Message({ message: m }: { message: AdminChatMessage }) {
   const sender = m.adminName ? `세종캠퍼스 (${m.adminName} 님이 보냄)` : m.memberId ? <Link href={`/admin/members/${m.memberId}`}>{m.studentId} {m.name}</Link> : "탈퇴한 학생";
@@ -35,7 +35,7 @@ function connect(now: AdminChatMessages, latest: AdminChatMessages): AdminChatMe
 }
 
 /** 대화와 이전 메시지 보기. latest가 바뀌면 새 메시지를 이어 붙인다 */
-export function Log({ roomId, latest }: { roomId: string; latest: AdminChatMessages }) {
+export function Log({ roomId, latest, children }: { roomId: string; latest: AdminChatMessages; /** 메시지를 그리는 모양. 없으면 기록처럼 한 줄씩 적는다 */ children?: (messages: AdminChatMessage[]) => ReactNode }) {
   const [{ messages, hasMore }, setLog] = useState(latest), [seen, setSeen] = useState(latest), [busy, setBusy] = useState(false);
   const fail = useFail();
   if (seen !== latest) {
@@ -56,8 +56,8 @@ export function Log({ roomId, latest }: { roomId: string; latest: AdminChatMessa
   if (!messages.length) return <p className={s.empty}>아직 대화하기 전이에요</p>;
   return (
     <>
-      {hasMore ? <Button variant="default" disabled={busy} onClick={() => void loadOlder()}>이전 메시지 보기</Button> : null}
-      <ol className={s.list} aria-label="전체 대화">{messages.map((m) => <Message key={m.id} message={m} />)}</ol>
+      {hasMore ? <Button variant="default" style={{ alignSelf: "center", flex: "none" }} disabled={busy} onClick={() => void loadOlder()}>이전 메시지 보기</Button> : null}
+      {children ? children(messages) : <ol className={s.list} aria-label="전체 대화">{messages.map((m) => <Message key={m.id} message={m} />)}</ol>}
     </>
   );
 }

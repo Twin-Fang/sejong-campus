@@ -4,10 +4,10 @@ library;
 import '../../../student_news/domain/entities/student_news.dart' show StudentNewsContent;
 
 /// 처리할 일의 건수.
-typedef AdminPending = ({int inquiries, int reports, int clubs, int showcases, int studentNews});
+typedef AdminPending = ({int inquiries, int reports, int clubs, int showcases, int studentNews, int replies});
 
 extension AdminPendingTotal on AdminPending {
-  int get total => inquiries + reports + clubs + showcases + studentNews;
+  int get total => inquiries + reports + clubs + showcases + studentNews + replies;
 }
 
 /// 앱에서 바꿀 수 있는 설정의 이름.

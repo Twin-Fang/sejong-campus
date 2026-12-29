@@ -1,0 +1,30 @@
+/* 세종캠퍼스 이름으로 말하는 방의 대화. 화면을 채우는 자리에서는 그 자리가 높이를 정한다 */
+.talk { display: flex; flex-direction: column; max-height: min(70vh, 620px); min-height: 0; }
+/* 거꾸로 쌓아서 처음부터 맨 아래가 보이고, 사진이 늦게 떠도 보던 자리를 지킨다 */
+.log { display: flex; flex: 1; flex-direction: column-reverse; min-height: 0; padding: 16px; container-type: inline-size; overflow-y: auto; overscroll-behavior: contain; }
+.log > div { display: flex; flex: none; flex-direction: column; gap: 12px; }
+.lines { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.note { align-self: center; max-width: 100%; margin: 8px 0; padding: 5px 12px; border-radius: 13px; background: var(--seed-color-bg-neutral-weak); font-size: var(--font-12); line-height: 16px; text-align: center; overflow-wrap: anywhere; color: var(--seed-color-fg-neutral-muted); }
+.line { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.line[data-mine] { align-items: flex-end; }
+.line[data-starts] { margin-top: 6px; }
+.by { margin: 0; font-size: var(--font-12); line-height: 16px; color: var(--seed-color-fg-neutral-subtle); }
+.by a { color: inherit; text-underline-offset: 3px; }
+.words { display: flex; align-items: flex-end; gap: 6px; max-width: 100%; }
+.line[data-mine] .words { flex-direction: row-reverse; }
+.words time { flex: none; font-size: var(--font-12); line-height: 16px; color: var(--seed-color-fg-neutral-subtle); font-variant-numeric: tabular-nums; }
+.said { min-width: 0; max-width: min(520px, 74cqw); }
+.bubble { margin: 0; padding: 9px 13px; border-radius: 16px; background: var(--seed-color-bg-neutral-weak); font-size: var(--font-15); line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.line[data-mine] .bubble { background: var(--seed-color-fg-brand); color: var(--seed-color-palette-static-white); }
+.reactions { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; }
+.reactions span { display: flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 12px; background: var(--seed-color-bg-neutral-weak); font-size: var(--font-12); color: var(--seed-color-fg-neutral-muted); }
+.write, .closed { flex: none; margin: 0; padding: 12px 16px; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.closed { text-align: center; font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.box { display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 16px; border-radius: 24px; background: var(--seed-color-bg-neutral-weak); }
+.box:focus-within { box-shadow: 0 0 0 2px var(--seed-color-fg-neutral); }
+.box textarea { flex: 1; min-width: 0; min-height: 36px; max-height: 140px; padding: 7px 0; border: 0; outline: 0; resize: none; field-sizing: content; background: none; color: inherit; font: inherit; font-size: var(--font-15); line-height: 22px; }
+.box textarea::placeholder { color: var(--seed-color-fg-neutral-subtle); }
+.hint { margin: 6px 4px 0; font-size: var(--font-12); color: var(--seed-color-fg-neutral-subtle); }
+@media (hover: none) { .hint { display: none; } }
+/* 글자 칸에서 화면이 커지지 않게 한다 */
+@media (max-width: 760px) { .box textarea { font-size: 16px; } }

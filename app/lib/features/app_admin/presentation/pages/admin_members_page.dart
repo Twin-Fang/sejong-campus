@@ -147,7 +147,7 @@ class _AdminMembersPageState extends ConsumerState<AdminMembersPage> {
   }
 }
 
-/// 학생 한 명의 학교 정보, 정지, 활동. 성적, 채팅, AI 질문과 탈퇴는 웹에만 있다.
+/// 학생 한 명의 학교 정보, 정지, 활동. 성적, 다른 학생과의 채팅, AI 질문과 탈퇴는 웹에만 있다.
 class AdminMemberPage extends ConsumerStatefulWidget {
   const AdminMemberPage({super.key, required this.id});
 
@@ -194,6 +194,7 @@ class _AdminMemberPageState extends ConsumerState<AdminMemberPage> with AdminAct
         await ref.refresh(adminMemberProvider(widget.id).future).then((_) {}, onError: (_) {});
       },
       footer: [
+        AppButton(label: '메시지 보내기', onPressed: () => context.push('/admin/support/${widget.id}')),
         AppButton(
           label: '정지하기',
           neutral: true,
@@ -270,7 +271,7 @@ class _AdminMemberPageState extends ConsumerState<AdminMemberPage> with AdminAct
           onMore: () => setState(() => _pages++),
           onRetry: () => ref.invalidate(adminMemberActivitiesProvider((id: widget.id, page: _pages - 1))),
         ),
-        const AdminNote('성적, 채팅, AI 질문을 보거나 탈퇴시키는 일은 웹 관리자 페이지에서 할 수 있어요.'),
+        const AdminNote('성적, 다른 학생과의 채팅, AI 질문을 보거나 탈퇴시키는 일은 웹 관리자 페이지에서 할 수 있어요.'),
       ],
     );
   }

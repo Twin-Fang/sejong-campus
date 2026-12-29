@@ -10,6 +10,7 @@ import '../../data/repositories/admin_repository.dart';
 import '../../domain/entities/admin.dart';
 import '../../domain/entities/admin_member.dart';
 import '../../domain/entities/admin_report.dart';
+import '../../domain/entities/admin_support.dart';
 import '../admin_lock.dart';
 
 final adminLockProvider = Provider<AdminLock>((ref) {
@@ -59,6 +60,10 @@ final adminMemberActivitiesProvider = FutureProvider.autoDispose.family<Paged<Me
   (ref, key) => _repository(ref).getMemberActivities(key.id, key.page),
 );
 
+final adminSupportRoomsProvider = FutureProvider.autoDispose.family<Paged<SupportRoom>, ({bool isUnread, int page})>(
+  (ref, key) => _repository(ref).getSupportRooms(key.page, isUnread: key.isUnread),
+);
+
 final adminClubsProvider = FutureProvider.autoDispose<List<ClubApplication>>(
   (ref) => _repository(ref).getClubApplications(),
 );
@@ -85,6 +90,13 @@ final adminNearbyProvider = FutureProvider.autoDispose
 final adminFileProvider = FutureProvider.autoDispose.family<Uint8List, String>(
   (ref, path) => _repository(ref).getFile(path),
 );
+
+/// 학생에게 메시지를 보냈거나 답장을 읽은 뒤에 부른다.
+void refreshAdminSupport(ProviderContainer container) {
+  container
+    ..invalidate(adminPendingProvider)
+    ..invalidate(adminSupportRoomsProvider);
+}
 
 /// 설정을 바꾼 뒤에 부른다. 이 휴대폰의 앱을 막거나 푸는 일도 함께 다시 본다.
 void refreshAdminSettings(ProviderContainer container) {
@@ -116,5 +128,6 @@ void refreshAdminWork(ProviderContainer container) {
     ..invalidate(adminReportsProvider)
     ..invalidate(adminClubsProvider)
     ..invalidate(adminShowcasesProvider)
-    ..invalidate(adminStudentNewsProvider);
+    ..invalidate(adminStudentNewsProvider)
+    ..invalidate(adminSupportRoomsProvider);
 }

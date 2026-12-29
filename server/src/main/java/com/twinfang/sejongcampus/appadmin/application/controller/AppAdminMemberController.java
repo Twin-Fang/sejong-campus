@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 등록한 학생이 앱에서 하는 학생 관리. 탈퇴, 성적, 채팅, AI 질문은 웹에만 있다 */
+/** 등록한 학생이 앱에서 하는 학생 관리. 탈퇴, 성적, 다른 학생과의 채팅, AI 질문은 웹에만 있다 */
 @RestController
 @RequestMapping("/api/app-admin/members")
 @RequiredArgsConstructor
