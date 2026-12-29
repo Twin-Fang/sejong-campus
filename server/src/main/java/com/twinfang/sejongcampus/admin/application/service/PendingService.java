@@ -26,6 +26,7 @@ import com.twinfang.sejongcampus.showcase.infrastructure.repository.ShowcaseRepo
 import com.twinfang.sejongcampus.studentnews.core.StudentNewsTab;
 import com.twinfang.sejongcampus.studentnews.infrastructure.repository.StudentNewsReportRepository;
 import com.twinfang.sejongcampus.studentnews.infrastructure.repository.StudentNewsRepository;
+import com.twinfang.sejongcampus.support.infrastructure.repository.SupportRoomRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -59,6 +60,7 @@ public class PendingService {
   private final StudentNewsReportRepository studentNewsReportRepository;
   private final AdminGameRepository adminGameRepository;
   private final AdminShopRepository adminShopRepository;
+  private final SupportRoomRepository supportRoomRepository;
 
   @Transactional(readOnly = true)
   public PendingResponse getPending() {
@@ -82,6 +84,7 @@ public class PendingService {
         studentNewsRepository.count(StudentNewsTab.PENDING),
         studentNewsReportRepository.countReported(true),
         adminGameRepository.countReported(),
-        adminShopRepository.findReports(null, true, COUNT_ONLY).getTotalElements());
+        adminShopRepository.findReports(null, true, COUNT_ONLY).getTotalElements(),
+        supportRoomRepository.countUnread());
   }
 }

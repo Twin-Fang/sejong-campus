@@ -4,7 +4,7 @@ import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
 import com.twinfang.sejongcampus.chat.application.dto.request.ChatReadRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubAudienceRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubGuideRequest;
-import com.twinfang.sejongcampus.club.application.dto.request.ClubLeaderMessageRequest;
+import com.twinfang.sejongcampus.chat.application.dto.request.OfficialMessageRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubLeaderRoomRequest;
 import com.twinfang.sejongcampus.club.application.dto.response.AdminClubGuideResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.AdminClubLeaderRoomResponse;
@@ -98,7 +98,7 @@ public class AdminClubLeaderController {
   /** 대화에는 세종캠퍼스 이름으로 보인다 */
   @PostMapping("/rooms/{id}/messages")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void send(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ClubLeaderMessageRequest request) {
+  public void send(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody OfficialMessageRequest request) {
     roomService.send(id, request, adminName(jwt));
   }
 

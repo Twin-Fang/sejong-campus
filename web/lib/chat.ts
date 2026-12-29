@@ -9,7 +9,7 @@ import { dayLabel, isToday } from "./when";
 /** 모든 채팅의 목록. 친구, 과목, 팀 채팅방은 그 아래에 있다 */
 export const CHAT = "/chat";
 /** 방이 딸린 서비스의 채팅 목록 주소. 방은 그 아래에 있다 */
-export const CHAT_HOMES: Record<ChatRoomKind, string> = { MARKET_DIRECT: "/market/chat", MARKET_GROUP: "/market/chat", CLUB_GROUP: "/clubs/chat", CLUB_LEADER_GROUP: "/clubs/chat", FRIEND_DIRECT: CHAT, COURSE_GROUP: CHAT, TEAM_GROUP: CHAT, GATHER_GROUP: CHAT };
+export const CHAT_HOMES: Record<ChatRoomKind, string> = { MARKET_DIRECT: "/market/chat", MARKET_GROUP: "/market/chat", CLUB_GROUP: "/clubs/chat", CLUB_LEADER_GROUP: "/clubs/chat", FRIEND_DIRECT: CHAT, COURSE_GROUP: CHAT, TEAM_GROUP: CHAT, GATHER_GROUP: CHAT, SUPPORT_GROUP: CHAT };
 /** 이름을 모두 공개하는 방인지. 같이 하기의 방은 이름을 가려서 학번과 학과까지 보여야 누구인지 구별된다 */
 export const isNamed = (kind: ChatRoomKind) => CHAT_HOMES[kind] === CHAT && kind !== "GATHER_GROUP";
 export const roomHref = ({ kind, id }: Pick<ChatRoom, "kind" | "id">) => `${CHAT_HOMES[kind]}/${id}`;

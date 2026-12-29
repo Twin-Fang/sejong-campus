@@ -230,7 +230,7 @@ class _RoomRow extends StatelessWidget {
                                       textTheme.bodyLarge?.copyWith(fontSize: ChatSize.listName, height: 1.35),
                                     ),
                                   ),
-                                  if (room.isGroup)
+                                  if (room.isGroup && room.domain != ChatDomain.support)
                                     Text(
                                       '${room.memberCount}',
                                       semanticsLabel: '${room.memberCount}명',

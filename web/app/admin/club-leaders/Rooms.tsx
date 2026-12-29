@@ -1,17 +1,14 @@
-import { Badge, Button, Table, Textarea, TextInput } from "@mantine/core";
+import { Badge, Button, Table, TextInput } from "@mantine/core";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { clubLeaderApi, getAdminChatMessages, type AdminChatMessages } from "@/lib/api";
-import { refreshPending } from "../AdminNav";
-import { Log } from "../chats/Log";
+import { useCallback, useState } from "react";
+import { clubLeaderApi } from "@/lib/api";
+import { Conversation } from "../chats/Conversation";
 import { Form, Panel, Waiting } from "../clubs/[id]/parts";
 import { useAct } from "../clubs/useAct";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { useLoad } from "../useLoad";
 import { Audience, audienceLabel, EVERYONE, useAudienceCount } from "./Audience";
-
-const REFRESH_MS = 5000;
 
 function RoomForm({ onDone, onClose }: { onDone: (id: string) => void; onClose: () => void }) {
   const [name, setName] = useState(""), [audience, setAudience] = useState(EVERYONE), count = useAudienceCount(audience), { busy, act, ask, dialog } = useAct();
@@ -30,45 +27,6 @@ function RoomForm({ onDone, onClose }: { onDone: (id: string) => void; onClose: 
   );
 }
 
-/** 연 방의 대화. 보고 있는 동안 새 메시지를 이어 받고 읽은 것으로 한다 */
-function Conversation({ id, chatRoomId, closed }: { id: string; chatRoomId: string; closed: boolean }) {
-  const { data: latest, error, reload } = useLoad(useCallback(() => getAdminChatMessages(chatRoomId, Number.MAX_SAFE_INTEGER), [chatRoomId]));
-  const [text, setText] = useState(""), { busy, act } = useAct(), box = useRef<HTMLDivElement>(null), sending = useRef<{ content: string; id: string } | null>(null);
-  useEffect(() => {
-    const timer = setInterval(() => { if (document.visibilityState === "visible") void reload(); }, REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [reload]);
-  const last = lastSeq(latest);
-  useEffect(() => {
-    if (!last) return;
-    if (box.current) box.current.scrollTop = box.current.scrollHeight;
-    clubLeaderApi.read(id, last).then(refreshPending, () => {});
-  }, [id, last]);
-  if (!latest) return <Waiting error={error} />;
-  async function send() {
-    const content = text.trim();
-    // 보내졌는지 모른 채 다시 보내도 한 번만 남게 한다
-    if (sending.current?.content !== content) sending.current = { content, id: crypto.randomUUID() };
-    const { id: clientMessageId } = sending.current;
-    if (!await act(() => clubLeaderApi.send(id, { clientMessageId, content }))) return;
-    sending.current = null;
-    setText("");
-    await reload();
-  }
-  return (
-    <>
-      <div ref={box} style={{ maxHeight: "50vh", overflowY: "auto" }} tabIndex={0} role="log" aria-label="대화"><Log roomId={chatRoomId} latest={latest} /></div>
-      {closed ? <p className={s.meta}>닫은 채팅방이에요. 지난 대화는 볼 수 있어요.</p> : (
-        <form className={s.form} style={{ marginTop: 16 }} onSubmit={(e) => { e.preventDefault(); if (text.trim() && !busy) void send(); }}>
-          <Textarea label="메시지" description="회장단에게는 세종캠퍼스로 보여요" maxLength={1000} autosize minRows={2} value={text} onChange={(e) => setText(e.target.value)} />
-          <div><Button type="submit" loading={busy} disabled={!text.trim()}>보내기</Button></div>
-        </form>
-      )}
-    </>
-  );
-}
-const lastSeq = (log: AdminChatMessages | null) => log?.messages.at(-1)?.seq ?? 0;
-
 function RoomDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const { data: room, error, reload } = useLoad(useCallback(() => clubLeaderApi.getRoom(id), [id])), { busy, act, ask, dialog } = useAct();
   if (!room) return <Waiting error={error} onBack={onBack} />;
@@ -80,7 +38,7 @@ function RoomDetail({ id, onBack }: { id: string; onBack: () => void }) {
         <p className={s.meta}>{audienceLabel(room)} · 지금 {room.memberCount}명</p>
         <div className={s.buttons}><Button component={Link} href={`/admin/chats/${room.chatRoomId}`} variant="default">들어 있는 사람 보기</Button>{room.closed ? null : <Button variant="default" disabled={busy} onClick={close}>채팅방 닫기</Button>}</div>
       </Panel>
-      <Panel title="대화"><Conversation key={String(room.closed)} id={id} chatRoomId={room.chatRoomId} closed={room.closed} /></Panel>
+      <Panel title="대화"><Conversation key={String(room.closed)} id={id} chatRoomId={room.chatRoomId} closed={room.closed} hint="회장단에게는 세종캠퍼스로 보여요" api={clubLeaderApi} /></Panel>
       {dialog}
     </>
   );

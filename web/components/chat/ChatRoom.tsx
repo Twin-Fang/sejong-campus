@@ -55,7 +55,7 @@ export function ChatRoom({ chat, home, top, leaveDesc }: { chat: ChatRoomState; 
         {profile ? <Link href={profile} className={s.face} aria-label={`${name} 님 프로필 보기`}>{face}</Link> : <span className={s.face}>{face}</span>}
         <div className={s.title} data-group={peer === null ? "" : undefined}>
           <h2>{peer === null ? room.title : about ? name : peer}</h2>
-          {peer === null ? <p><Icon name="person" size={14} /><span>{room.memberCount}<span className={s.hidden}>명</span></span>{!top && room.label ? <small>{room.label}</small> : null}</p> : about ? <p>{about}</p> : null}
+          {room.kind === "SUPPORT_GROUP" ? null : peer === null ? <p><Icon name="person" size={14} /><span>{room.memberCount}<span className={s.hidden}>명</span></span>{!top && room.label ? <small>{room.label}</small> : null}</p> : about ? <p>{about}</p> : null}
         </div>
         <RoomMenu chat={chat} detail={detail} about={peer !== null ? about || null : top ? null : room.label} home={home} leaveDesc={leaveDesc} />
       </div>

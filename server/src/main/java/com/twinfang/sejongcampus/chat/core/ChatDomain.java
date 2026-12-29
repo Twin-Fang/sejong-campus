@@ -7,5 +7,7 @@ public enum ChatDomain {
   FRIEND,
   COURSE,
   TEAM,
-  GATHER
+  GATHER,
+  /** 세종캠퍼스와 학생 한 명 */
+  SUPPORT
 }

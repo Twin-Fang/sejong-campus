@@ -26,6 +26,7 @@ const _addPath = 'M12 5v14M5 12h14';
 String leaveMessageOf(ChatRoom room) => switch (room.domain) {
   ChatDomain.friend => '지난 대화는 다시 볼 수 없어요. 친구 목록에서 다시 대화할 수 있어요.',
   ChatDomain.course => '지난 대화는 다시 볼 수 없어요. 학기 중에는 과목 화면에서 다시 들어올 수 있어요.',
+  ChatDomain.support => '지난 대화는 다시 볼 수 없어요. 세종캠퍼스에서 새 메시지를 보내면 다시 보여요.',
   _ => '지난 대화는 다시 볼 수 없어요. 초대 링크를 받으면 다시 들어올 수 있어요.',
 };
 

@@ -6,7 +6,7 @@ import com.twinfang.sejongcampus.chat.application.service.ChatMessageService;
 import com.twinfang.sejongcampus.chat.application.service.ChatRoomService;
 import com.twinfang.sejongcampus.chat.core.ChatLeft;
 import com.twinfang.sejongcampus.chat.core.ChatRoomKind;
-import com.twinfang.sejongcampus.club.application.dto.request.ClubLeaderMessageRequest;
+import com.twinfang.sejongcampus.chat.application.dto.request.OfficialMessageRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubLeaderRoomRequest;
 import com.twinfang.sejongcampus.club.application.dto.response.AdminClubLeaderRoomResponse;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubLeaderRepository;
@@ -57,7 +57,7 @@ public class ClubLeaderRoomService {
     return getRoom(id);
   }
 
-  public void send(UUID id, ClubLeaderMessageRequest request, String adminName) {
+  public void send(UUID id, OfficialMessageRequest request, String adminName) {
     AdminClubLeaderRoomResponse room = getRoom(id);
     if (chatMessageService.sendOfficial(room.chatRoomId(), adminName, request.clientMessageId(), request.content())) {
       adminActionRepository.insert(adminName, AdminActionType.CLUB_LEADER_ROOM_MESSAGE, room.name());

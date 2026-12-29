@@ -47,7 +47,7 @@ typedef ChatReactionChange = ({String roomId, String messageId, int version, Cha
 typedef ChatReactor = ({String participantId, String name, ProfileFace avatar, ChatReactionType type});
 
 /// 채팅 목록을 나누는 서비스. 이름은 서버의 ChatDomain과 같다.
-enum ChatDomain { market, club, friend, course, team, gather }
+enum ChatDomain { market, club, friend, course, team, gather, support }
 
 class ChatPhoto {
   const ChatPhoto({required this.id, required this.name, required this.contentType});
