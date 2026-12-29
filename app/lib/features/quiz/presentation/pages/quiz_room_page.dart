@@ -385,6 +385,10 @@ class _QuizRoomPageState extends ConsumerState<QuizRoomPage> {
 
   Widget? _trouble(QuizRoomView view, QuizRoom room) {
     if (view.lostUntil != null) return const RoomStrip(icon: alertPath, text: '연결이 끊겼어요. 다시 잇고 있어요');
+    final early = stoppedText(room.finish);
+    if (room.phase == QuizPhase.finished && !room.isHost && early.isNotEmpty) {
+      return RoomStrip(icon: alertPath, text: '$early. 지금까지의 순위예요');
+    }
     final deadline = view.hostDeadline;
     if (deadline == null || room.isHost || room.phase == QuizPhase.finished) return null;
     final end = room.phase == QuizPhase.lobby ? '방이 닫혀요' : '지금까지의 순위로 마쳐요';
@@ -452,7 +456,7 @@ class _QuizRoomPageState extends ConsumerState<QuizRoomPage> {
           spacing: AppSpace.s8,
           runSpacing: AppSpace.s8,
           children: [
-            AppChip(label: '다른 앱으로 공유하기', selected: false, onTap: () => _invite(room)),
+            AppChip(label: keepWords('다른 앱으로 공유하기'), selected: false, onTap: () => _invite(room)),
             AppChip(label: '링크 복사하기', selected: false, onTap: _copy),
             AppChip(label: '채팅방에 보내기', selected: false, onTap: () => _send(room)),
           ],
@@ -656,14 +660,9 @@ class _QuizRoomPageState extends ConsumerState<QuizRoomPage> {
 
   (List<Widget>, List<Widget>) _final(QuizRoom room) {
     final colors = context.colors, textTheme = Theme.of(context).textTheme;
-    final early = stoppedText(room.finish), mine = room.mine;
+    final mine = room.mine;
     return (
       [
-        if (early.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpace.s14),
-            child: GameHint('$early. 지금까지의 순위예요'),
-          ),
         if (room.isJoined && mine != null)
           QuizMyRank(mine: mine, playerCount: room.playerCount, name: mine.name)
         else

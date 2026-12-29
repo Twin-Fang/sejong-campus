@@ -105,7 +105,7 @@ BoxDecoration _line(BuildContext context, {bool top = false, bool bottom = true}
   );
 }
 
-/// O와 X를 나란히 놓는 칸.
+/// O와 X를 나란히 놓는 칸. [height]는 가장 낮은 높이다.
 class _OxGrid extends StatelessWidget {
   const _OxGrid({required this.height, required this.builder});
 
@@ -114,15 +114,18 @@ class _OxGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: height,
+    constraints: BoxConstraints(minHeight: height),
     decoration: _line(context, top: true),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: builder('O')),
-        VerticalDivider(width: 1, color: context.colors.strokeWeak),
-        Expanded(child: builder('X')),
-      ],
+    // 글자를 크게 쓰면 비율과 "내 답"이 칸보다 길어진다
+    child: IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: builder('O')),
+          VerticalDivider(width: 1, color: context.colors.strokeWeak),
+          Expanded(child: builder('X')),
+        ],
+      ),
     ),
   );
 }
@@ -235,7 +238,7 @@ class QuizOutcome extends StatelessWidget {
             padding: const EdgeInsets.only(top: AppSpace.s10),
             child: Row(
               children: [
-                Expanded(child: Text('제출하지 않은 사람', style: Theme.of(context).textTheme.bodyMedium)),
+                Expanded(child: Text(keepWords('제출하지 않은 사람'), style: Theme.of(context).textTheme.bodyMedium)),
                 _share(context, counts.unanswered),
               ],
             ),
