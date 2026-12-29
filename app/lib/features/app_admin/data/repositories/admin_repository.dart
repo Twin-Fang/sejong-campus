@@ -9,6 +9,7 @@ import '../../../review/domain/entities/course_review.dart' show Paged;
 import '../../domain/entities/admin.dart';
 import '../../domain/entities/admin_member.dart';
 import '../../domain/entities/admin_report.dart';
+import '../../domain/entities/admin_support.dart';
 import '../models/admin_models.dart';
 
 const _pageSize = 20;
@@ -140,6 +141,30 @@ class AdminRepository {
       data: {'answer': answer, 'version': inquiry.version},
     ),
   );
+
+  Future<Paged<SupportRoom>> getSupportRooms(int page, {required bool isUnread}) => _guard(
+    () async => pagedFromJson(await _getJson('/support', {'unread': isUnread, 'page': page}), supportRoomFromJson),
+  );
+
+  /// 아직 메시지를 보낸 적이 없는 학생도 준다.
+  Future<SupportRoom> getSupportRoom(String memberId) =>
+      _guard(() async => supportRoomFromJson(await _getJson('/support/$memberId')));
+
+  /// [beforeSeq]보다 앞의 메시지. 없으면 가장 최근 것부터다.
+  Future<SupportPage> getSupportMessages(String memberId, {int? beforeSeq}) => _guard(
+    () async => supportPageFromJson(memberId, await _getJson('/support/$memberId/messages', {'beforeSeq': ?beforeSeq})),
+  );
+
+  /// 같은 [clientMessageId]로 다시 보내면 한 번만 남는다.
+  Future<void> sendSupport(String memberId, String clientMessageId, String content) => _guard(
+    () => _dio.post<void>(
+      '$adminRoot/support/$memberId/messages',
+      data: {'clientMessageId': clientMessageId, 'content': content},
+    ),
+  );
+
+  Future<void> readSupport(String memberId, int seq) =>
+      _guard(() => _dio.put<void>('$adminRoot/support/$memberId/read', data: {'seq': seq}));
 
   Future<List<ClubApplication>> getClubApplications() => _guard(
     () async => [for (final application in await _getList('/club-applications')) clubApplicationFromJson(application)],

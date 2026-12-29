@@ -94,12 +94,12 @@ class MessageLine extends StatelessWidget {
     final starts = isNewDay || !_isJoined(before, message);
     final isTimed = after == null || !_isJoined(message, after);
     final line = message.isNote
-        ? _Note(noteText(room, message))
+        ? MessageNote(noteText(room, message))
         : _found(_message(context, starts: starts, isTimed: isTimed));
     return isNewDay
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [_Note(chatDayText(message.createdAt)), line],
+            children: [MessageNote(chatDayText(message.createdAt)), line],
           )
         : line;
   }
@@ -186,8 +186,8 @@ class _Found extends StatelessWidget {
 }
 
 /// 날짜와 들어오고 나간 안내. 가운데의 알약에 작게 적는다.
-class _Note extends StatelessWidget {
-  const _Note(this.text);
+class MessageNote extends StatelessWidget {
+  const MessageNote(this.text, {super.key});
 
   final String text;
 
@@ -271,13 +271,13 @@ class _Bubbles extends StatelessWidget {
     final text = message.game == null && message.shared == null ? message.text : '';
     final parts = [
       if (message.story case final story?) StoryReply(story: story, mine: mine, onTap: onStory),
-      if (text.isEmpty && quote != null) _Bubble('', mine: mine, quote: quote),
+      if (text.isEmpty && quote != null) MessageBubble('', mine: mine, quote: quote),
       if (message.game case final game?) GameCard(game, onEnter: onGame),
       if (message.shared case final shared?) SharedCard(shared, mine: mine),
       if (message.emoticon case final emoticon?) _Emoticon(emoticon, onTap: onEmoticon),
       ?photos,
       // 꼬리는 처음 한 말이 글일 때만 붙는다
-      if (text.isNotEmpty) _Bubble(text, mine: mine, quote: quote, hasTail: starts && message.photos.isEmpty),
+      if (text.isNotEmpty) MessageBubble(text, mine: mine, quote: quote, hasTail: starts && message.photos.isEmpty),
       for (final document in message.documents) _Document(message: message, document: document),
     ];
     return Padding(
@@ -377,9 +377,9 @@ class _BubbleQuote extends StatelessWidget {
 }
 
 /// 글 말풍선. 주소는 눌러서 열 수 있다. [quote]는 답장한 메시지이고, 사진이나 파일로 한 답장이면 글이 비어 있다.
-class _Bubble extends StatefulWidget {
+class MessageBubble extends StatefulWidget {
   // 목록에서 자리가 밀려도 다른 글의 링크를 물려받지 않게 글로 구별한다
-  _Bubble(this.text, {required this.mine, this.quote, this.hasTail = false, this.failed = false})
+  MessageBubble(this.text, {required this.mine, this.quote, this.hasTail = false, this.failed = false})
     : super(key: ValueKey(text));
 
   final String text;
@@ -389,10 +389,10 @@ class _Bubble extends StatefulWidget {
   final bool failed;
 
   @override
-  State<_Bubble> createState() => _BubbleState();
+  State<MessageBubble> createState() => _MessageBubbleState();
 }
 
-class _BubbleState extends State<_Bubble> {
+class _MessageBubbleState extends State<MessageBubble> {
   late final _parts = [
     for (final (:text, :isUrl) in splitUrls(widget.text))
       (text: text, tap: isUrl ? (TapGestureRecognizer()..onTap = () => _open(text)) : null),
@@ -699,12 +699,13 @@ class OutgoingLine extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 spacing: ChatSize.joinedGap,
                 children: [
-                  if (content.isEmpty && quote != null) _Bubble('', mine: true, quote: quote, failed: failed),
+                  if (content.isEmpty && quote != null) MessageBubble('', mine: true, quote: quote, failed: failed),
                   if (emoticon != null)
                     EmoticonImage(emoticon.url, size: emoticonMessageSize, label: '${emoticon.name} 이모티콘'),
                   if (photos.isNotEmpty)
                     _PhotoGrid([for (final photo in photos) _PhotoFrame(child: _image(context, photo.bytes))]),
-                  if (content.isNotEmpty) _Bubble(content, mine: true, quote: quote, hasTail: true, failed: failed),
+                  if (content.isNotEmpty)
+                    MessageBubble(content, mine: true, quote: quote, hasTail: true, failed: failed),
                   for (final document in documents)
                     _DocumentFrame(name: document.name, detail: sizeLabel(document.bytes.length)),
                 ],

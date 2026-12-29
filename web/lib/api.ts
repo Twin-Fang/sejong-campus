@@ -2232,11 +2232,15 @@ export const getAdminChatMessages = (roomId: string, beforeSeq: number) => reque
 export const adminChatPhotoUrl = (messageId: string, fileId: string) => `${BASE_URL}${ADMIN_CHAT}/messages/${messageId}/files/${fileId}/content`;
 export const getAdminMemberChats = (memberId: string, page: number) => request<Paged<AdminMemberChat>>("GET", `${ADMIN_CHAT}/members/${encodeURIComponent(memberId)}/rooms?page=${page}`);
 
-/** 관리자가 세종캠퍼스 이름으로 학생 한 명과 말하는 방(#1224). 아직 보낸 적이 없으면 chatRoomId와 lastMessageAt이 null이다. left는 학생이 방에서 나갔는지다 */
-export type SupportRoom = { memberId: string; studentId: string; name: string; chatRoomId: string | null; left: boolean; unreadCount: number; lastMessageAt: string | null };
+/** 관리자가 세종캠퍼스 이름으로 학생 한 명과 말하는 방(#1224). 아직 보낸 적이 없으면 chatRoomId와 last로 시작하는 것이 null이다. left는 학생이 방에서 나갔는지다 */
+export type SupportRoom = {
+  memberId: string; studentId: string; name: string; major: string | null; grade: string | null; avatar: AvatarCode; photoUrl: string | null; chatRoomId: string | null; left: boolean; unreadCount: number;
+  /** 마지막 메시지의 글. 사진이나 파일만 보냈으면 비어 있다 */ lastMessage: string | null; /** 마지막 메시지를 세종캠퍼스가 보냈는지 */ lastOfficial: boolean | null; lastMessageAt: string | null;
+};
 const SUPPORT = "/api/admin/support";
 export const supportApi = {
-  getRooms: (page: number) => request<Paged<SupportRoom>>("GET", `${SUPPORT}?page=${page}`),
+  /** unread면 새 답장이 있는 방만 준다 */
+  getRooms: (unread: boolean, page: number) => request<Paged<SupportRoom>>("GET", `${SUPPORT}?unread=${unread}&page=${page}&size=50`),
   getRoom: (memberId: string) => request<SupportRoom>("GET", `${SUPPORT}/${encodeURIComponent(memberId)}`),
   /** clientMessageId는 메시지마다 새로 만들고, 다시 보낼 때는 같은 값을 쓴다 */
   send: (memberId: string, body: { clientMessageId: string; content: string }) => request("POST", `${SUPPORT}/${encodeURIComponent(memberId)}/messages`, body),

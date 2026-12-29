@@ -20,6 +20,8 @@ import '../widgets/maintenance_switch.dart';
 
 const _nextPath = 'M9 6l6 6-6 6';
 const _chatPath = 'M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z';
+const _talkPath =
+    'M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM8.5 11v.1M12 11v.1M15.5 11v.1';
 const _flagPath = 'M6 20V5M6 5h12l-2.5 4L18 13H6';
 const _clubPath =
     'M12 8a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2M7 20.5a5 5 0 0 1 10 0M5 4.5a1.7 1.7 0 1 0 0 3.4M19 4.5a1.7 1.7 0 1 1 0 3.4';
@@ -83,6 +85,7 @@ class AdminHomePage extends ConsumerWidget {
     return [
       for (final (icon, label, count, path) in [
         (_chatPath, '문의', pending.inquiries, '/admin/inquiries'),
+        (_talkPath, '학생 메시지', pending.replies, '/admin/support'),
         (_flagPath, '신고', pending.reports, '/admin/reports'),
         (_clubPath, '동아리 신청', pending.clubs, '/admin/clubs'),
         (_gridPath, '세종 앱 모음 신청', pending.showcases, '/admin/showcases'),

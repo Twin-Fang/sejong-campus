@@ -3,26 +3,32 @@
 import { Button } from "@mantine/core";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback } from "react";
-import { supportApi } from "@/lib/api";
+import { use, useCallback } from "react";
+import { Avatar } from "@/components/Avatar";
+import { Icon } from "@/components/Icon";
+import { adminPhotoUrl, supportApi } from "@/lib/api";
 import { Conversation } from "../../chats/Conversation";
-import { Panel, Waiting } from "../../clubs/[id]/parts";
-import s from "../../members/members.module.css";
+import { Waiting } from "../../clubs/[id]/parts";
 import { useLoad } from "../../useLoad";
+import { RefreshList } from "../refreshList";
+import s from "../support.module.css";
 
 /** 학생 한 명에게 세종캠퍼스 이름으로 메시지를 보내고 답장을 본다 */
 export default function SupportRoomPage() {
-  const { memberId } = useParams<{ memberId: string }>();
+  const { memberId } = useParams<{ memberId: string }>(), refreshList = use(RefreshList);
   const { data: room, error, reload } = useLoad(useCallback(() => supportApi.getRoom(memberId), [memberId]));
-  if (!room) return <Waiting error={error} />;
+  const onChange = useCallback(() => Promise.all([reload(), refreshList()]), [reload, refreshList]);
+  if (!room) return <section className={s.nothing}><Waiting error={error} /></section>;
   return (
-    <>
-      <Link href="/admin/support" className={s.back}>학생 메시지 목록으로</Link>
-      <div className={s.head}><h1>{room.name}</h1><span>{room.studentId}</span><div className={s.acts}><Button component={Link} href={`/admin/members/${memberId}`} variant="default">회원 정보 보기</Button></div></div>
-      <Panel title="대화">
-        {room.left ? <p className={s.meta}>학생이 채팅방에서 나갔어요. 메시지를 보내면 학생의 채팅에 다시 보여요.</p> : null}
-        <Conversation id={memberId} chatRoomId={room.chatRoomId} hint="학생에게는 세종캠퍼스로 보이고, 학생이 답장할 수 있어요" api={supportApi} onSent={reload} />
-      </Panel>
-    </>
+    <section className={s.room} aria-label={`${room.name} 님과의 대화`}>
+      <header className={s.head}>
+        <Link href="/admin/support" className={s.back} aria-label="학생 메시지 목록으로"><Icon name="left" size={22} /></Link>
+        <Avatar code={room.avatar} photo={adminPhotoUrl(room.photoUrl)} size={40} />
+        <div><h2>{room.name}</h2><p>{[room.studentId, room.major, room.grade && `${room.grade}학년`].filter(Boolean).join(" · ")}</p></div>
+        <Button component={Link} href={`/admin/members/${memberId}`} variant="default" style={{ flex: "none" }}>회원 정보 보기</Button>
+      </header>
+      {room.left ? <p className={s.left}>학생이 채팅방에서 나갔어요. 메시지를 보내면 학생의 채팅에 다시 보여요.</p> : null}
+      <Conversation key={memberId} id={memberId} chatRoomId={room.chatRoomId} api={supportApi} onChange={onChange} />
+    </section>
   );
 }

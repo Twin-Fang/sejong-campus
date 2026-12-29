@@ -38,7 +38,7 @@ function RoomDetail({ id, onBack }: { id: string; onBack: () => void }) {
         <p className={s.meta}>{audienceLabel(room)} · 지금 {room.memberCount}명</p>
         <div className={s.buttons}><Button component={Link} href={`/admin/chats/${room.chatRoomId}`} variant="default">들어 있는 사람 보기</Button>{room.closed ? null : <Button variant="default" disabled={busy} onClick={close}>채팅방 닫기</Button>}</div>
       </Panel>
-      <Panel title="대화"><Conversation key={String(room.closed)} id={id} chatRoomId={room.chatRoomId} closed={room.closed} hint="회장단에게는 세종캠퍼스로 보여요" api={clubLeaderApi} /></Panel>
+      <Panel title="대화"><Conversation key={String(room.closed)} id={id} chatRoomId={room.chatRoomId} closed={room.closed} named api={clubLeaderApi} /></Panel>
       {dialog}
     </>
   );

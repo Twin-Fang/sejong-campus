@@ -15,6 +15,7 @@ import '../../features/app_admin/presentation/pages/admin_popups_page.dart';
 import '../../features/app_admin/presentation/pages/admin_report_page.dart';
 import '../../features/app_admin/presentation/pages/admin_reports_page.dart';
 import '../../features/app_admin/presentation/pages/admin_student_news_pages.dart';
+import '../../features/app_admin/presentation/pages/admin_support_page.dart';
 import '../../features/app_admin/presentation/pages/admin_unlock_page.dart';
 import '../../features/app_admin/presentation/pages/admin_versions_page.dart';
 import '../../features/app_admin/presentation/widgets/admin_parts.dart';
@@ -61,6 +62,8 @@ List<RouteBase> adminRoutes(AdminLock lock) {
     route('/admin/members/:id/suspend', (state) => AdminSuspendPage(id: state.pathParameters['id']!)),
     route('/admin/inquiries', (_) => const AdminInquiriesPage()),
     route('/admin/inquiries/:id', (state) => AdminInquiryPage(id: state.pathParameters['id']!)),
+    route('/admin/support', (_) => const AdminSupportPage()),
+    route('/admin/support/:id', (state) => AdminSupportRoomPage(id: state.pathParameters['id']!)),
     route('/admin/reports', (_) => const AdminReportsPage()),
     passed<AdminReport>('/admin/report', '/admin/reports', (report) => AdminReportPage(report: report)),
     route('/admin/clubs', (_) => const AdminClubsPage()),

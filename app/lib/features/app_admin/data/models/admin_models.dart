@@ -8,6 +8,7 @@ import '../../../student_news/presentation/student_news_labels.dart';
 import '../../domain/entities/admin.dart';
 import '../../domain/entities/admin_member.dart';
 import '../../domain/entities/admin_report.dart';
+import '../../domain/entities/admin_support.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -43,6 +44,54 @@ AdminPending pendingFromJson(Json json) {
     clubs: sum(['clubApplications']),
     showcases: sum(['showcaseApplications']),
     studentNews: sum(['studentNewsApplications']),
+    replies: sum(['supportReplies']),
+  );
+}
+
+SupportRoom supportRoomFromJson(Json json) {
+  final studentId = json['studentId'] as String;
+  final grade = json['grade'] as String?;
+  return SupportRoom(
+    memberId: json['memberId'] as String,
+    studentId: studentId,
+    name: json['name'] as String,
+    about: [studentId, ?json['major'] as String?, if (grade != null) '$grade학년'].join(' · '),
+    face: faceOf(json['avatar'], json['photoUrl']),
+    hasLeft: json['left'] as bool,
+    unreadCount: json['unreadCount'] as int,
+    lastMessage: json['lastMessage'] as String? ?? '',
+    isLastOfficial: json['lastOfficial'] as bool? ?? false,
+    lastAt: _at(json['lastMessageAt']),
+  );
+}
+
+SupportPage supportPageFromJson(String memberId, Json json) => (
+  messages: [for (final message in _list(json['messages'])) _supportMessageFromJson(memberId, message)],
+  hasMore: json['hasMore'] as bool,
+);
+
+SupportMessage _supportMessageFromJson(String memberId, Json json) {
+  final id = json['id'] as String;
+  final type = json['type'] as String;
+  final emoticon = json['emoticon'] as Json?;
+  final content = json['content'] as String;
+  return (
+    id: id,
+    seq: json['seq'] as int,
+    text: switch (type) {
+      'JOINED' => '학생이 들어왔어요',
+      'LEFT' => '학생이 나갔어요',
+      // 그림을 보일 수 있으면 대신 적어 둔 글은 뺀다
+      _ => emoticon?['url'] == null ? content : '',
+    },
+    by: json['adminName'] as String?,
+    isNote: type != 'MESSAGE',
+    isHidden: json['hidden'] as bool,
+    at: DateTime.parse(json['createdAt'] as String),
+    files: [
+      for (final file in _list(json['files'])) _fileFromJson(file, '$adminRoot/support/$memberId/messages/$id/files'),
+    ],
+    emoticonUrl: emoticon?['url'] as String?,
   );
 }
 

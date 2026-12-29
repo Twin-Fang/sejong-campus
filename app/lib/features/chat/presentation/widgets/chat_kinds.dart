@@ -40,7 +40,7 @@ class ChatKinds extends StatelessWidget {
       children: [
         for (final (kind, label) in _kinds)
           Builder(
-            builder: (context) => _Chip(
+            builder: (context) => ChatKindChip(
               label: label,
               count: kind.unread ? unread : 0,
               isSelected: kind == selected,
@@ -62,8 +62,9 @@ class ChatKinds extends StatelessWidget {
   );
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.count, required this.isSelected, required this.onTap});
+/// 갈래 하나. [count]가 있으면 옆에 적는다.
+class ChatKindChip extends StatelessWidget {
+  const ChatKindChip({super.key, required this.label, this.count = 0, required this.isSelected, required this.onTap});
 
   final String label;
   final int count;
