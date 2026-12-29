@@ -17,6 +17,7 @@ import '../../domain/entities/admin_report.dart';
 import '../providers/admin_providers.dart';
 import '../widgets/admin_files.dart';
 import '../widgets/admin_parts.dart';
+import 'admin_applications_page.dart' show showReasonSheet;
 
 extension ReportText on AdminReport {
   /// 목록에 보일 한 줄.
@@ -36,8 +37,8 @@ extension ReportText on AdminReport {
     _ => isHidden ? _hidden : '보이고 있어요',
   };
 
-  String get _hide => kind == ReportKind.profile ? '가리기' : '숨기기';
-  String get _hidden => kind == ReportKind.profile ? '가렸어요' : '숨겼어요';
+  String get _hide => isQuizRoom ? '방 닫기' : (kind == ReportKind.profile ? '가리기' : '숨기기');
+  String get _hidden => isQuizRoom ? '방을 닫았어요' : (kind == ReportKind.profile ? '가렸어요' : '숨겼어요');
 
   String get _authorLabel => switch (kind) {
     _ when account != null => '실제로 올린 학생',
@@ -45,6 +46,7 @@ extension ReportText on AdminReport {
     ReportKind.exam => '판매자',
     ReportKind.answer => '질문한 학생',
     ReportKind.profile => '학생',
+    ReportKind.quiz => isQuizRoom ? '방을 연 학생' : '만든 학생',
     _ => '글쓴 학생',
   };
 }
@@ -62,10 +64,16 @@ class AdminReportPage extends ConsumerStatefulWidget {
 class _AdminReportPageState extends ConsumerState<AdminReportPage> with AdminAction {
   AdminReport get _report => widget.report;
 
-  Future<void> _handle(ReportAction action, String done, {String? undoLabel, String undone = ''}) async {
+  Future<void> _handle(
+    ReportAction action,
+    String done, {
+    String? undoLabel,
+    String undone = '',
+    String? reason,
+  }) async {
     final container = ProviderScope.containerOf(context), report = _report;
     final repository = ref.read(adminRepositoryProvider);
-    final handled = await run(() => repository.handleReport(report, action));
+    final handled = await run(() => repository.handleReport(report, action, reason: reason));
     refreshAdminWork(container);
     if (!handled || !mounted) return;
     // 이 화면을 닫은 뒤에도 알림에서 되돌릴 수 있게 알림이 뜨는 자리를 먼저 잡아 둔다
@@ -90,13 +98,35 @@ class _AdminReportPageState extends ConsumerState<AdminReportPage> with AdminAct
     context.pop();
   }
 
+  /// 까닭을 적고 퀴즈를 숨기거나 방을 닫는다. 까닭은 만든 학생에게 보인다.
+  Future<void> _hideQuiz() async {
+    final isRoom = _report.isQuizRoom;
+    final reason = await showReasonSheet(
+      context,
+      title: isRoom ? '방을 닫을까요?' : '퀴즈를 숨길까요?',
+      message: isRoom ? '닫은 방은 다시 열 수 없어요. 적은 까닭은 방장에게 그대로 보여요.' : '이 퀴즈로 열린 방도 함께 닫아요. 적은 까닭은 만든 학생에게 그대로 보여요.',
+      label: '까닭',
+      hint: '예: 다른 학생을 놀리는 내용이 있어요',
+      action: _report._hide,
+      maxLength: 100,
+    );
+    if (reason == null || !mounted) return;
+    await _handle(
+      ReportAction.hide,
+      _report._hidden,
+      reason: reason,
+      undoLabel: isRoom ? null : '다시 보이기',
+      undone: '다시 보여요',
+    );
+  }
+
   List<Widget> _footer() {
     final AdminReport(:kind, :isHandled, :isHidden, :isDeleted) = _report;
     final isAnswer = kind == ReportKind.answer, isExam = kind == ReportKind.exam;
     void dismiss() => _handle(ReportAction.dismiss, isDeleted ? '신고를 확인했어요' : '문제없음으로 뒀어요');
     if (isHandled) {
       final label = isAnswer ? '처리 전으로 돌리기' : '다시 보이기';
-      if (!isAnswer && (isExam || isDeleted || !isHidden)) return const [];
+      if (!isAnswer && (isExam || isDeleted || !isHidden || _report.isQuizRoom)) return const [];
       return [
         AppButton(
           label: label,
@@ -106,7 +136,7 @@ class _AdminReportPageState extends ConsumerState<AdminReportPage> with AdminAct
       ];
     }
     final fine = AppButton(label: isDeleted ? '신고 확인하기' : '문제없음', neutral: true, onPressed: isBusy ? null : dismiss);
-    if (isDeleted || isHidden && isExam) return [fine];
+    if (isDeleted || isHidden && (isExam || kind == ReportKind.quiz)) return [fine];
     return [
       ButtonPair(
         side: fine,
@@ -114,6 +144,8 @@ class _AdminReportPageState extends ConsumerState<AdminReportPage> with AdminAct
           label: isAnswer ? '처리했어요' : _report._hide,
           onPressed: isBusy
               ? null
+              : kind == ReportKind.quiz
+              ? _hideQuiz
               : () => _handle(
                   ReportAction.hide,
                   isAnswer ? '처리했어요' : _report._hidden,

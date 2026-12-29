@@ -8,7 +8,8 @@ enum ReportKind {
   courseReview('강의평'),
   exam('족보'),
   profile('프로필'),
-  answer('AI 답변');
+  answer('AI 답변'),
+  quiz('퀴즈');
 
   const ReportKind(this.label);
 
@@ -20,7 +21,7 @@ enum ReportAction { hide, restore, dismiss }
 /// 신고 하나하나의 까닭. [by]는 신고한 학생이고, 탈퇴했으면 null이다.
 typedef ReportReason = ({String label, String detail, DateTime at, String? by});
 
-/// 신고된 글, 메시지, 강의평, 족보, 프로필, AI 답변 하나. 종류마다 다른 서버의 모양을 화면에 보일 것으로 모았다.
+/// 신고된 글, 메시지, 강의평, 족보, 프로필, AI 답변, 퀴즈나 퀴즈 방 하나. 종류마다 다른 서버의 모양을 화면에 보일 것으로 모았다.
 class AdminReport {
   const AdminReport({
     required this.kind,
@@ -43,6 +44,7 @@ class AdminReport {
     this.account,
     this.isHandled = false,
     this.isDismissed = false,
+    this.isQuizRoom = false,
   });
 
   final ReportKind kind;
@@ -85,6 +87,9 @@ class AdminReport {
 
   /// AI 답변의 신고를 문제없음으로 뒀다.
   final bool isDismissed;
+
+  /// 퀴즈 방의 신고. 숨기는 대신 방을 닫고, 닫은 방은 되돌릴 수 없다.
+  final bool isQuizRoom;
 }
 
 /// 신고된 메시지의 앞뒤 대화. [isReported]는 신고된 학생이 보낸 것이다.

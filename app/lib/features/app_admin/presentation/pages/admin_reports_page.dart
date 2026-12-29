@@ -14,7 +14,7 @@ import '../widgets/admin_paged.dart';
 import '../widgets/admin_parts.dart';
 import 'admin_report_page.dart';
 
-/// 신고 일곱 가지의 목록. 모두 섞어 보거나 한 종류만 골라 이어서 본다.
+/// 신고 여덟 가지의 목록. 모두 섞어 보거나 한 종류만 골라 이어서 본다.
 class AdminReportsPage extends ConsumerStatefulWidget {
   const AdminReportsPage({super.key});
 
@@ -123,7 +123,7 @@ class _AdminReportsPageState extends ConsumerState<AdminReportsPage> {
   Widget _row(AdminReport report) => AdminItem(
     title: report.headline,
     about: [
-      report.kind.label,
+      report.isQuizRoom ? report.place : report.kind.label,
       if (report.reasons.isNotEmpty)
         '${report.reasons.first.label}${report.reasons.length > 1 ? ' 외 ${report.reasons.length - 1}건' : ''}',
     ].join(' · '),
