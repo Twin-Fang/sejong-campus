@@ -28,6 +28,7 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
   { group: "개요", items: [{ href: "/admin", label: "대시보드", icon: "grid" }, { href: "/admin/usage", label: "이용 현황", icon: "bars" }] },
   { group: "처리할 일", items: [
     { href: "/admin/inquiries", label: "문의", icon: "chat", pending: ["inquiries"] },
+    { href: "/admin/support", label: "학생 메시지", icon: "talk", pending: ["supportReplies"] },
     { href: "/admin/reports", label: "신고", icon: "flag", pending: ["communityReports", "chatReports", "feedReports", "answerReports", "studentNewsReports"] },
     { href: "/admin/course-reviews", label: "강의평 신고", icon: "flag", pending: ["courseReviewReports"] },
     { href: "/admin/exams", label: "족보 신고", icon: "flag", pending: ["examReports"] },

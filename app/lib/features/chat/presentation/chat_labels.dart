@@ -84,5 +84,6 @@ String? roomTag(ChatRoom room, {required bool isMixed}) => switch (room.domain) 
   ChatDomain.course => '과목',
   ChatDomain.market => '장터',
   ChatDomain.gather => '같이 하기',
+  ChatDomain.support => '공식',
   null => room.label,
 };

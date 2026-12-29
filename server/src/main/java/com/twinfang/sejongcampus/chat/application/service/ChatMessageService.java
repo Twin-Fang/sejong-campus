@@ -49,6 +49,10 @@ public class ChatMessageService {
   public record LeaderMessageSaved() {
   }
 
+  /** 학생이 세종캠퍼스와의 1:1 방에 메시지를 보냈다 */
+  public record SupportReplySaved() {
+  }
+
   /** 같은 clientMessageId로 다시 보내면 처음 저장한 메시지를 돌려준다 */
   public ChatMessageResponse send(UUID roomId, UUID memberId, ChatMessageRequest request) {
     if (request.emoticonId() == null && request.content().isBlank() && request.fileIds().isEmpty() && request.documentIds().isEmpty()) {
@@ -171,6 +175,8 @@ public class ChatMessageService {
     eventPublisher.publishEvent(new ChatMessageSaved(id));
     if (sender.kind() == ChatRoomKind.CLUB_LEADER_GROUP) {
       eventPublisher.publishEvent(new LeaderMessageSaved());
+    } else if (sender.kind() == ChatRoomKind.SUPPORT_GROUP) {
+      eventPublisher.publishEvent(new SupportReplySaved());
     }
     return id;
   }

@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-29T12:10:46Z",
-    "currentVersion": "0.82.1",
+    "lastUpdated": "2026-12-29T14:38:24Z",
+    "currentVersion": "0.83.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,31 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 98
+    "totalReleases": 99
   },
   "releases": [
+    {
+      "version": "0.83.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-29",
+      "pr_number": 1226,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 세종캠퍼스가 보낸 메시지를 채팅에서 보고 답장할 수 있어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "세종캠퍼스가 보낸 메시지를 채팅에서 보고 답장할 수 있어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.82.1",
       "project_type": "react",

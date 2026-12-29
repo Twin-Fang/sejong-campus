@@ -15,9 +15,9 @@ import s from "./chat.module.css";
 import { RoomFace } from "./ChatFace";
 import { CourseRooms } from "./CourseRooms";
 
-type Tab = ChatDomain | "UNREAD" | null;
+type Tab = Exclude<ChatDomain, "SUPPORT"> | "UNREAD" | null;
 const TABS: { value: Tab; label: string }[] = [{ value: null, label: "모두" }, { value: "UNREAD", label: "안읽음" }, { value: "COURSE", label: "과목" }, { value: "TEAM", label: "팀" }, { value: "GATHER", label: "같이 하기" }, { value: "FRIEND", label: "친구" }, { value: "MARKET", label: "장터" }, { value: "CLUB", label: "동아리" }];
-const KINDS: Record<ChatRoomKind, string> = { MARKET_DIRECT: "장터", MARKET_GROUP: "장터", CLUB_GROUP: "동아리", CLUB_LEADER_GROUP: "회장단", FRIEND_DIRECT: "친구", COURSE_GROUP: "과목", TEAM_GROUP: "팀", GATHER_GROUP: "같이 하기" };
+const KINDS: Record<ChatRoomKind, string> = { MARKET_DIRECT: "장터", MARKET_GROUP: "장터", CLUB_GROUP: "동아리", CLUB_LEADER_GROUP: "회장단", FRIEND_DIRECT: "친구", COURSE_GROUP: "과목", TEAM_GROUP: "팀", GATHER_GROUP: "같이 하기", SUPPORT_GROUP: "공식" };
 
 const EMPTY: Record<"UNREAD" | "GATHER" | "FRIEND" | "MARKET" | "CLUB", ReactNode> = {
   UNREAD: <><h2>메시지를 모두 읽었어요</h2><p>새 메시지가 오면 여기에 모여요.</p></>,
@@ -31,14 +31,14 @@ const EMPTY: Record<"UNREAD" | "GATHER" | "FRIEND" | "MARKET" | "CLUB", ReactNod
 function Row({ room, all, open }: { room: ChatRoom; all: boolean; open: boolean }) {
   const { lastMessage: last, unreadCount, kind } = room, direct = room.peer !== null, about = kind === "MARKET_DIRECT" ? room.title : null;
   const tag = kind === "CLUB_GROUP" ? room.label ?? KINDS[kind] : all || kind === "CLUB_LEADER_GROUP" ? KINDS[kind] : null;
-  const said = last?.type === "MESSAGE" && last.sender && !direct && last.senderId !== room.myParticipantId && isNamed(kind) ? `${shortName(kind, last.sender)}: ` : "";
+  const said = last?.type === "MESSAGE" && last.sender && !direct && !last.official && last.senderId !== room.myParticipantId && isNamed(kind) ? `${shortName(kind, last.sender)}: ` : "";
   const unread = open ? 0 : unreadCount;
   return (
     <li>
       <Link href={roomHref(room)} className={s.row} aria-current={open ? "page" : undefined}>
         <RoomFace room={room} size={44} />
         <span className={s.text}>
-          <strong><span>{room.peer === null ? room.title : shortName(kind, room.peer)}</span>{!direct ? <small aria-label={`${room.memberCount}명`}>{room.memberCount}</small> : null}{room.muted ? <><Icon name="mute" size={14} /><span className={s.hidden}>알림 꺼짐</span></> : null}{tag ? <em>{tag}</em> : null}</strong>
+          <strong><span>{room.peer === null ? room.title : shortName(kind, room.peer)}</span>{!direct && kind !== "SUPPORT_GROUP" ? <small aria-label={`${room.memberCount}명`}>{room.memberCount}</small> : null}{room.muted ? <><Icon name="mute" size={14} /><span className={s.hidden}>알림 꺼짐</span></> : null}{tag ? <em>{tag}</em> : null}</strong>
           <span className={s.last} data-preview={about ? "one" : ""}>{!last ? null : last.type === "MESSAGE" ? said + previewOf(last) : noteOf(kind, last)}</span>
           {about ? <small data-about="">{about}</small> : null}
         </span>
