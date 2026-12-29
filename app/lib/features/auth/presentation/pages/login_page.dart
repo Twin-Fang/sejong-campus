@@ -76,9 +76,9 @@ class _LoginPageState extends State<LoginPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(keepWords('흩어진 학교 소식을\n나에게 이어 드릴게요'), style: textTheme.headlineMedium),
+                            Text(keepWords('세종대 생활에 필요한 모든 것,\n세종캠퍼스 하나로'), style: textTheme.headlineMedium),
                             const SizedBox(height: AppSpace.s8),
-                            Text(keepWords('마감과 지원 자격까지 챙겨 드려요.'), style: textTheme.bodyLarge),
+                            Text(keepWords('공지부터 수업, 동아리, 장터까지 한곳에 모았어요.'), style: textTheme.bodyLarge),
                             const SizedBox(height: AppSpace.s24),
                             AppButton(label: '세종대 포털 계정으로 로그인하기', onPressed: _open),
                             const SizedBox(height: AppSpace.s12),
