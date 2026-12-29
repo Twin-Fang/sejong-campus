@@ -842,7 +842,7 @@ export const getMyComments = () => request<PageOf<MyComment>>("GET", `${COMMUNIT
 export const getPost = (id: string) => request<Post>("GET", `${COMMUNITY}/posts/${encodeURIComponent(id)}`);
 export const createPost = (body: PostBody & { authorDisplay: AuthorDisplay }) => request<{ id: string }>("POST", `${COMMUNITY}/posts`, body).then(markPosted);
 export const putPost = (id: string, body: PostBody) => request("PUT", `${COMMUNITY}/posts/${id}`, body);
-export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE" | "CHAT_FILE" | "INQUIRY_IMAGE" | "FEED_IMAGE" | "STORY_IMAGE" | "CLUB_EVENT_RECEIPT" | "CLUB_EVENT_PHOTO" | "STUDENT_NEWS_POSTER" | "SHOP_DEAL_IMAGE" | "SHOP_REVIEW_IMAGE";
+export type FilePurpose = "COMMUNITY_ATTACHMENT" | "EXAM_MATERIAL" | "CHAT_IMAGE" | "CHAT_FILE" | "INQUIRY_IMAGE" | "FEED_IMAGE" | "STORY_IMAGE" | "CLUB_EVENT_RECEIPT" | "CLUB_EVENT_PHOTO" | "STUDENT_NEWS_POSTER" | "SHOP_DEAL_IMAGE" | "SHOP_REVIEW_IMAGE" | "QUIZ_IMAGE";
 export function uploadAttachment(file: File, purpose: FilePurpose = "COMMUNITY_ATTACHMENT") {
   const body = new FormData();
   body.set("purpose", purpose);
@@ -1084,11 +1084,14 @@ export type ChatMessage = {
   /** 답장이 아니면 null */ reply: ChatReply | null; /** 스토리에 한 답장이 아니면 null */ story: ChatStory | null; /** 세종캠퍼스가 보낸 것. senderId와 avatar가 null이다 */ official: boolean;
   /** 이모티콘 메시지가 아니면 null. 이모티콘이면 content는 "이모티콘"이고 text는 비어 있다 */ emoticon: SentEmoticon | null;
   /** 미니게임의 방이나 결과를 보낸 메시지가 아니면 null. text에는 같은 내용이 글로 있다 */ game: ChatGame | null;
+  /** 퀴즈 방이나 결과를 보낸 메시지가 아니면 null. text에는 같은 내용이 글로 있다 */ quiz: ChatQuiz | null;
   /** 피드의 글이나 스토리를 보낸 메시지가 아니면 null. content와 text는 카드를 모르는 앱에 보일 말이다 */ shared: ChatShared | null;
   /** 정해진 순서로 온다. 내가 차단한 사람의 것은 세지 않아 보는 사람마다 수가 다를 수 있다 */ reactions: { type: ChatReactionType; count: number }[]; myReaction: ChatReactionType | null;
 };
 /** 채팅방에 보낸 미니게임. number가 null이면 방을, 아니면 그 번째 결과를 보낸 것이다 */
 export type ChatGame = { roomId: string; game: GameType; name: string; number: number | null; title: string | null; detail: string | null };
+/** 채팅방에 보낸 퀴즈 방. round가 null이면 방을, 아니면 그 차례의 결과를 보낸 것이다. 결과면 title은 1위, detail은 2위와 3위다 */
+export type ChatQuiz = { roomId: string; name: string; questionCount: number; nicknameAllowed: boolean; round: number | null; title: string | null; detail: string | null };
 /** peer는 1:1 방의 상대이고 단체 방이면 null이다. avatars는 단체 방에 있는 다른 사람 두 명까지, label은 장터 글의 종류나 동아리 이름(글을 지웠으면 null)이다. unreadCount는 100까지만 센다 */
 export type ChatRoom = {
   id: string; kind: ChatRoomKind; targetId: string; title: string; peer: string | null; peerAvatar: AvatarCode | null; peerPhotoUrl: string | null; /** 프로필을 열 회원 id. 상대가 이름을 모두 보일 때만 있다 */ peerMemberId: string | null; avatars: AvatarCode[]; /** avatars와 차례가 같다 */ photoUrls: (string | null)[]; label: string | null; memberCount: number;
@@ -1354,6 +1357,101 @@ export function createBanner(banner: BannerInput, file: File | null) {
   return request("POST", ADMIN_BANNERS, form);
 }
 export const takeDownBanner = (id: string) => request("POST", `${ADMIN_BANNERS}/${id}/take-down`);
+
+// 퀴즈(#1232)
+export type QuizKind = "OX" | "CHOICE" | "SHORT";
+/** answers는 OX면 O나 X 하나, CHOICE면 1부터 세는 보기의 번호 하나, SHORT면 인정할 답 모두다 */
+export type QuizQuestion = { kind: QuizKind; text: string; choices: string[]; answers: string[]; seconds: number; imageId: string | null; explanation: string };
+export type QuizDraft = { title: string; questions: QuizQuestion[] };
+export type QuizSummary = { id: string; title: string; completed: boolean; questionCount: number; /** 관리자가 숨긴 까닭 */ hiddenReason: string | null; lastOpenedAt: string | null; updatedAt: string };
+/** number가 null이면 퀴즈 전체에 관한 것이다 */
+export type QuizMissing = { number: number | null; message: string };
+export type Quiz = QuizDraft & Omit<QuizSummary, "questionCount"> & { missing: QuizMissing[] };
+const QUIZZES = "/api/quizzes", quizPath = (id: string) => `${QUIZZES}/${encodeURIComponent(id)}`, quizRoom = (id: string) => `${QUIZZES}/rooms/${encodeURIComponent(id)}`;
+export const getQuizzes = () => request<QuizSummary[]>("GET", QUIZZES);
+export const getQuiz = (id: string) => request<Quiz>("GET", quizPath(id));
+export const createQuiz = (body: QuizDraft) => request<Quiz>("POST", QUIZZES, body);
+export const putQuiz = (id: string, body: QuizDraft) => request<Quiz>("PUT", quizPath(id), body);
+export const completeQuiz = (id: string) => request<Quiz>("POST", `${quizPath(id)}/complete`);
+export const deleteQuiz = (id: string) => request("DELETE", quizPath(id));
+/** READY는 문제가 나오기 전의 3초다 */
+export type QuizPhase = "LOBBY" | "READY" | "QUESTION" | "REVEAL" | "FINISHED" | "CLOSED";
+/** HOST_LOST는 방장이 3분 동안 돌아오지 않은 것이다 */
+export type QuizFinishReason = "COMPLETED" | "HOST_ENDED" | "HOST_LOST";
+/** nickname은 이름을 고르는 방에서 방장도 풀 때만 적는다 */
+export type QuizRoomSettings = { name: string; nicknameAllowed: boolean; hostPlays: boolean; nickname: string | null };
+/** hostDeadline은 방장이 끊겼을 때만 있고, 이때까지 돌아오지 않으면 퀴즈를 마친다 */
+export type QuizHosting = { id: string; name: string; quizTitle: string; phase: QuizPhase; hostConnected: boolean; hostDeadline: string; now: string };
+/** nameDetail은 실명이 같은 사람이 있을 때 붙이는 학과와 학번이다 */
+export type QuizPlayer = { id: string; name: string; nameDetail: string | null; host: boolean; mine: boolean };
+/** READY에는 text가 null이다. myAnswer는 이미 낸 답이다 */
+export type QuizRoomQuestion = { number: number; kind: QuizKind; seconds: number; startsAt: string; endsAt: string; text: string | null; choices: string[] | null; imageUrl: string | null; myAnswer: string | null };
+/** players는 내지 않은 사람을 포함한 전체다. SHORT면 choices가 null이다 */
+export type QuizCounts = { players: number; correct: number; wrong: number; unanswered: number; choices: Record<string, number> | null };
+export type QuizReveal = { number: number; kind: QuizKind; text: string; choices: string[]; imageUrl: string | null; seconds: number; answers: string[]; explanation: string; counts: QuizCounts | null; myAnswer: string | null; myCorrect: boolean | null; myMillis: number | null };
+/** rankChange는 오르면 양수다 */
+export type QuizRank = { rank: number; rankChange: number; id: string; name: string; nameDetail: string | null; mine: boolean; correctCount: number; timeMillis: number };
+/** 정답은 문제가 끝난 뒤의 reveal과 results에만 온다. CLOSED면 code, name, quizTitle이 null이다 */
+export type QuizRoom = {
+  id: string; code: string | null; name: string; quizTitle: string; questionCount: number; nicknameAllowed: boolean; hostPlays: boolean; version: number; phase: QuizPhase; /** 관리자가 닫은 까닭. 방장에게만 있다 */ closeReason: string | null;
+  host: boolean; joined: boolean; round: number; playerCount: number; answeredCount: number; watcherCount: number; hostConnected: boolean; hostDeadline: string | null; /** 대기실에서만 있다 */ players: QuizPlayer[] | null;
+  question: QuizRoomQuestion | null; reveal: QuizReveal | null; ranking: QuizRank[] | null; finishReason: QuizFinishReason | null; completedCount: number; results: QuizReveal[] | null; /** 서버의 시각 */ now: string;
+};
+export type QuizPulse = Pick<QuizRoom, "version" | "phase" | "playerCount" | "answeredCount" | "watcherCount" | "hostConnected" | "hostDeadline" | "now"> & { number: number };
+export const createQuizRoom = (quizId: string, settings: QuizRoomSettings) => request<{ id: string }>("POST", `${QUIZZES}/rooms`, { quizId, settings });
+/** 내가 방장이고 아직 끝나지 않은 방 */
+export const getHostingQuizRooms = () => request<QuizHosting[]>("GET", `${QUIZZES}/rooms/hosting`);
+export const findQuizRoom = (code: string) => request<{ id: string }>("GET", `${QUIZZES}/room-codes/${encodeURIComponent(code)}`);
+/** 로그인하지 않았으면 구경하는 방을 받는다 */
+export const getQuizRoom = (id: string, signedIn: boolean) => request<QuizRoom>("GET", `${quizRoom(id)}${signedIn ? "" : "/watch"}`);
+/** 방이 바뀌었는지만 가볍게 묻는다. 구경하는 화면은 스스로 만든 watcherId를 보내 몇 명인지 세게 한다 */
+export const getQuizPulse = (id: string, watcherId?: string) => request<QuizPulse>("GET", `${quizRoom(id)}/pulse${watcherId ? `?watcherId=${watcherId}` : ""}`);
+/** 방장의 화면이 대신 부른다. 10초 동안 부르지 않으면 방장이 끊긴 것으로 본다 */
+export const sendQuizHostPulse = (id: string) => request<QuizPulse>("POST", `${quizRoom(id)}/host-pulse`);
+/** 나갔던 사람이 돌아올 때도 부른다. 그때는 쓰던 이름을 그대로 쓴다 */
+export const joinQuizRoom = (id: string, nickname: string | null) => request<QuizRoom>("PUT", `${quizRoom(id)}/participation`, { nickname });
+/** 방장이면 잠깐 나가기다 */
+export const leaveQuizRoom = (id: string) => request("DELETE", `${quizRoom(id)}/participation`);
+/** number는 화면에 보이던 문제의 번호이고 대기실이면 0이다. 그사이 넘어갔으면 아무 일도 하지 않고 지금 방을 준다 */
+export const goNextQuiz = (id: string, number: number) => request<QuizRoom>("POST", `${quizRoom(id)}/next`, { number });
+export const stopQuizQuestion = (id: string, number: number) => request<QuizRoom>("POST", `${quizRoom(id)}/stop`, { number });
+export const endQuiz = (id: string) => request<QuizRoom>("POST", `${quizRoom(id)}/end`);
+export const playQuizAgain = (id: string) => request<QuizRoom>("POST", `${quizRoom(id)}/again`);
+export const answerQuiz = (id: string, number: number, answer: string) => request("POST", `${quizRoom(id)}/answers`, { number, answer });
+/** result면 마지막 순위를, 아니면 방을 채팅방에 남긴다 */
+export const shareQuizRoom = (id: string, body: { chatRoomId: string; clientMessageId: string; result: boolean }) => request("POST", `${quizRoom(id)}/shares`, body);
+/** aboutQuiz면 문제를, 아니면 방과 이름을 신고한다 */
+export const reportQuizRoom = (id: string, aboutQuiz: boolean, reason: ReportReason) => request("POST", `${quizRoom(id)}/reports`, { aboutQuiz, reason, detail: "" });
+/** myRank는 풀지 않은 방장이면 null이다 */
+export type QuizResultSummary = { roomId: string; round: number; roomName: string; quizTitle: string; host: boolean; finishedAt: string; finishReason: QuizFinishReason; completedCount: number; questionCount: number; playerCount: number; myRank: number | null; myCorrectCount: number | null };
+export type QuizResult = Omit<QuizResultSummary, "myRank" | "myCorrectCount"> & { ranking: QuizRank[]; questions: QuizReveal[] };
+export const getQuizResults = () => request<QuizResultSummary[]>("GET", `${QUIZZES}/results`);
+export const getQuizResult = (roomId: string, round: string) => request<QuizResult>("GET", `${QUIZZES}/results/${encodeURIComponent(roomId)}/${encodeURIComponent(round)}`);
+/** 문제 사진. 서버는 주소를 도메인 없이 준다 */
+export const quizImageUrl = (path: string) => BASE_URL + path;
+type AdminReport = { reason: ReportReason; detail: string; studentId: string; studentName: string; createdAt: string; handledAt: string | null; handledBy: string | null };
+type Reported = { /** 처리한 신고까지 센다 */ reportCount: number; openReportCount: number };
+export type AdminQuiz = Reported & { id: string; title: string; studentId: string | null; studentName: string | null; completed: boolean; questionCount: number; roomCount: number; hiddenReason: string | null; createdAt: string; updatedAt: string };
+export type AdminQuizDetail = { quiz: AdminQuiz; questions: QuizQuestion[]; reports: AdminReport[] };
+export type AdminQuizRoom = Reported & {
+  id: string; code: string | null; name: string; quizId: string | null; quizTitle: string; /** 방장. 탈퇴했으면 null */ studentId: string | null; studentName: string | null; nicknameAllowed: boolean; hostPlays: boolean;
+  phase: QuizPhase; round: number; number: number; questionCount: number; playerCount: number; watcherCount: number; closeReason: string | null; createdAt: string;
+};
+export type AdminQuizRoomDetail = { room: AdminQuizRoom; players: { round: number; name: string; studentId: string; studentName: string; correctCount: number; joinedAt: string; leftAt: string | null }[]; questions: QuizQuestion[]; reports: AdminReport[] };
+const ADMIN_QUIZZES = "/api/admin/quizzes", adminQuiz = (id: string) => `${ADMIN_QUIZZES}/${encodeURIComponent(id)}`, adminQuizRoom = (id: string) => `${ADMIN_QUIZZES}/rooms/${encodeURIComponent(id)}`;
+export const getAdminQuizzes = (filter: "all" | "reported" | "hidden", keyword: string) => request<AdminQuiz[]>("GET", `${ADMIN_QUIZZES}?reportedOnly=${filter === "reported"}&hiddenOnly=${filter === "hidden"}&keyword=${encodeURIComponent(keyword)}`);
+export const getAdminQuiz = (id: string) => request<AdminQuizDetail>("GET", adminQuiz(id));
+export const hideQuiz = (id: string, reason: string) => request("POST", `${adminQuiz(id)}/hide`, { reason });
+export const restoreQuiz = (id: string) => request("POST", `${adminQuiz(id)}/restore`);
+export const dismissQuizReports = (id: string) => request("PUT", `${adminQuiz(id)}/reports`);
+export const getAdminQuizRooms = (reportedOnly: boolean) => request<AdminQuizRoom[]>("GET", `${ADMIN_QUIZZES}/rooms?reportedOnly=${reportedOnly}`);
+export const getAdminQuizRoom = (id: string) => request<AdminQuizRoomDetail>("GET", adminQuizRoom(id));
+export const closeQuizRoom = (id: string, reason: string) => request("POST", `${adminQuizRoom(id)}/close`, { reason });
+export const dismissQuizRoomReports = (id: string) => request("PUT", `${adminQuizRoom(id)}/reports`);
+/** 퀴즈와 방을 관리한 최근 기록 */
+export const getQuizActions = () => request<AdminAction[]>("GET", `${ADMIN_QUIZZES}/actions`);
+/** 퀴즈나 방에 있는 문제의 사진 */
+export const adminQuizImageUrl = (place: "quiz" | "room", id: string, number: number) => `${BASE_URL}${place === "quiz" ? adminQuiz(id) : adminQuizRoom(id)}/questions/${number}/image`;
 
 // 미니게임(#1018). 혼자 하는 게임의 결과는 서버에 보내지 않는다
 export type GameType = "LUNCH" | "LADDER" | "WHEEL";
@@ -1862,7 +1960,7 @@ export type AdminDashboard = {
   lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 /** 처리할 일의 건수(#759). 각 화면의 처리 전 목록에 있는 수와 같다. */
-export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "officialReports" | "studentNewsApplications" | "studentNewsReports" | "gameReports" | "shopReports" | "supportReplies", number>;
+export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "officialReports" | "studentNewsApplications" | "studentNewsReports" | "gameReports" | "quizReports" | "shopReports" | "supportReplies", number>;
 export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 

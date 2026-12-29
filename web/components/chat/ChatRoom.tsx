@@ -7,6 +7,7 @@ import { Sheet } from "@/components/community/Sheet";
 import { Picker, Preview } from "@/components/emoticon/Picker";
 import { Picture, Sent } from "@/components/emoticon/Sent";
 import { GameCard } from "@/components/game/GameCard";
+import { QuizCard } from "@/components/quiz/QuizCard";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Skeleton, THREE, Waiting } from "@/components/Skeleton";
@@ -160,7 +161,7 @@ const withLinks = (text: string) => splitUrls(text).map((part, i) => {
 const joined = (a: ChatMessage | undefined, b: ChatMessage | undefined) => !!a && !!b && a.type === "MESSAGE" && b.type === "MESSAGE" && a.senderId === b.senderId && a.sender === b.sender && minute(a) === minute(b);
 
 function Line({ message, before, after, room, badge, unread, profile, onPick, onReact, onReactors, onGrow, onReply, onGo }: { profile: string | null; onReply?: (message: ChatMessage) => void; onGo: (to: { id: string; seq: number }) => void; message: ChatMessage; before?: ChatMessage; after?: ChatMessage; room: Room; badge?: string | null; unread: number; /** 이 메시지로 할 일이 없으면 없다. reactOnly면 공감 줄만 연다 */ onPick?: (spot: Spot, reactOnly?: boolean) => void; onReact: (type: ChatReactionType | null) => void; onReactors: () => void; onGrow: (line: Element, by: number) => void }) {
-  const { type, avatar, photoUrl, createdAt, reply, story, emoticon, game } = message, me = message.senderId === room.myParticipantId, sender = message.sender && shortName(room.kind, message.sender);
+  const { type, avatar, photoUrl, createdAt, reply, story, emoticon, game, quiz } = message, me = message.senderId === room.myParticipantId, sender = message.sender && shortName(room.kind, message.sender);
   // 손가락으로는 길게 누르고, 마우스는 오른쪽을 누르거나 옆의 버튼을, 키보드로는 옆의 버튼을 누른다. 달린 공감을 그렇게 누르면 누가 했는지 보인다
   const pressing = useRef<ReturnType<typeof setTimeout>>(undefined), pressed = useRef(false), selected = useRef(false);
   const opens = (target: EventTarget) => ((target as Element).closest("[data-reactions]") ? onReactors : onPick);
@@ -175,9 +176,9 @@ function Line({ message, before, after, room, badge, unread, profile, onPick, on
   if (type !== "MESSAGE") return <>{day}<p className={s.note}>{noteOf(room.kind, message)}</p></>;
   const starts = !joined(before, message), timed = !joined(message, after);
   const face = message.official ? <Logo /> : <ChatFace code={avatar} photo={photoUrl} size={36} />, quote = reply ? <Quote reply={reply} room={room} onGo={onGo} /> : null;
-  // 미니게임은 카드로 보인다. text에는 같은 내용이 글로 있다
-  const text = game || message.shared ? "" : message.text;
-  const files = message.shared ? <SharedCard shared={message.shared} /> : game ? <GameCard game={game} /> : emoticon ? <Sent emoticon={emoticon} /> : <><Photos message={message} /><Documents message={message} /></>;
+  // 미니게임과 퀴즈는 카드로 보인다. text에는 같은 내용이 글로 있다
+  const text = game || quiz || message.shared ? "" : message.text;
+  const files = message.shared ? <SharedCard shared={message.shared} /> : game ? <GameCard game={game} /> : quiz ? <QuizCard quiz={quiz} /> : emoticon ? <Sent emoticon={emoticon} /> : <><Photos message={message} /><Documents message={message} /></>;
   return (
     <>
       {day}

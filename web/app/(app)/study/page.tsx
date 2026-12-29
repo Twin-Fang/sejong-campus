@@ -25,6 +25,7 @@ const TOOLS: { title: string; items: { href: string; label: string; about: strin
   ] },
   { title: "공부", items: [
     { href: "/exams", label: "족보", about: "시험 자료를 보고 올려요", icon: "exams" },
+    { href: "/quizzes", label: "퀴즈", about: "문제를 만들고 다 함께 풀어요", icon: "quiz" },
     { href: "/classrooms", label: "공간 예약", about: "빈 강의실과 스터디룸을 찾아 예약해요", icon: "classroom" },
   ] },
 ];

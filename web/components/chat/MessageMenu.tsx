@@ -32,7 +32,7 @@ const GAP = 5, MINE_RIGHT = 20, OTHER_LEFT = 64;
 
 /** 메시지 하나로 할 일. 카드로 보이는 메시지는 안내 글뿐이라 복사가 없다. 내 것이나 세종캠퍼스의 것이면 신고가 없고, 더 보낼 수 없는 방이면 공감과 답장이 없다. 닫은 방이면 고정도 없다 */
 export function actsOf(message: ChatMessage, { mine, closed, pinned, sendable }: { mine: boolean; /** 세종캠퍼스가 닫은 방 */ closed: boolean; pinned: boolean; sendable: boolean }) {
-  const acts = { react: sendable, reactors: message.reactions.length > 0, copy: !!message.text && !message.game && !message.shared, reply: sendable, pin: !pinned && !closed, report: !mine && !message.official };
+  const acts = { react: sendable, reactors: message.reactions.length > 0, copy: !!message.text && !message.game && !message.quiz && !message.shared, reply: sendable, pin: !pinned && !closed, report: !mine && !message.official };
   return Object.values(acts).some(Boolean) ? acts : null;
 }
 export type Acts = NonNullable<ReturnType<typeof actsOf>>;
