@@ -88,6 +88,8 @@ class _EditorState extends ConsumerState<_Editor> {
   void initState() {
     super.initState();
     _repository;
+    // 늦게 읽으면 처음 고친 것이 저장한 것이 되어 서버에 가지 않는다
+    _saved = _draft;
     _lifecycle = AppLifecycleListener(onHide: _flush);
   }
 
