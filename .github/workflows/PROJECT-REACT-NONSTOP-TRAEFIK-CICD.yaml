@@ -321,16 +321,27 @@ jobs:
             # ============================================================
             # 요청을 받고 있는 색은 그대로 두고 다른 색에 새 버전을 켠다
             # ============================================================
-            if [ "$(health_of "$NAME-blue")" = "healthy" ]; then
-              OLD="$NAME-blue"; NEW="$NAME-green"
-            else
-              OLD="$NAME-green"; NEW="$NAME-blue"
-            fi
-            echo "🎨 $OLD → $NEW"
+            # 읽지 못한 것을 "꺼져 있다"로 보면 서비스 중인 컨테이너를 지우게 되므로, 지우기 전에 멈춘다 (#1212)
+            read_state() {
+              names=$(SUDO docker ps -a --format '{{.Names}}') || return 1
+              printf '%s\n' "$names" | grep -qx "$1" || { echo absent; return 0; }
+              SUDO docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$1"
+            }
+            BLUE_STATE=$(read_state "$NAME-blue") && GREEN_STATE=$(read_state "$NAME-green") || {
+              echo "❌ 컨테이너 상태를 읽지 못해 배포를 시작하지 않습니다. 켜져 있던 컨테이너는 그대로 둡니다"
+              exit 1
+            }
 
-            if has_container "$NEW"; then
+            if [ "$BLUE_STATE" = "healthy" ]; then
+              OLD="$NAME-blue"; OLD_STATE="$BLUE_STATE"; NEW="$NAME-green"; NEW_STATE="$GREEN_STATE"
+            else
+              OLD="$NAME-green"; OLD_STATE="$GREEN_STATE"; NEW="$NAME-blue"; NEW_STATE="$BLUE_STATE"
+            fi
+            echo "🎨 $OLD($OLD_STATE) → $NEW($NEW_STATE)"
+
+            if [ "$NEW_STATE" != "absent" ]; then
               echo "🧹 지난 배포에서 남은 $NEW 를 지웁니다"
-              if [ "$(health_of "$NEW")" = "healthy" ]; then drain "$NEW"; fi
+              if [ "$NEW_STATE" = "healthy" ]; then drain "$NEW"; fi
               remove_container "$NEW"
             fi
 
@@ -340,7 +351,7 @@ jobs:
               if [ "$DEPLOY_OK" != "true" ]; then
                 echo "⚠️ Deploy failed: keeping $OLD"
                 SUDO docker logs --tail 50 "$NEW" || true
-                if has_container "$OLD"; then
+                if [ "$OLD_STATE" != "absent" ]; then
                   # 이전 컨테이너를 다시 연결한 뒤에만 새 컨테이너를 지운다
                   SUDO docker exec "$OLD" rm -f /tmp/drain && wait_until_healthy "$OLD" || exit $status
                   sleep 4
@@ -378,7 +389,7 @@ jobs:
             # ============================================================
             # 이전 컨테이너를 연결에서 빼고, 새 컨테이너가 답하는지 확인한 뒤 끈다
             # ============================================================
-            if [ "$(health_of "$OLD")" = "healthy" ]; then drain "$OLD"; fi
+            if [ "$OLD_STATE" = "healthy" ] && [ "$(health_of "$OLD")" != "unhealthy" ]; then drain "$OLD"; fi
             check_route
             DEPLOY_OK=true
 
