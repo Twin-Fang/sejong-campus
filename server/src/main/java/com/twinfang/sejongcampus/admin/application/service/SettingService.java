@@ -15,6 +15,7 @@ import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.infrastructure.repository.PostEmbeddingRepository;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
+import com.twinfang.sejongcampus.schoolpage.infrastructure.repository.SchoolPageRepository;
 import com.twinfang.sejongcampus.search.application.service.QueryEmbedder;
 import com.twinfang.sejongcampus.search.infrastructure.repository.NoticeChunkRepository;
 import java.time.Instant;
@@ -49,6 +50,7 @@ public class SettingService {
   private final ModelClient modelClient;
   private final NoticeChunkRepository noticeChunkRepository;
   private final ProfessorRepository professorRepository;
+  private final SchoolPageRepository schoolPageRepository;
   private final PostEmbeddingRepository postEmbeddingRepository;
   private final QueryEmbedder queryEmbedder;
   private final AdminActionRepository adminActionRepository;
@@ -155,6 +157,7 @@ public class SettingService {
     if (definition == SettingDefinition.EMBEDDING_MODEL && !stored.equals(currentValue(definition))) {
       noticeChunkRepository.deleteAll();
       professorRepository.deleteAll();
+      schoolPageRepository.deleteAll();
       postEmbeddingRepository.deleteAll();
       queryEmbedder.clear();
     }

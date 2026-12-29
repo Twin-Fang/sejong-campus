@@ -4,6 +4,8 @@ import com.twinfang.sejongcampus.admin.application.service.SettingService;
 import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.cafeteria.application.dto.response.CafeteriaResponse;
 import com.twinfang.sejongcampus.cafeteria.application.service.CafeteriaService;
+import com.twinfang.sejongcampus.campus.application.dto.response.CampusScheduleResponse;
+import com.twinfang.sejongcampus.campus.application.service.CampusScheduleService;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.credit.core.CreditStatus;
@@ -11,6 +13,8 @@ import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditHistory;
 import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository.MatchedProfessor;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
+import com.twinfang.sejongcampus.schoolpage.infrastructure.repository.SchoolPageRepository.MatchedPage;
+import com.twinfang.sejongcampus.schoolpage.infrastructure.repository.SchoolPageRepository;
 import com.twinfang.sejongcampus.search.application.dto.response.QuestionHistoryResponse;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.ListReason;
 import com.twinfang.sejongcampus.search.application.dto.response.SearchResponse.Sentence;
@@ -69,6 +73,10 @@ public class SearchService {
   // 식당을 묻는 질문이면 메뉴와 영업시간을 자료에 넣는다
   private static final Pattern FOOD_QUESTION = Pattern.compile(
       "식당|학식|학관|메뉴|식단|점심|저녁|아침|조식|중식|석식|밥|먹|팔아|파는|팔고|판매|계절밥상|진관|나루또|아지오|김밥|빅베어|찌|까스|우동|라면|덮밥|냉면");
+  // 날짜를 묻는 질문이면 학사일정을 자료에 넣는다
+  private static final Pattern SCHEDULE_QUESTION = Pattern.compile(
+      "언제|기간|일정|날짜|며칠|마감|개강|종강|방학|시험|중간고사|기말고사|성적|강의평가|수강|등록|휴학|복학|계절학기|졸업|학위수여|입학식|전과");
+  private static final String SCHEDULE_URL = "https://www.sejong.ac.kr/kor/academics/academic-calendar.do";
   private static final int DEADLINE_NOTICE_LIMIT = 30;
   // 새 지침의 답이 늦으면 학생이 기다리지 않게 지금 지침의 답만 보여 준다
   private static final int CANDIDATE_TIMEOUT_SECONDS = 20;
@@ -83,6 +91,8 @@ public class SearchService {
   private final AnswerComparisonRepository answerComparisonRepository;
   private final SettingService settingService;
   private final CafeteriaService cafeteriaService;
+  private final CampusScheduleService campusScheduleService;
+  private final SchoolPageRepository schoolPageRepository;
 
   public SearchResponse search(UUID memberId, String originalQuestion) {
     // 원문은 여기까지만 쓴다. 외부 AI, 검색, 질문 기록에는 가린 질문만 넘긴다
@@ -96,10 +106,16 @@ public class SearchService {
     List<List<MatchedChunk>> notices = findNotices(embedding, now, chunkLimit,
         findByDeadline(condition.join(), now));
     List<CafeteriaResponse> cafeterias = findCafeterias(question);
+    List<CampusScheduleResponse> schedules = findSchedules(question);
+    List<MatchedPage> pages = schoolPageRepository.findNearest(embedding, chunkLimit);
     List<Source> sources = new ArrayList<>();
+    if (!schedules.isEmpty()) {
+      sources.add(new Source("s1", null, "학사일정", SCHEDULE_URL, SourceStatus.CURRENT, null, "세종대학교 누리집"));
+    }
     cafeterias.forEach(cafeteria -> sources.add(toSource(sources.size() + 1, cafeteria)));
     professors.forEach(professor -> sources.add(toSource(sources.size() + 1, professor)));
     notices.forEach(notice -> sources.add(toSource(sources.size() + 1, notice.getFirst())));
+    pages.forEach(page -> sources.add(toSource(sources.size() + 1, page)));
     // 답을 만들지 않고 목록만 줄 때는 기능이 모두 나열되지 않게 뺀다
     if (isOverDailyAnswers()) {
       return listOnly(ListReason.BUDGET, sources, memberId);
@@ -116,8 +132,9 @@ public class SearchService {
         .map(Source::sid).collect(Collectors.toSet());
     boolean charged = true;
     try {
-      List<String> documents = Stream.of(cafeterias.stream().map(this::toDocument),
+      List<String> documents = Stream.of(toScheduleDocuments(schedules).stream(), cafeterias.stream().map(this::toDocument),
           professors.stream().map(this::toDocument), notices.stream().map(this::toDocument),
+          pages.stream().map(this::toDocument),
           features.stream().map(this::toDocument))
           .flatMap(Function.identity()).toList();
       String currentPrompt = settingService.getText(SettingDefinition.CHAT_SYSTEM_PROMPT);
@@ -131,8 +148,8 @@ public class SearchService {
       // 찾지 못한 답은 고를 것이 없어 둘 다 답했을 때만 비교한다
       Answer other = cited.isEmpty() ? null
           : candidate.join().filter(found -> !findCited(found, sources).isEmpty()).orElse(null);
-      // 찾지 못했거나 우리 기능만 안내한 답에는 크레딧을 받지 않는다. 두 답변을 보여 주면 둘 다 그래야 한다
-      if (cited.isEmpty() || isFeatureOnly(answer, sources, featureSids) && (other == null || isFeatureOnly(other, sources, featureSids))) {
+      // 물은 답을 찾지 못했거나 우리 기능만 안내한 답에는 크레딧을 받지 않는다. 두 답변을 보여 주면 둘 다 그래야 한다
+      if (cited.isEmpty() || isFree(answer, sources, featureSids) && (other == null || isFree(other, sources, featureSids))) {
         // 아래에서 실패해도 catch가 두 번 돌려주지 않게 먼저 표시한다
         charged = false;
         creditService.refundQuestion(payment.get());
@@ -153,6 +170,10 @@ public class SearchService {
       }
       throw e;
     }
+  }
+
+  private boolean isFree(Answer answer, List<Source> sources, Set<String> featureSids) {
+    return Boolean.FALSE.equals(answer.exact()) || isFeatureOnly(answer, sources, featureSids);
   }
 
   // 출처 없는 문장이 섞이면 기능 안내로만 답했는지 알 수 없어 크레딧을 받는다
@@ -239,6 +260,10 @@ public class SearchService {
       List<MatchedChunk> deadlineNotices) {
     Map<UUID, List<MatchedChunk>> notices = noticeChunkRepository.findNearest(embedding, now, chunkLimit).stream()
         .collect(Collectors.groupingBy(MatchedChunk::noticeId, LinkedHashMap::new, Collectors.toList()));
+    if (!notices.isEmpty()) {
+      notices.putAll(noticeChunkRepository.findNewestVersions(List.copyOf(notices.keySet()), embedding).stream()
+          .collect(Collectors.groupingBy(MatchedChunk::noticeId, LinkedHashMap::new, Collectors.toList())));
+    }
     deadlineNotices.forEach(notice -> notices.putIfAbsent(notice.noticeId(), List.of(notice)));
     return new ArrayList<>(notices.values());
   }
@@ -285,6 +310,39 @@ public class SearchService {
       log.warn("식당 정보를 받지 못했습니다: {}", e.getClass().getSimpleName());
       return List.of();
     }
+  }
+
+  // 학교 누리집에서 일정을 받지 못해도 다른 자료로 답할 수 있어 질문 전체를 실패시키지 않는다
+  private List<CampusScheduleResponse> findSchedules(String question) {
+    if (!SCHEDULE_QUESTION.matcher(question).find()) {
+      return List.of();
+    }
+    try {
+      return campusScheduleService.getSchedules();
+    } catch (RuntimeException e) {
+      log.warn("학사일정을 받지 못했습니다: {}", e.getClass().getSimpleName());
+      return List.of();
+    }
+  }
+
+  private List<String> toScheduleDocuments(List<CampusScheduleResponse> schedules) {
+    if (schedules.isEmpty()) {
+      return List.of();
+    }
+    return List.of("세종대학교 학사일정(대학원은 일정이 다를 수 있음)\n" + schedules.stream()
+        .map(schedule -> "%s ~ %s: %s".formatted(schedule.from(), schedule.to(), schedule.title()))
+        .collect(Collectors.joining("\n")));
+  }
+
+  private Source toSource(int number, MatchedPage page) {
+    return new Source("s" + number, null, page.title(), page.url(), SourceStatus.CURRENT, null, "학교 안내");
+  }
+
+  private String toDocument(MatchedPage page) {
+    return """
+        학교 누리집 안내: %s
+
+        %s""".formatted(page.title(), page.content());
   }
 
   // 출처를 누르면 앱의 식당 화면으로 간다

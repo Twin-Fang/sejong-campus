@@ -8,6 +8,7 @@ import com.twinfang.sejongcampus.search.application.dto.response.UnembeddedNotic
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -106,6 +107,29 @@ public class NoticeChunkRepository {
         .param("today", now.toLocalDate())
         .param("minute", ApplyPeriod.minuteOf(now))
         .param("limit", limit)
+        .query(MatchedChunk.class)
+        .list();
+  }
+
+  // 학기마다 올라오는 공지는 글이 거의 같아 지난 학기 것이 더 가깝게 나올 수 있다. 숫자와 기호만 다른 제목 가운데 가장 새 공지를 찾는다
+  public List<MatchedChunk> findNewestVersions(Collection<UUID> noticeIds, float[] question) {
+    return jdbcClient.sql("""
+            WITH found AS (
+              SELECT DISTINCT source, regexp_replace(title, '[^가-힣A-Za-z]', '', 'g') AS letters FROM notice WHERE id IN (:ids)
+            ), newest AS (
+              SELECT DISTINCT ON (n.source, f.letters) n.*
+              FROM found f JOIN notice n ON n.source = f.source AND regexp_replace(n.title, '[^가-힣A-Za-z]', '', 'g') = f.letters
+              WHERE f.letters <> '' AND n.source_gone_at IS NULL
+              ORDER BY n.source, f.letters, n.published_at DESC
+            )
+            SELECT n.id AS notice_id, n.title, n.url, n.category, n.department, n.published_at, n.apply_start, n.apply_end, n.apply_end_time,
+              c.content
+            FROM newest n CROSS JOIN LATERAL (
+              SELECT content FROM notice_chunk WHERE notice_id = n.id ORDER BY embedding <=> CAST(:question AS vector) LIMIT 2
+            ) c
+            WHERE n.id NOT IN (:ids)""")
+        .param("ids", noticeIds)
+        .param("question", Arrays.toString(question))
         .query(MatchedChunk.class)
         .list();
   }
