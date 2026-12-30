@@ -4,13 +4,14 @@ import { Badge, Button } from "@mantine/core";
 import { useState } from "react";
 import { liftSuspension, type Suspension } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
+import { useAdmin } from "../adminMe";
 import { useFail } from "../useLoad";
 import { fullTime, SCOPE } from "./format";
 import s from "./members.module.css";
 
 /** 정지 목록. 회원 상세에서는 풀렸거나 끝난 이전 제재도 함께 보인다. */
 export function SuspensionList({ items, onLifted }: { items: Suspension[]; onLifted: () => void }) {
-  const fail = useFail();
+  const fail = useFail(), { can } = useAdmin();
   const [busy, setBusy] = useState(false);
 
   async function lift(id: number) {
@@ -39,7 +40,7 @@ export function SuspensionList({ items, onLifted }: { items: Suspension[]; onLif
               {x.liftedAt ? ` · ${fullTime(x.liftedAt)}에 ${x.liftedBy} 님이 풀었어요` : x.active ? "" : " · 기간이 끝났어요"}
             </div>
           </div>
-          {x.active ? <Button variant="default" disabled={busy} onClick={() => void lift(x.id)}>정지 풀기</Button> : null}
+          {x.active && can("MEMBER_SUSPEND") ? <Button variant="default" disabled={busy} onClick={() => void lift(x.id)}>정지 풀기</Button> : null}
         </li>
       ))}
     </ul>

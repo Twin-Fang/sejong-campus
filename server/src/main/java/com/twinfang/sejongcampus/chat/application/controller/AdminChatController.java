@@ -1,6 +1,9 @@
 package com.twinfang.sejongcampus.chat.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatMessagesResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatRoomDetailResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatRoomResponse;
@@ -20,6 +23,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/chat")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.CHAT_VIEW)
 public class AdminChatController {
 
   private final AdminChatService chatService;
@@ -49,12 +54,18 @@ public class AdminChatController {
 
   /** 연 방에서 더 오래된 메시지를 이어서 받는다 */
   @GetMapping("/rooms/{roomId}/messages")
-  public AdminChatMessagesResponse getMessages(@PathVariable UUID roomId, @RequestParam long beforeSeq) {
+  @AdminAccess({AdminPermission.CHAT_VIEW, AdminPermission.SUPPORT, AdminPermission.CLUB_LEADER})
+  public AdminChatMessagesResponse getMessages(@PathVariable UUID roomId, @RequestParam long beforeSeq,
+      @RequestAttribute(CurrentAdmin.ATTRIBUTE) CurrentAdmin admin) {
+    chatService.requireRoomAccess(roomId, admin);
     return chatService.getMessages(roomId, beforeSeq);
   }
 
   @GetMapping("/messages/{messageId}/files/{fileId}/content")
-  public ResponseEntity<Resource> getFile(@PathVariable UUID messageId, @PathVariable UUID fileId) {
+  @AdminAccess({AdminPermission.CHAT_VIEW, AdminPermission.SUPPORT, AdminPermission.CLUB_LEADER})
+  public ResponseEntity<Resource> getFile(@PathVariable UUID messageId, @PathVariable UUID fileId,
+      @RequestAttribute(CurrentAdmin.ATTRIBUTE) CurrentAdmin admin) {
+    chatService.requireMessageAccess(messageId, admin);
     return fileDownload.respond(chatService.getFile(messageId, fileId), CacheControl.noStore());
   }
 

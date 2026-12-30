@@ -3,6 +3,8 @@ package com.twinfang.sejongcampus.appadmin.application.controller;
 import com.twinfang.sejongcampus.admin.application.dto.request.SuspendRequest;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminMemberCountsResponse;
 import com.twinfang.sejongcampus.admin.application.service.AdminMemberService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.appadmin.application.dto.request.AppMemberSearchRequest;
 import com.twinfang.sejongcampus.appadmin.application.dto.response.AppMemberActivityResponse;
 import com.twinfang.sejongcampus.appadmin.application.dto.response.AppMemberResponse;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/app-admin/members")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.MEMBER_VIEW)
 public class AppAdminMemberController {
 
   private static final int PAGE_SIZE = 20;
@@ -53,11 +56,13 @@ public class AppAdminMemberController {
   }
 
   @GetMapping("/{id}/activities")
+  @AdminAccess(AdminPermission.MEMBER_ACTIVITY)
   public PagedModel<AppMemberActivityResponse> getActivities(@PathVariable UUID id, @RequestParam(defaultValue = "0") @Min(0) int page) {
     return new PagedModel<>(adminMemberService.getAppActivities(id, page, PAGE_SIZE).map(AppMemberActivityResponse::of));
   }
 
   @PostMapping("/{id}/suspensions")
+  @AdminAccess(AdminPermission.MEMBER_SUSPEND)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void suspend(@PathVariable UUID id, @Valid @RequestBody SuspendRequest request,
       @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
@@ -65,12 +70,14 @@ public class AppAdminMemberController {
   }
 
   @DeleteMapping("/{id}/photo")
+  @AdminAccess(AdminPermission.MEMBER_PHOTO)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void deletePhoto(@PathVariable UUID id, @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
     adminMemberService.deletePhoto(id, adminName);
   }
 
   @PostMapping("/suspensions/{id}/lift")
+  @AdminAccess(AdminPermission.MEMBER_SUSPEND)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void lift(@PathVariable long id, @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
     adminMemberService.lift(id, adminName);

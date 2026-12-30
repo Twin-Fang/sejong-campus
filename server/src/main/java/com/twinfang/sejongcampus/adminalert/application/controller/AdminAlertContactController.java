@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.adminalert.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.adminalert.application.dto.request.AlertContactRequest;
 import com.twinfang.sejongcampus.adminalert.application.dto.response.AlertContactsResponse;
 import com.twinfang.sejongcampus.adminalert.application.dto.response.AlertDeliveryResponse;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/alert-contacts")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.ALERT_CONTACT)
 public class AdminAlertContactController {
 
   private final AlertContactService alertContactService;

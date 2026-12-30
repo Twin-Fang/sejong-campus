@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.invite.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.invite.application.dto.request.InviteTakeBackRequest;
 import com.twinfang.sejongcampus.invite.application.dto.response.AdminInviteResponse;
 import com.twinfang.sejongcampus.invite.application.service.InviteService;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/invites")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.INVITE)
 public class AdminInviteController {
 
   private final InviteService inviteService;

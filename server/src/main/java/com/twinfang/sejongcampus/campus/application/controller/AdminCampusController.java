@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.campus.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.campus.application.dto.request.CampusEventUpdateRequest;
 import com.twinfang.sejongcampus.campus.application.dto.response.AdminCampusEventResponse;
 import com.twinfang.sejongcampus.campus.application.service.CampusService;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/campus/events")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.CAMPUS)
 public class AdminCampusController {
 
   private final CampusService campusService;

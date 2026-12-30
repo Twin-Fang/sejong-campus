@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.appadmin.application.controller;
 
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.appadmin.infrastructure.config.AppAdminFilter;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubApplicationStatusRequest;
 import com.twinfang.sejongcampus.club.application.service.AdminClubService;
@@ -53,6 +55,7 @@ public class AppAdminRequestController {
   private final FileDownload fileDownload;
 
   @GetMapping("/inquiries")
+  @AdminAccess(AdminPermission.INQUIRY)
   public PagedModel<AdminInquiryResponse> getInquiries(
       @RequestParam(required = false) InquiryType type,
       @RequestParam(defaultValue = "OPEN") InquiryStatus status,
@@ -62,33 +65,39 @@ public class AppAdminRequestController {
   }
 
   @GetMapping("/inquiries/{id}")
+  @AdminAccess(AdminPermission.INQUIRY)
   public AdminInquiryResponse getInquiry(@PathVariable UUID id) {
     return adminInquiryService.getInquiry(id);
   }
 
   @GetMapping("/inquiries/{id}/images/{fileId}/content")
+  @AdminAccess(AdminPermission.INQUIRY)
   public ResponseEntity<Resource> getInquiryImage(@PathVariable UUID id, @PathVariable UUID fileId) {
     return fileDownload.respond(adminInquiryService.getImage(id, fileId), CacheControl.noStore());
   }
 
   @PutMapping("/inquiries/{id}/status")
+  @AdminAccess(AdminPermission.INQUIRY)
   public AdminInquiryResponse changeInquiryStatus(@PathVariable UUID id, @Valid @RequestBody InquiryStatusRequest request,
       @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
     return adminInquiryService.changeStatus(id, request, adminName);
   }
 
   @PutMapping("/inquiries/{id}/answer")
+  @AdminAccess(AdminPermission.INQUIRY)
   public AdminInquiryResponse answerInquiry(@PathVariable UUID id, @Valid @RequestBody InquiryAnswerRequest request,
       @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
     return adminInquiryService.answer(id, request, adminName);
   }
 
   @GetMapping("/club-applications")
+  @AdminAccess(AdminPermission.CLUB)
   public List<PendingApplication> getClubApplications() {
     return adminClubService.getPending();
   }
 
   @PutMapping("/club-applications/{id}/status")
+  @AdminAccess(AdminPermission.CLUB)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void handleClubApplication(@PathVariable UUID id, @Valid @RequestBody ClubApplicationStatusRequest request,
       @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
@@ -96,6 +105,7 @@ public class AppAdminRequestController {
   }
 
   @GetMapping("/showcases")
+  @AdminAccess(AdminPermission.SHOWCASE)
   public PagedModel<AdminShowcaseResponse> getShowcaseApplications(
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
@@ -103,12 +113,14 @@ public class AppAdminRequestController {
   }
 
   @PutMapping("/showcases/{id}/status")
+  @AdminAccess(AdminPermission.SHOWCASE)
   public AdminShowcaseResponse handleShowcaseApplication(@PathVariable UUID id, @Valid @RequestBody ShowcaseStatusRequest request,
       @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
     return adminShowcaseService.handleApplication(id, request, adminName);
   }
 
   @GetMapping("/student-news")
+  @AdminAccess(AdminPermission.STUDENT_NEWS)
   public PagedModel<AdminStudentNewsResponse> getStudentNewsApplications(
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
@@ -116,11 +128,13 @@ public class AppAdminRequestController {
   }
 
   @GetMapping("/student-news/{id}/posters/{posterId}")
+  @AdminAccess(AdminPermission.STUDENT_NEWS)
   public ResponseEntity<Resource> getStudentNewsPoster(@PathVariable UUID id, @PathVariable UUID posterId) {
     return fileDownload.respond(adminStudentNewsService.getPoster(id, posterId), CacheControl.noStore());
   }
 
   @PutMapping("/student-news/{id}/status")
+  @AdminAccess(AdminPermission.STUDENT_NEWS)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void handleStudentNewsApplication(@PathVariable UUID id, @Valid @RequestBody StudentNewsActionRequest request,
       @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {

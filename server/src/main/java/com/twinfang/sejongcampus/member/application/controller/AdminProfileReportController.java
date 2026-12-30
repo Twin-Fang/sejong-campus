@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.member.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.community.application.dto.request.ReportHandleRequest;
 import com.twinfang.sejongcampus.member.application.dto.response.ReportedProfileResponse;
 import com.twinfang.sejongcampus.member.application.service.ProfileReportService;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/profile-reports")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.PROFILE_REPORT)
 public class AdminProfileReportController {
 
   private final ProfileReportService profileReportService;

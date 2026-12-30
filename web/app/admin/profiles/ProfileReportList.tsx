@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Button } from "@/components/Button";
 import { Avatar } from "@/components/Avatar";
 import { adminPhotoUrl, deleteMemberPhoto, getProfileReports, handleProfileReport, type ReportedProfile } from "@/lib/api";
 import { LINK_FIELDS } from "@/lib/introduction";
 import { toast, toastError } from "@/lib/toast";
+import { AdminLink as Link } from "../AdminLink";
 import { refreshPending } from "../AdminNav";
 import c from "../community/community.module.css";
 import s from "../notices/review.module.css";

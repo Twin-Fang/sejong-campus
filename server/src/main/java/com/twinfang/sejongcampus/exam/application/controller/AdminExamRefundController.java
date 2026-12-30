@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.exam.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.exam.application.dto.request.ExamRefundDecisionRequest;
 import com.twinfang.sejongcampus.exam.application.dto.response.ExamRefundResponse;
 import com.twinfang.sejongcampus.exam.application.service.ExamRefundService;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/exams/refunds")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.EXAM_REFUND)
 public class AdminExamRefundController {
 
   private final ExamRefundService refundService;

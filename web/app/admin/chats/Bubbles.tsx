@@ -1,11 +1,11 @@
 import { Badge } from "@mantine/core";
-import Link from "next/link";
 import { Attachments } from "@/components/community/Attachments";
 import { ReactionIcon } from "@/components/chat/Reactions";
 import { Sent } from "@/components/emoticon/Sent";
 import { adminChatPhotoUrl, REACTIONS, type AdminChatMessage } from "@/lib/api";
 import { chatTime } from "@/lib/chat";
 import { seoulDate } from "@/lib/when";
+import { AdminLink as Link } from "../AdminLink";
 import s from "./conversation.module.css";
 import { MOVES } from "./Log";
 import { Shared } from "./Shared";

@@ -2,6 +2,8 @@ package com.twinfang.sejongcampus.study.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminActionResponse;
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.study.application.dto.request.StudyReasonRequest;
 import com.twinfang.sejongcampus.study.application.dto.response.AdminStudyMemberResponse;
 import com.twinfang.sejongcampus.study.application.dto.response.AdminStudySessionResponse;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/study")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.STUDY)
 public class AdminStudyController {
 
   private final AdminStudyService adminStudyService;

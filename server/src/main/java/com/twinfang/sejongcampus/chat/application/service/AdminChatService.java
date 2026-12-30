@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.chat.application.service;
 
 import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatMessagesResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatMessagesResponse.Message;
@@ -20,6 +22,7 @@ import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -74,6 +77,28 @@ public class AdminChatService {
             message.shared() == null ? null : shares.getOrDefault(message.shared().id(), message.shared()),
             reactions.getOrDefault(message.id(), List.of()))).toList(),
         found.size() > MESSAGE_LIMIT);
+  }
+
+  @Transactional(readOnly = true)
+  public void requireRoomAccess(UUID roomId, CurrentAdmin admin) {
+    requireAccess(chatRepository.findKind(roomId), admin);
+  }
+
+  @Transactional(readOnly = true)
+  public void requireMessageAccess(UUID messageId, CurrentAdmin admin) {
+    requireAccess(chatRepository.findKindOfMessage(messageId), admin);
+  }
+
+  // 세종캠퍼스가 함께 있는 방은 그 일을 맡은 관리자도 본다. 학생끼리의 방은 채팅 보기 권한이 있어야 한다
+  private void requireAccess(Optional<ChatRoomKind> kind, CurrentAdmin admin) {
+    AdminPermission needed = switch (kind.orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND))) {
+      case SUPPORT_GROUP -> AdminPermission.SUPPORT;
+      case CLUB_LEADER_GROUP -> AdminPermission.CLUB_LEADER;
+      default -> AdminPermission.CHAT_VIEW;
+    };
+    if (!admin.has(needed) && !admin.has(AdminPermission.CHAT_VIEW)) {
+      throw new CustomException(ErrorCode.ADMIN_NO_PERMISSION);
+    }
   }
 
   @Transactional(readOnly = true)

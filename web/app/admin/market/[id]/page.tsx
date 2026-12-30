@@ -1,13 +1,13 @@
 "use client";
 
 import { Badge, Button, Paper, Table } from "@mantine/core";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Attachments } from "@/components/community/Attachments";
 import { adminFileUrl, getAdminMarketItem, setMarketItemHidden, type AdminMarketItem, type BookCondition } from "@/lib/api";
 import { CATEGORIES, gathered, labelOf, priceText, stateOf, typeOf, won } from "@/lib/market";
 import { toast, toastError } from "@/lib/toast";
+import { AdminLink as Link } from "../../AdminLink";
 import { refreshPending } from "../../AdminNav";
 import { Facts } from "../../members/[id]/Facts";
 import { Deleted } from "../../members/Deleted";

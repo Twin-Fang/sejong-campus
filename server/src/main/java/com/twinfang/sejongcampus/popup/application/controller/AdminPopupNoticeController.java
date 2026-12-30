@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.popup.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.popup.application.dto.response.AdminPopupNoticeResponse;
 import com.twinfang.sejongcampus.popup.application.dto.request.PopupNoticeRequest;
 import com.twinfang.sejongcampus.popup.application.service.PopupNoticeService;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/popup-notices")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.POPUP_NOTICE)
 public class AdminPopupNoticeController {
 
   private final PopupNoticeService popupNoticeService;

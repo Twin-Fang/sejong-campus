@@ -1,11 +1,12 @@
 "use client";
 
 import { Button, Paper, Progress } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Chip } from "@/components/Chip";
 import { getAnswerFeedbacks, getAnswerFeedbackSummary, type AnswerFeedback, type AnswerFeedbackReason, type AnswerRating } from "@/lib/api";
 import { FEEDBACK_REASONS } from "@/lib/answerFeedback";
+import { useAdmin } from "../adminMe";
+import { AdminLink as Link } from "../AdminLink";
 import a from "../admin.module.css";
 import d from "../dashboard.module.css";
 import { fullTime } from "../members/format";
@@ -32,6 +33,7 @@ function Share({ label, value, total }: { label: string; value: number; total: n
 const FewNote = ({ total }: { total: number }) => total < ENOUGH ? <p className={m.meta}>아직 {count(total)}이라 더 모은 뒤 판단하는 게 좋아요.</p> : null;
 
 function Summary({ data }: { data: Awaited<ReturnType<typeof getAnswerFeedbackSummary>> }) {
+  const { owner } = useAdmin();
   const { likes, dislikes, reasons, comparing, currentChosen, candidateChosen } = data;
   const rated = likes + dislikes, chosen = currentChosen + candidateChosen;
   const unexplained = dislikes - Object.values(reasons).reduce((sum, n) => sum + n, 0);
@@ -65,7 +67,7 @@ function Summary({ data }: { data: Awaited<ReturnType<typeof getAnswerFeedbackSu
             <FewNote total={chosen} />
           </> : <p className={d.empty}>비교하고 있어요. 학생이 답을 고르면 여기에 보여요</p>}
         {/* 답변 지침이 있는 "AI 답변"은 설정에서 처음 열리는 묶음이다 */}
-        <Button component={Link} href="/admin/settings" variant="default" mt={16}>답변 지침 고치기</Button>
+        {owner ? <Button component={Link} href="/admin/settings" variant="default" mt={16}>답변 지침 고치기</Button> : null}
       </Paper>
     </div>
   );

@@ -21,6 +21,7 @@ import '../../../market/presentation/widgets/form_fields.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../../notice/presentation/notice_labels.dart';
 import '../../domain/entities/admin_member.dart';
+import '../../domain/entities/admin_permission.dart';
 import '../providers/admin_providers.dart';
 import '../widgets/admin_paged.dart';
 import '../widgets/admin_parts.dart';
@@ -185,6 +186,8 @@ class _AdminMemberPageState extends ConsumerState<AdminMemberPage> with AdminAct
   );
 
   Widget _page(MemberDetail member) {
+    final me = ref.watch(adminMeProvider).value;
+    bool can(AdminPermission permission) => me?.can(permission) ?? false;
     final active = member.suspensions.where((suspension) => suspension.isActive).toList();
     final past = member.suspensions.where((suspension) => !suspension.isActive).toList();
     return AdminScaffold(
@@ -194,12 +197,14 @@ class _AdminMemberPageState extends ConsumerState<AdminMemberPage> with AdminAct
         await ref.refresh(adminMemberProvider(widget.id).future).then((_) {}, onError: (_) {});
       },
       footer: [
-        AppButton(label: '메시지 보내기', onPressed: () => context.push('/admin/support/${widget.id}')),
-        AppButton(
-          label: '정지하기',
-          neutral: true,
-          onPressed: isBusy ? null : () => context.push('/admin/members/${widget.id}/suspend'),
-        ),
+        if (can(AdminPermission.support))
+          AppButton(label: '메시지 보내기', onPressed: () => context.push('/admin/support/${widget.id}')),
+        if (can(AdminPermission.memberSuspend))
+          AppButton(
+            label: '정지하기',
+            neutral: true,
+            onPressed: isBusy ? null : () => context.push('/admin/members/${widget.id}/suspend'),
+          ),
       ],
       children: [
         if (member.photo case final photo?)
@@ -209,7 +214,8 @@ class _AdminMemberPageState extends ConsumerState<AdminMemberPage> with AdminAct
               spacing: AppSpace.s12,
               children: [
                 AvatarImage((character: Avatar.gate, photo: photo), size: AppSize.avatarRow),
-                AppLinkButton(label: '사진 지우기', onPressed: isBusy ? null : () => _deletePhoto(member)),
+                if (can(AdminPermission.memberPhoto))
+                  AppLinkButton(label: '사진 지우기', onPressed: isBusy ? null : () => _deletePhoto(member)),
               ],
             ),
           ),
@@ -234,11 +240,9 @@ class _AdminMemberPageState extends ConsumerState<AdminMemberPage> with AdminAct
             title: suspension.reason,
             note: _period(suspension),
             isAlarm: true,
-            action: AppButton(
-              label: '정지 풀기',
-              neutral: true,
-              onPressed: isBusy ? null : () => _lift(member, suspension),
-            ),
+            action: can(AdminPermission.memberSuspend)
+                ? AppButton(label: '정지 풀기', neutral: true, onPressed: isBusy ? null : () => _lift(member, suspension))
+                : null,
           ),
         if (past.isNotEmpty) ...[
           const AdminHeading('지난 정지'),
@@ -250,28 +254,30 @@ class _AdminMemberPageState extends ConsumerState<AdminMemberPage> with AdminAct
             const Divider(),
           ],
         ],
-        const SizedBox(height: AppSpace.s8),
-        const SectionGap(),
-        const AdminHeading('활동'),
-        ...pagedRows(
-          pages: [
-            for (var page = 0; page < _pages; page++)
-              ref.watch(adminMemberActivitiesProvider((id: widget.id, page: page))),
-          ],
-          empty: '글이나 댓글을 쓰면 여기에 보여요',
-          row: (activity) => _Record(
-            title: activity.title,
-            body: activity.content,
-            lines: [
-              '${_fullTime(activity.at)} · ${activity.action}',
-              ?activity.detail,
-              if (activity.deletedAt case final at?) '학생이 ${_fullTime(at)}에 지웠어요',
+        if (can(AdminPermission.memberActivity)) ...[
+          const SizedBox(height: AppSpace.s8),
+          const SectionGap(),
+          const AdminHeading('활동'),
+          ...pagedRows(
+            pages: [
+              for (var page = 0; page < _pages; page++)
+                ref.watch(adminMemberActivitiesProvider((id: widget.id, page: page))),
             ],
+            empty: '글이나 댓글을 쓰면 여기에 보여요',
+            row: (activity) => _Record(
+              title: activity.title,
+              body: activity.content,
+              lines: [
+                '${_fullTime(activity.at)} · ${activity.action}',
+                ?activity.detail,
+                if (activity.deletedAt case final at?) '학생이 ${_fullTime(at)}에 지웠어요',
+              ],
+            ),
+            onMore: () => setState(() => _pages++),
+            onRetry: () => ref.invalidate(adminMemberActivitiesProvider((id: widget.id, page: _pages - 1))),
           ),
-          onMore: () => setState(() => _pages++),
-          onRetry: () => ref.invalidate(adminMemberActivitiesProvider((id: widget.id, page: _pages - 1))),
-        ),
-        const AdminNote('성적, 다른 학생과의 채팅, AI 질문을 보거나 탈퇴시키는 일은 웹 관리자 페이지에서 할 수 있어요.'),
+        ],
+        if (me?.isOwner ?? false) const AdminNote('성적, 다른 학생과의 채팅, AI 질문을 보거나 탈퇴시키는 일은 웹 관리자 페이지에서 할 수 있어요.'),
       ],
     );
   }

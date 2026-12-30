@@ -10,11 +10,14 @@ import com.twinfang.sejongcampus.admin.application.dto.response.AdminMemberSumma
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminQuestionResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.MemberActivityResponse;
 import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
 import com.twinfang.sejongcampus.admin.core.MemberActivityKind;
 import com.twinfang.sejongcampus.admin.core.MemberSeen;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminMemberRepository;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.MemberActivityRepository;
+import com.twinfang.sejongcampus.appadmin.infrastructure.repository.AppAdminRepository;
 import com.twinfang.sejongcampus.auth.application.service.LoginAttemptLimiter;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
@@ -68,6 +71,7 @@ public class AdminMemberService {
   private final SuspensionRepository suspensionRepository;
   private final AdminMemberRepository adminMemberRepository;
   private final AdminActionRepository adminActionRepository;
+  private final AppAdminRepository appAdminRepository;
   private final MemberActivityRepository memberActivityRepository;
   private final FileService fileService;
 
@@ -106,11 +110,20 @@ public class AdminMemberService {
     return found.map(history -> AdminQuestionResponse.of(history, members.get(history.getMemberId())));
   }
 
-  /** memberId가 null이면 모든 학생의 최근 활동이다. deletedOnly면 학생이 지운 것만 준다 */
+  /** memberId가 null이면 모든 학생의 최근 활동이다. deletedOnly면 학생이 지운 것만 준다. 관리자가 볼 수 없는 종류는 뺀다 */
   @Transactional(readOnly = true)
-  public Page<MemberActivityResponse> getMemberActivities(UUID memberId, MemberActivityKind kind, boolean deletedOnly, int page, int size) {
+  public Page<MemberActivityResponse> getMemberActivities(UUID memberId, CurrentAdmin admin, MemberActivityKind kind, boolean deletedOnly, int page, int size) {
+    Set<MemberActivityKind> visible = EnumSet.allOf(MemberActivityKind.class);
+    visible.removeIf(it -> it.getPermission() != null && !admin.has(it.getPermission()));
+    // 신고에는 신고한 AI 질문의 내용도 들어 있다
+    if (!admin.has(AdminPermission.QUESTION_VIEW)) {
+      visible.remove(MemberActivityKind.REPORT);
+    }
+    if (kind != null && !visible.contains(kind)) {
+      throw new CustomException(ErrorCode.ADMIN_NO_PERMISSION);
+    }
     Page<MemberActivityResponse> found = memberActivityRepository.find(memberId,
-        kind == null ? EnumSet.allOf(MemberActivityKind.class) : Set.of(kind), deletedOnly, PageRequest.of(page, size));
+        kind == null ? visible : Set.of(kind), deletedOnly, PageRequest.of(page, size));
     Map<UUID, List<FileResponse>> files = fileService.findKept(found.stream().map(MemberActivityResponse::targetId).filter(Objects::nonNull).toList());
     return found.map(activity -> activity.targetId() == null ? activity : activity.withFiles(files.getOrDefault(activity.targetId(), List.of())));
   }
@@ -139,6 +152,10 @@ public class AdminMemberService {
 
   public void suspend(UUID memberId, SuspendRequest request, String admin) {
     String studentId = findMember(memberId).getStudentId();
+    // 정지하면 관리자로도 들어올 수 없어, 다른 관리자가 최고 관리자를 내보내는 길이 된다
+    if (appAdminRepository.findAdmin(memberId).filter(CurrentAdmin::owner).isPresent()) {
+      throw new CustomException(ErrorCode.APP_ADMIN_OWNER);
+    }
     String reason = request.reason().strip();
     Instant endsAt = request.days() == null ? null : Instant.now().plus(Duration.ofDays(request.days()));
     suspensionRepository.liftActive(studentId, request.scope(), admin);

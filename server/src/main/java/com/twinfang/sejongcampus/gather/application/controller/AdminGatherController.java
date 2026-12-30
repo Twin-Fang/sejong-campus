@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.gather.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.gather.application.dto.request.GatherHiddenRequest;
 import com.twinfang.sejongcampus.gather.application.dto.response.AdminGatherDetailResponse;
 import com.twinfang.sejongcampus.gather.application.dto.response.AdminGatherItemResponse;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/gatherings")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.GATHER)
 public class AdminGatherController {
 
   private final AdminGatherService gatherService;

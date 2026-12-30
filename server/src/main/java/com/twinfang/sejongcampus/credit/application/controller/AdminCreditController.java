@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.credit.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.credit.application.dto.request.CreditAdjustRequest;
 import com.twinfang.sejongcampus.credit.application.dto.request.CreditGrantRequest;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditMemberResponse;
@@ -35,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/credits")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.CREDIT_VIEW)
 public class AdminCreditController {
 
   private final CreditService creditService;
@@ -52,6 +55,7 @@ public class AdminCreditController {
   }
 
   @PostMapping("/grants")
+  @AdminAccess(AdminPermission.CREDIT_ADJUST)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void grantToAll(@Valid @RequestBody CreditGrantRequest request, @AuthenticationPrincipal Jwt jwt) {
     creditService.grantToAll(request, adminAuthService.displayName(jwt.getSubject()));
@@ -74,6 +78,7 @@ public class AdminCreditController {
   }
 
   @PostMapping("/members/{memberId}/adjustments")
+  @AdminAccess(AdminPermission.CREDIT_ADJUST)
   public CreditResponse adjust(@PathVariable UUID memberId, @Valid @RequestBody CreditAdjustRequest request,
       @AuthenticationPrincipal Jwt jwt) {
     return creditService.adjust(memberId, request, adminAuthService.displayName(jwt.getSubject()));

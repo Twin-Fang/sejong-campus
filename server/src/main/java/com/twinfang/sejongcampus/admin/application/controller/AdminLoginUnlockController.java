@@ -4,6 +4,8 @@ import com.twinfang.sejongcampus.admin.application.dto.request.LoginUnlockReques
 import com.twinfang.sejongcampus.admin.application.dto.response.LoginUnlockResponse;
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
 import com.twinfang.sejongcampus.admin.application.service.AdminMemberService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.LOGIN_UNLOCK)
 public class AdminLoginUnlockController {
 
   private final AdminMemberService adminMemberService;

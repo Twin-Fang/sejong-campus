@@ -32,6 +32,8 @@ public class AdminSession {
   private static final Duration LIFETIME = Duration.ofHours(12);
   private static final String ROLE_CLAIM = "role";
   private static final String ROLE = "admin";
+  // 권한을 확인하지 않는 이전 버전의 서버가 이 토큰을 받지 않게 역할의 이름을 나눈다
+  private static final String STUDENT_ROLE = "student-admin";
 
   private final boolean secureCookie;
   private final JwtEncoder encoder;
@@ -43,7 +45,7 @@ public class AdminSession {
     SecretKey key = new SecretKeySpec(mac.doFinal(ROLE.getBytes(StandardCharsets.UTF_8)), "HmacSHA256");
     NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
     jwtDecoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
-        JwtValidators.createDefault(), new JwtClaimValidator<String>(ROLE_CLAIM, ROLE::equals)));
+        JwtValidators.createDefault(), new JwtClaimValidator<String>(ROLE_CLAIM, role -> ROLE.equals(role) || STUDENT_ROLE.equals(role))));
     this.decoder = jwtDecoder;
     this.encoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));
     this.secureCookie = authProperties.secureCookie();
@@ -53,11 +55,11 @@ public class AdminSession {
     return decoder;
   }
 
-  public String issueCookie(String username) {
+  public String issueCookie(String subject) {
     Instant issuedAt = Instant.now();
     JwtClaimsSet claims = JwtClaimsSet.builder()
-        .subject(username)
-        .claim(ROLE_CLAIM, ROLE)
+        .subject(subject)
+        .claim(ROLE_CLAIM, AdminAuthService.memberId(subject).isPresent() ? STUDENT_ROLE : ROLE)
         .issuedAt(issuedAt)
         .expiresAt(issuedAt.plus(LIFETIME))
         .build();

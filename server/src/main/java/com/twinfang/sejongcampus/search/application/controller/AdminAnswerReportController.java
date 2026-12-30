@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.search.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.search.application.dto.request.AnswerReportStatusRequest;
 import com.twinfang.sejongcampus.search.application.dto.response.AnswerReportResponse;
 import com.twinfang.sejongcampus.search.application.service.AnswerReportService;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/answer-reports")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.ANSWER_REPORT)
 public class AdminAnswerReportController {
 
   private final AnswerReportService answerReportService;

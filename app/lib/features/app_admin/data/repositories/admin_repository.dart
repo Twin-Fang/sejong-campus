@@ -8,6 +8,7 @@ import '../../../notice/data/repositories/guard_request.dart';
 import '../../../review/domain/entities/course_review.dart' show Paged;
 import '../../domain/entities/admin.dart';
 import '../../domain/entities/admin_member.dart';
+import '../../domain/entities/admin_permission.dart';
 import '../../domain/entities/admin_report.dart';
 import '../../domain/entities/admin_support.dart';
 import '../models/admin_models.dart';
@@ -42,6 +43,8 @@ class AdminRepository {
 
   /// 본인을 확인하고 관리 화면을 열 때마다 알린다.
   Future<void> visit() => _guard(() => _dio.post<void>('$adminRoot/visits'));
+
+  Future<AdminMe> getMe() => _guard(() async => adminMeFromJson(await _getJson('/me')));
 
   Future<AdminPending> getPending() => _guard(() async => pendingFromJson(await _getJson('/pending')));
 

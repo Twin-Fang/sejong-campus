@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.coursealias.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.coursealias.application.dto.request.CourseAliasRequest;
 import com.twinfang.sejongcampus.coursealias.application.dto.response.CourseAliasResponse;
 import com.twinfang.sejongcampus.coursealias.application.service.CourseAliasService;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/course-aliases")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.COURSE_ALIAS)
 public class AdminCourseAliasController {
 
   private final CourseAliasService aliasService;

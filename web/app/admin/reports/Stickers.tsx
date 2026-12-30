@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { deleteReportedFeed, handleReport, type AdminSticker } from "@/lib/api";
+import { AdminLink as Link } from "../AdminLink";
 import c from "../community/community.module.css";
 import { Deleted } from "../members/Deleted";
 import { formatTime } from "../settings/formatTime";

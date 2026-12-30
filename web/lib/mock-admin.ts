@@ -1,4 +1,5 @@
 // 관리자 API의 고정 응답. 로그인했는지는 sessionStorage의 표시 하나로만 둔다. 설정 값은 새로 고치면 처음으로 돌아간다.
+import { PERMISSION_GROUPS, type AdminPermission } from "./adminPermissions";
 import { ApiError, type AdminDashboard, type Setting, type SettingHistory } from "./api";
 
 export const wait = <T,>(value: T) => new Promise<T>((r) => setTimeout(() => r(value), 300));
@@ -35,7 +36,7 @@ let settings: Setting[] = [
 const ADMIN = "cg_mock_admin";
 export function getAdminMe() {
   const username = sessionStorage.getItem(ADMIN);
-  return username ? wait({ username }) : fail(401, "UNAUTHORIZED", "로그인해 주세요.");
+  return username ? wait({ username, owner: true, emergency: true, permissions: PERMISSION_GROUPS.flatMap((g) => g.items.map((it) => it.key)) as AdminPermission[] }) : fail(401, "UNAUTHORIZED", "로그인해 주세요.");
 }
 // 아이디 wrong은 틀린 계정 화면을 보려고 둔 것이고, 비밀번호는 확인하지 않는다
 export const adminLogin: (username: string, password: string) => Promise<void> = (username) => {

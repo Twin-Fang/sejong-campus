@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.studentnews.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.community.application.dto.response.CreatedResponse;
 import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
@@ -38,6 +40,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/admin/student-news")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.STUDENT_NEWS)
 public class AdminStudentNewsController {
 
   private final AdminStudentNewsService adminStudentNewsService;
@@ -58,6 +61,7 @@ public class AdminStudentNewsController {
   }
 
   @GetMapping("/reports")
+  @AdminAccess(AdminPermission.STUDENT_NEWS_REPORT)
   public PagedModel<ReportedStudentNewsResponse> getReported(
       @RequestParam(defaultValue = "true") boolean open,
       @RequestParam(defaultValue = "0") @Min(0) int page,
@@ -66,11 +70,13 @@ public class AdminStudentNewsController {
   }
 
   @GetMapping("/{id}")
+  @AdminAccess({AdminPermission.STUDENT_NEWS, AdminPermission.STUDENT_NEWS_REPORT})
   public AdminStudentNewsResponse getOne(@PathVariable UUID id) {
     return adminStudentNewsService.getOne(id);
   }
 
   @GetMapping("/{id}/posters/{posterId}")
+  @AdminAccess({AdminPermission.STUDENT_NEWS, AdminPermission.STUDENT_NEWS_REPORT})
   public ResponseEntity<Resource> getPoster(@PathVariable UUID id, @PathVariable UUID posterId) {
     return fileDownload.respond(adminStudentNewsService.getPoster(id, posterId), CacheControl.noStore());
   }
@@ -95,6 +101,7 @@ public class AdminStudentNewsController {
   }
 
   @PutMapping("/{id}/status")
+  @AdminAccess({AdminPermission.STUDENT_NEWS, AdminPermission.STUDENT_NEWS_REPORT})
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void handle(@PathVariable UUID id, @Valid @RequestBody StudentNewsActionRequest request, @AuthenticationPrincipal Jwt jwt) {
     adminStudentNewsService.handle(id, request, name(jwt));

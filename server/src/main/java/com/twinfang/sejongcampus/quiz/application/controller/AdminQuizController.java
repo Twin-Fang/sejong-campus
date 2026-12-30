@@ -2,6 +2,8 @@ package com.twinfang.sejongcampus.quiz.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminActionResponse;
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import com.twinfang.sejongcampus.quiz.application.dto.request.QuizCloseRequest;
 import com.twinfang.sejongcampus.quiz.application.dto.response.AdminQuizDetailResponse;
@@ -31,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/quizzes")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.QUIZ)
 public class AdminQuizController {
 
   private final AdminQuizService quizService;

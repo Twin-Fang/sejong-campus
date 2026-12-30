@@ -1,10 +1,10 @@
 "use client";
 
 import { Button, Checkbox, Modal, Table, TextInput } from "@mantine/core";
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { deleteAlertContact, getAlertContacts, saveAlertContact, testAlertContact, type AlertContact, type AlertContactInput, type AlertDelivery } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
+import { AdminLink as Link } from "../AdminLink";
 import s from "../members/members.module.css";
 import { useFail, useLoad } from "../useLoad";
 

@@ -4,13 +4,14 @@ import { Button, Modal, NumberInput, TextInput } from "@mantine/core";
 import { useState, type FormEvent } from "react";
 import { getCreditSummary, grantCreditToAll } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
+import { useAdmin } from "../adminMe";
 import { useFail, useLoad } from "../useLoad";
 import s from "./credits.module.css";
 import { number } from "./HistoryTable";
 
 /** 크레딧 현황과 모든 회원에게 지급하기. 되돌릴 수 없어 받을 회원 수를 보여 주고 한 번 더 묻는다. */
 export function Summary({ onGranted }: { onGranted: () => void }) {
-  const fail = useFail();
+  const fail = useFail(), { can } = useAdmin();
   const { data, error, reload } = useLoad(getCreditSummary);
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState<number | string>("");
@@ -41,7 +42,7 @@ export function Summary({ onGranted }: { onGranted: () => void }) {
   return (
     <div className={s.summary}>
       <dl>{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-      <Button variant="default" onClick={() => setOpen(true)}>모든 회원에게 지급</Button>
+      {can("CREDIT_ADJUST") ? <Button variant="default" onClick={() => setOpen(true)}>모든 회원에게 지급</Button> : null}
       <Modal opened={open} onClose={() => setOpen(false)} title={`회원 ${number(data.memberCount)}명에게 지급할까요?`} centered closeButtonProps={{ "aria-label": "닫기" }}>
         <form className={s.grant} onSubmit={(e) => void grant(e)}>
           <p>한 번 지급하면 한꺼번에 회수할 수 없어요.</p>

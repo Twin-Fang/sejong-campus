@@ -2,6 +2,8 @@ package com.twinfang.sejongcampus.admin.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.dto.response.UsageResponse;
 import com.twinfang.sejongcampus.admin.application.service.UsageService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/usage")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.USAGE)
 public class AdminUsageController {
 
   private final UsageService usageService;

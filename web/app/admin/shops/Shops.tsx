@@ -1,10 +1,10 @@
 "use client";
 
 import { Badge, Button, Select, Table, TextInput } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getAdminShopAreas, getAdminShops, type AdminShop, type AdminShopState } from "@/lib/api";
 import { kindOf } from "@/lib/shop";
+import { AdminLink as Link } from "../AdminLink";
 import m from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
 import { useLoad } from "../useLoad";

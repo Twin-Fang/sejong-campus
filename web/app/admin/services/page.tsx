@@ -1,11 +1,11 @@
 "use client";
 
 import { Button, Modal, SegmentedControl, Table, Textarea, TextInput } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState, type FormEvent } from "react";
 import { adminFileUrl, createShowcaseAd, deleteShowcaseAd, getAdminShowcases, putShowcaseAd, putShowcaseStatus, type AdminShowcase, type ShowcaseAd, type ShowcaseStatus } from "@/lib/api";
 import { categoryLabel, STATUS_LABELS } from "@/lib/showcase";
 import { toast, toastError } from "@/lib/toast";
+import { AdminLink as Link } from "../AdminLink";
 import { Deleted } from "../members/Deleted";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";

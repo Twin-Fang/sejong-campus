@@ -1,13 +1,13 @@
 "use client";
 
 import { Button } from "@mantine/core";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Chip } from "@/components/Chip";
 import { adminPhotoUrl, supportApi, type SupportRoom } from "@/lib/api";
 import { roomTime } from "@/lib/chat";
+import { AdminLink as Link } from "../AdminLink";
 import { useRefresh } from "../chats/Conversation";
 import { useLoad } from "../useLoad";
 import { RefreshList } from "./refreshList";

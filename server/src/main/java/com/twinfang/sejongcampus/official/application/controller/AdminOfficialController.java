@@ -2,6 +2,8 @@ package com.twinfang.sejongcampus.official.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminActionResponse;
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.community.application.dto.response.CreatedResponse;
 import com.twinfang.sejongcampus.feed.application.service.AdminFeedService;
 import com.twinfang.sejongcampus.feed.core.FeedTarget;
@@ -39,6 +41,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/admin/official-accounts")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.OFFICIAL)
 public class AdminOfficialController {
 
   private final AdminOfficialService officialService;
@@ -46,6 +49,7 @@ public class AdminOfficialController {
   private final AdminAuthService adminAuthService;
 
   @GetMapping
+  @AdminAccess({AdminPermission.OFFICIAL, AdminPermission.STUDENT_NEWS, AdminPermission.SHOP})
   public List<AdminOfficialResponse> getAccounts() {
     return officialService.getAccounts();
   }

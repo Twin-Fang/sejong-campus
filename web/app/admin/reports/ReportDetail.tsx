@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { Attachments } from "@/components/community/Attachments";
 import { Button } from "@/components/Button";
@@ -9,6 +8,7 @@ import { Dialog } from "@/components/Dialog";
 import { Sent } from "@/components/emoticon/Sent";
 import { Icon } from "@/components/Icon";
 import { deleteReportedFeed, handleReport, isFeedTarget, reportedFileUrl, suspendMember, type ChatRoomKind, type ReportedContent, type ReportedMessage } from "@/lib/api";
+import { AdminLink as Link } from "../AdminLink";
 import s from "../notices/review.module.css";
 import { formatTime } from "../settings/formatTime";
 import { Deleted } from "../members/Deleted";

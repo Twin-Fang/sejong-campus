@@ -1,11 +1,11 @@
 "use client";
 
 import { Button, SegmentedControl, Table } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Poster } from "@/components/studentNews/Poster";
 import { adminStudentNewsPosterUrl, getAdminStudentNewsList, getStudentNewsCounts, type StudentNewsTab } from "@/lib/api";
 import { hostName, kindLabel, periodText } from "@/lib/studentNews";
+import { AdminLink as Link } from "../AdminLink";
 import { when } from "../kstInput";
 import m from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";

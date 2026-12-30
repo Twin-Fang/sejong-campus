@@ -1,10 +1,11 @@
 "use client";
 
 import { Button, Modal, Table } from "@mantine/core";
-import Link from "next/link";
 import { useState } from "react";
 import { getAdminPayments, getProductSales, refundPaymentByAdmin, type AdminPayment, type CreditProduct } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
+import { useAdmin } from "../adminMe";
+import { AdminLink as Link } from "../AdminLink";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
@@ -15,7 +16,7 @@ const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 
 /** 결제 내역과 상품별 판매 비율. 환불하면 쓰지 않은 산 크레딧만큼 돌려준다. */
 export default function PaymentsPage() {
-  const fail = useFail();
+  const fail = useFail(), { owner, can } = useAdmin();
   const { data: sales, reload: reloadSales } = useLoad(getProductSales);
   const [asking, setAsking] = useState<{ payment: AdminPayment; reload: () => void } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,7 +40,7 @@ export default function PaymentsPage() {
   }
   return (
     <>
-      <p>상품과 가격, 결제 키는 <Link href="/admin/settings">설정</Link>의 크레딧 상품에서 바꿔요.</p>
+      {owner ? <p>상품과 가격, 결제 키는 <Link href="/admin/settings">설정</Link>의 크레딧 상품에서 바꿔요.</p> : null}
       {total ? (
         <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder mb="lg">
           <Table.Thead><Table.Tr><Table.Th>상품</Table.Th><Table.Th>판매 비율</Table.Th><Table.Th>결제</Table.Th><Table.Th>환불</Table.Th></Table.Tr></Table.Thead>
@@ -59,7 +60,7 @@ export default function PaymentsPage() {
                     <Table.Td>{PRODUCT[x.product]} · {x.credit.toLocaleString("ko-KR")}크레딧</Table.Td>
                     <Table.Td>{won(x.amount)}</Table.Td>
                     <Table.Td>
-                      {x.status === "PAID" ? <Button size="compact-md" variant="default" onClick={() => setAsking({ payment: x, reload })}>환불하기</Button>
+                      {x.status === "PAID" ? can("PAYMENT_REFUND") ? <Button size="compact-md" variant="default" onClick={() => setAsking({ payment: x, reload })}>환불하기</Button> : "결제했어요"
                         : x.status === "REFUNDING" ? "환불을 확인하고 있어요"
                         : <>{won(x.refundAmount)} 환불{x.refundedAt ? <><br />{fullTime(x.refundedAt)} · {x.refundBy ?? "학생이 직접"}</> : null}</>}
                     </Table.Td>

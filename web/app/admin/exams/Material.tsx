@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { adminExamFileUrl, type AdminExam } from "@/lib/api";
 import { kindLabel } from "@/lib/exam";
+import { AdminLink as Link } from "../AdminLink";
 
 /** 족보 하나의 과목, 설명, 파일. 신고와 다시 올린 자료의 목록이 같이 쓴다. */
 export const Material = ({ of: { exam, description, files } }: { of: AdminExam }) => (
