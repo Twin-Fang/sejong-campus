@@ -98,6 +98,9 @@ class AppColors {
   static const artPurple = Color(0xFFEFEAFE);
   static const artGreen = Color(0xFFD9F6E9);
 
+  /// 공부 기록과 순위의 막대. 고른 날과 내 것은 크림슨이다.
+  static const bar = Color(0xFFDCDEE3);
+
   /// 크림슨이나 지도의 번호처럼 진한 색 위에 얹는 글자와 아이콘.
   static const onSolid = Color(0xFFFFFFFF);
 }
