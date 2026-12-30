@@ -32,7 +32,6 @@ export function SchoolConnect({ onConnected, inline = false, head }: { onConnect
       <p className={a.sub}>학교와 연결이 끊겼어요. 비밀번호를 넣으면 이어서 할 수 있어요.</p>
       <form className={s.form} noValidate onSubmit={submit}>
         <TextField label="포털 비밀번호" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        <p className={s.hint}>비밀번호는 암호화해서 보관하고, 학교에서 내 정보를 받을 때만 써요.</p>
         <Button type="submit" variant="main" disabled={busy}>{busy ? "연결하고 있어요" : "연결하고 계속하기"}</Button>
       </form>
     </div>

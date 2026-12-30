@@ -85,7 +85,6 @@ function ReceiveForm({ label, busy, onBusy, onReceived }: { label: string; busy:
     <form className={a.receive} noValidate onSubmit={submit}>
       <TextField label="포털 비밀번호" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       <Button type="submit" variant="main" disabled={busy !== null}>{busy === "receive" ? "받는 중이에요" : label}</Button>
-      <p className={a.note}>비밀번호는 암호화해서 보관하고, 학교에서 내 정보를 받을 때만 써요.</p>
     </form>
   );
 }
