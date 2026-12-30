@@ -19,6 +19,7 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
     { href: "/registration", label: "수강신청 연습", icon: "registration", about: "실제 화면처럼 미리 해 봐요", keywords: "수강 신청 티켓팅 매크로" },
     { href: "/reviews", label: "강의평", icon: "reviews", about: "먼저 들은 학생의 평가를 봐요", keywords: "강의 평가 교수 후기 꿀강 별점" },
     { href: "/reviews/evaluation", label: "학교 강의평가", icon: "evaluation", isNew: true, about: "학교 강의평가를 한 번에 끝내요", keywords: "강평 만족도 강의의견 교수" },
+    { href: "/study-timer", label: "공부 타이머", icon: "studyTimer", isNew: true, about: "공부한 시간을 재고 순위를 봐요", keywords: "스톱워치 열공 집중 시간 재기 기록 랭킹 친구 학과 학년" },
     { href: "/exams", label: "족보", icon: "exams", about: "시험 자료를 보고 올려요", keywords: "기출 중간고사 기말고사 문제" },
     { href: "/quizzes", label: "퀴즈", icon: "quiz", isNew: true, about: "문제를 만들고 다 함께 풀어요", keywords: "카훗 문제 풀기 시험 공부 스터디 복습 쪽지 시험 OX 객관식 단답형 방 코드 AI 연결 Claude ChatGPT" },
     { href: "/classrooms", label: "공간 예약", icon: "classroom", about: "빈 강의실과 스터디룸을 찾아 예약해요", keywords: "자리 라운지 S-Lounge 회의실 팀플 도서관 학술정보원" },
