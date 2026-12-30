@@ -15,6 +15,7 @@ import com.twinfang.sejongcampus.club.infrastructure.repository.ClubJoinRequestR
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubPostRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRecruitApplicationRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRecruitInterviewRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
@@ -33,6 +34,7 @@ public class MyClubService {
   private final ClubPostRepository postRepository;
   private final ClubApplicationRepository applicationRepository;
   private final ClubRecruitApplicationRepository recruitApplicationRepository;
+  private final ClubRecruitInterviewRepository interviewRepository;
   private final ClubMemberRepository clubMemberRepository;
   private final ClubJoinRequestRepository joinRequestRepository;
   private final ClubService clubService;
@@ -127,6 +129,9 @@ public class MyClubService {
     if (post.changesForm(request) && recruitApplicationRepository.existsByPostId(postId)) {
       throw new CustomException(ErrorCode.CLUB_RECRUIT_STARTED);
     }
+    if (post.changesProcess(request) && isSelecting(postId)) {
+      throw new CustomException(ErrorCode.CLUB_RECRUIT_PROCESS_STARTED);
+    }
     boolean periodChanged = post.changesPeriod(request);
     post.update(request);
     if (periodChanged) {
@@ -139,7 +144,7 @@ public class MyClubService {
   void deletePost(UUID clubId, UUID postId) {
     clubMemberRepository.lock(clubId);
     ClubPost post = findPost(clubId, postId);
-    if (recruitApplicationRepository.existsByPostIdAndResultSentAtIsNull(postId)) {
+    if (recruitApplicationRepository.existsByPostIdAndResultSentAtIsNullAndWithdrawnAtIsNull(postId)) {
       throw new CustomException(ErrorCode.CLUB_RECRUIT_RESULT_FIRST);
     }
     joinSwitch.leave(post);
@@ -151,6 +156,12 @@ public class MyClubService {
     } else {
       postRepository.delete(post);
     }
+  }
+
+  /** 결과를 하나라도 보냈거나 면접 시간을 열었는지. 그 뒤로는 뽑는 방식을 바꾸지 않는다 */
+  private boolean isSelecting(UUID postId) {
+    return interviewRepository.existsById(postId) || recruitApplicationRepository.existsByPostIdAndResultSentAtIsNotNull(postId)
+        || recruitApplicationRepository.existsByPostIdAndDocumentPassedAtIsNotNull(postId);
   }
 
   private ClubPost findPost(UUID clubId, UUID postId) {

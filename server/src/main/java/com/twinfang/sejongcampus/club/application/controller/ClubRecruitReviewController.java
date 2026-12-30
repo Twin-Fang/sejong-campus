@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.club.application.controller;
 
 import com.twinfang.sejongcampus.club.application.dto.request.RecruitDecisionRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.RecruitMemoRequest;
+import com.twinfang.sejongcampus.club.application.dto.request.RecruitResultRequest;
 import com.twinfang.sejongcampus.club.application.dto.response.RecruitApplicationResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.RecruitApplicationsResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.RecruitResultSentResponse;
@@ -64,8 +65,9 @@ public class ClubRecruitReviewController {
 
   /** 정했지만 아직 알리지 않은 지원자에게 결과를 보낸다 */
   @PostMapping("/send")
-  public RecruitResultSentResponse sendResults(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID clubId, @PathVariable UUID postId) {
-    return reviewService.sendResults(clubId, postId, memberId(jwt));
+  public RecruitResultSentResponse sendResults(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID clubId, @PathVariable UUID postId,
+      @Valid @RequestBody(required = false) RecruitResultRequest request) {
+    return reviewService.sendResults(clubId, postId, memberId(jwt), RecruitResultRequest.messageOf(request));
   }
 
   private UUID memberId(Jwt jwt) {
