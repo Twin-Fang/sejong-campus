@@ -8,13 +8,14 @@ import '../../../../core/widgets/app_chip.dart';
 import '../../../../core/widgets/app_line_tabs.dart';
 import '../../../../core/widgets/section_failed.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../domain/entities/admin_permission.dart';
 import '../../domain/entities/admin_report.dart';
 import '../providers/admin_providers.dart';
 import '../widgets/admin_paged.dart';
 import '../widgets/admin_parts.dart';
 import 'admin_report_page.dart';
 
-/// 신고 여덟 가지의 목록. 모두 섞어 보거나 한 종류만 골라 이어서 본다.
+/// 신고 여덟 가지 가운데 볼 수 있는 것의 목록. 모두 섞어 보거나 한 종류만 골라 이어서 본다.
 class AdminReportsPage extends ConsumerStatefulWidget {
   const AdminReportsPage({super.key});
 
@@ -29,17 +30,24 @@ class _AdminReportsPageState extends ConsumerState<AdminReportsPage> {
 
   ReportsKey _key(ReportKind kind, [int page = 0]) => (kind: kind, isHandled: _isHandled, page: page);
 
+  /// 볼 수 있는 신고의 종류. AdminGuard가 이미 받아 둔 값이다.
+  List<ReportKind> _kinds(AdminMe? me) => [
+    for (final kind in ReportKind.values)
+      if (me?.can(kind.permission) ?? false) kind,
+  ];
+
   Future<void> _refresh() async {
+    final kinds = _kinds(ref.read(adminMeProvider).value);
     ref.invalidate(adminReportsProvider);
     await Future.wait([
-      for (final kind in ReportKind.values)
-        ref.read(adminReportsProvider(_key(kind)).future).then((_) {}, onError: (_) {}),
+      for (final kind in kinds) ref.read(adminReportsProvider(_key(kind)).future).then((_) {}, onError: (_) {}),
     ]);
   }
 
   @override
   Widget build(BuildContext context) {
-    final firsts = {for (final kind in ReportKind.values) kind: ref.watch(adminReportsProvider(_key(kind)))};
+    final kinds = _kinds(ref.watch(adminMeProvider).value);
+    final firsts = {for (final kind in kinds) kind: ref.watch(adminReportsProvider(_key(kind)))};
     final shown = [
       for (final MapEntry(key: kind, value: page) in firsts.entries)
         if (page.value?.items.isNotEmpty ?? false) kind,
@@ -94,7 +102,7 @@ class _AdminReportsPageState extends ConsumerState<AdminReportsPage> {
 
   // 한 종류를 받지 못해도 나머지는 보인다
   List<Widget> _all(Map<ReportKind, AsyncValue<Object?>> firsts) {
-    final pages = {for (final kind in ReportKind.values) kind: ref.watch(adminReportsProvider(_key(kind)))};
+    final pages = {for (final kind in firsts.keys) kind: ref.watch(adminReportsProvider(_key(kind)))};
     final reports = [for (final page in pages.values) ...?page.value?.items]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final isLoading = pages.values.any((page) => page.isLoading && page.value == null);

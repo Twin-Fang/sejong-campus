@@ -14,6 +14,8 @@ import '../../../../core/widgets/section_failed.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../domain/entities/admin.dart';
+import '../../domain/entities/admin_permission.dart';
+import '../../domain/entities/admin_report.dart';
 import '../providers/admin_providers.dart';
 import '../widgets/admin_parts.dart';
 import '../widgets/maintenance_switch.dart';
@@ -34,11 +36,14 @@ const _barsPath = 'M5 19v-6M12 19V5M19 19v-9';
 const _personPath = 'M12 4.5a3.75 3.75 0 1 0 0 7.500a3.75 3.75 0 1 0 0-7.500M5 20a7 7 0 0 1 14 0';
 const _keyPath = 'M8 10.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M10.5 11.5l7-7M15 7l2.5 2.5';
 
-/// 관리의 첫 화면. 처리할 일의 건수와 급한 설정을 한눈에 본다.
+const _appSettings = {AdminPermission.appMaintenance, AdminPermission.appVersion, AdminPermission.dailyAnswers};
+
+/// 관리의 첫 화면. 처리할 일의 건수와 급한 설정을 한눈에 본다. 맡은 일만 보이고, 비는 묶음은 이름도 보이지 않는다.
 class AdminHomePage extends ConsumerWidget {
   const AdminHomePage({super.key});
 
   Future<void> _refresh(ProviderContainer container) async {
+    container.invalidate(adminMeProvider);
     refreshAdminWork(container);
     refreshAdminSettings(container);
     refreshAdminPopups(container);
@@ -48,56 +53,79 @@ class AdminHomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    return AdminLoader(
+      title: '관리',
+      value: ref.watch(adminMeProvider),
+      onRetry: () => ref.invalidate(adminMeProvider),
+      builder: (me) => _page(context, ref, me),
+    );
+  }
+
+  Widget _page(BuildContext context, WidgetRef ref, AdminMe me) {
     final container = ProviderScope.containerOf(context);
-    final pending = ref.watch(adminPendingProvider), settings = ref.watch(adminSettingsProvider);
+    final groups = [_work(context, ref, me), _members(context, ref, me), _settings(context, ref, me)];
+    final shown = groups.where((group) => group.isNotEmpty).toList();
     return AdminScaffold(
       title: '관리',
       onRefresh: () => _refresh(container),
       children: [
-        if (settings.value case final settings? when settings.isMaintaining) MaintenanceBox(settings: settings),
-        const AdminHeading('처리할 일'),
-        ..._work(context, pending, () => ref.invalidate(adminPendingProvider)),
-        const SizedBox(height: AppSpace.s12),
-        const SectionGap(),
-        const AdminHeading('학생'),
-        _Row(
-          icon: _personPath,
-          label: '학생 관리',
-          value: switch (ref.watch(adminMemberCountsProvider)) {
-            AsyncValue(value: final counts?) => '${commaText(counts.total)}명',
-            AsyncValue(hasError: true, isLoading: false) => '불러오지 못했어요',
-            _ => null,
-          },
-          onTap: () => context.push('/admin/members'),
-        ),
-        const SizedBox(height: AppSpace.s12),
-        const SectionGap(),
-        const AdminHeading('급한 설정'),
-        ..._settings(context, settings, _popupText(ref), () => ref.invalidate(adminSettingsProvider)),
-        const AdminNote('결제와 나머지 설정은 웹 관리자 페이지에서 바꿀 수 있어요.'),
+        if (me.can(AdminPermission.appMaintenance))
+          if (ref.watch(adminSettingsProvider).value case final settings? when settings.isMaintaining)
+            MaintenanceBox(settings: settings),
+        for (final (index, group) in shown.indexed) ...[
+          if (index > 0) ...[const SizedBox(height: AppSpace.s12), const SectionGap()],
+          ...group,
+        ],
+        if (shown.isEmpty) const AdminNote('지금은 확인할 일이 없어요.'),
+        if (me.isOwner) const AdminNote('결제와 나머지 설정은 웹 관리자 페이지에서 바꿀 수 있어요.'),
       ],
     );
   }
 
-  List<Widget> _work(BuildContext context, AsyncValue<AdminPending> async, VoidCallback onRetry) {
-    final pending = async.value;
-    if (pending == null) return _waiting(async, '처리할 일을', onRetry);
+  List<Widget> _work(BuildContext context, WidgetRef ref, AdminMe me) {
+    final canReport = me.canAny(ReportKind.values.map((kind) => kind.permission));
+    final rows = [
+      if (me.can(AdminPermission.inquiry)) (_chatPath, '문의', (AdminPending it) => it.inquiries, '/admin/inquiries'),
+      if (me.can(AdminPermission.support)) (_talkPath, '학생 메시지', (AdminPending it) => it.replies, '/admin/support'),
+      if (canReport) (_flagPath, '신고', (AdminPending it) => it.reports, '/admin/reports'),
+      if (me.can(AdminPermission.club)) (_clubPath, '동아리 신청', (AdminPending it) => it.clubs, '/admin/clubs'),
+      if (me.can(AdminPermission.showcase))
+        (_gridPath, '세종 앱 모음 신청', (AdminPending it) => it.showcases, '/admin/showcases'),
+      if (me.can(AdminPermission.studentNews))
+        (_pinPath, '학생 소식 신청', (AdminPending it) => it.studentNews, '/admin/student-news'),
+    ];
+    if (rows.isEmpty) return const [];
+    final async = ref.watch(adminPendingProvider), pending = async.value;
     return [
-      for (final (icon, label, count, path) in [
-        (_chatPath, '문의', pending.inquiries, '/admin/inquiries'),
-        (_talkPath, '학생 메시지', pending.replies, '/admin/support'),
-        (_flagPath, '신고', pending.reports, '/admin/reports'),
-        (_clubPath, '동아리 신청', pending.clubs, '/admin/clubs'),
-        (_gridPath, '세종 앱 모음 신청', pending.showcases, '/admin/showcases'),
-        (_pinPath, '학생 소식 신청', pending.studentNews, '/admin/student-news'),
-      ])
-        _Row(
-          icon: icon,
-          label: label,
-          count: count,
-          value: count == 0 ? '모두 봤어요' : null,
-          onTap: () => context.push(path),
-        ),
+      const AdminHeading('처리할 일'),
+      if (pending == null)
+        ..._waiting(async, '처리할 일을', () => ref.invalidate(adminPendingProvider))
+      else
+        for (final (icon, label, countOf, path) in rows)
+          _Row(
+            icon: icon,
+            label: label,
+            count: countOf(pending),
+            value: countOf(pending) == 0 ? '모두 봤어요' : null,
+            onTap: () => context.push(path),
+          ),
+    ];
+  }
+
+  List<Widget> _members(BuildContext context, WidgetRef ref, AdminMe me) {
+    if (!me.can(AdminPermission.memberView)) return const [];
+    return [
+      const AdminHeading('학생'),
+      _Row(
+        icon: _personPath,
+        label: '학생 관리',
+        value: switch (ref.watch(adminMemberCountsProvider)) {
+          AsyncValue(value: final counts?) => '${commaText(counts.total)}명',
+          AsyncValue(hasError: true, isLoading: false) => '불러오지 못했어요',
+          _ => null,
+        },
+        onTap: () => context.push('/admin/members'),
+      ),
     ];
   }
 
@@ -106,32 +134,45 @@ class AdminHomePage extends ConsumerWidget {
     return shown == null ? null : (shown == 0 ? '없어요' : '$shown개 보이고 있어요');
   }
 
-  List<Widget> _settings(BuildContext context, AsyncValue<AdminSettings> async, String? popups, VoidCallback onRetry) {
-    final settings = async.value;
-    if (settings == null) return _waiting(async, '설정을', onRetry);
+  List<Widget> _settings(BuildContext context, WidgetRef ref, AdminMe me) {
+    final needsSettings = me.canAny(_appSettings);
+    final rows = [
+      if (needsSettings) ..._appRows(context, ref, me),
+      if (me.can(AdminPermission.popupNotice))
+        _Row(icon: _hornPath, label: '팝업 공지', value: _popupText(ref), onTap: () => context.push('/admin/popups')),
+      if (me.can(AdminPermission.loginUnlock))
+        _Row(icon: _keyPath, label: '로그인 제한 풀기', onTap: () => context.push('/admin/login-unlock')),
+    ];
+    return rows.isEmpty ? const [] : [const AdminHeading('급한 설정'), ...rows];
+  }
+
+  List<Widget> _appRows(BuildContext context, WidgetRef ref, AdminMe me) {
+    final async = ref.watch(adminSettingsProvider), settings = async.value;
+    if (settings == null) return _waiting(async, '설정을', () => ref.invalidate(adminSettingsProvider));
     final [ios, android] = [for (final platform in AppPlatform.values) settings[platform.versionKey]];
     return [
-      _Row(
-        icon: stopPath,
-        label: '앱 점검',
-        value: settings.isMaintaining ? '점검 중' : '꺼짐',
-        isAlarm: settings.isMaintaining,
-        onTap: () => context.push('/admin/maintenance'),
-      ),
-      _Row(
-        icon: _phonePath,
-        label: '앱 최소 버전',
-        value: ios == android ? ios : 'iPhone $ios\nAndroid $android',
-        onTap: () => context.push('/admin/versions'),
-      ),
-      _Row(icon: _hornPath, label: '팝업 공지', value: popups, onTap: () => context.push('/admin/popups')),
-      _Row(
-        icon: _barsPath,
-        label: 'AI 하루 답변 수',
-        value: '${commaText(int.parse(settings[AdminKey.dailyAnswers]))}번',
-        onTap: () => context.push('/admin/answers'),
-      ),
-      _Row(icon: _keyPath, label: '로그인 제한 풀기', onTap: () => context.push('/admin/login-unlock')),
+      if (me.can(AdminPermission.appMaintenance))
+        _Row(
+          icon: stopPath,
+          label: '앱 점검',
+          value: settings.isMaintaining ? '점검 중' : '꺼짐',
+          isAlarm: settings.isMaintaining,
+          onTap: () => context.push('/admin/maintenance'),
+        ),
+      if (me.can(AdminPermission.appVersion))
+        _Row(
+          icon: _phonePath,
+          label: '앱 최소 버전',
+          value: ios == android ? ios : 'iPhone $ios\nAndroid $android',
+          onTap: () => context.push('/admin/versions'),
+        ),
+      if (me.can(AdminPermission.dailyAnswers))
+        _Row(
+          icon: _barsPath,
+          label: 'AI 하루 답변 수',
+          value: '${commaText(int.parse(settings[AdminKey.dailyAnswers]))}번',
+          onTap: () => context.push('/admin/answers'),
+        ),
     ];
   }
 
