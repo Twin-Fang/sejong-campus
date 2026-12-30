@@ -35,8 +35,8 @@ public class AdminStudyService {
   private final AdminActionRepository adminActionRepository;
 
   @Transactional(readOnly = true)
-  public Page<AdminStudyMemberResponse> getMembers(String query, int page) {
-    return adminStudyRepository.findMembers(query, PageRequest.of(page, PAGE_SIZE));
+  public Page<AdminStudyMemberResponse> getMembers(String query, boolean excludedOnly, int page) {
+    return adminStudyRepository.findMembers(query, excludedOnly, PageRequest.of(page, PAGE_SIZE));
   }
 
   public Page<AdminStudySessionResponse> getSessions(UUID memberId, int page, String admin) {

@@ -25,7 +25,13 @@ public class AdminStudyRepository {
       FROM member m LEFT JOIN study_ranking_member r ON r.member_id = m.id
       WHERE (r.member_id IS NOT NULL OR EXISTS (SELECT 1 FROM study_session x WHERE x.member_id = m.id))
         AND (:query = '' OR starts_with(m.student_id, :query) OR starts_with(m.name, :query))
+        AND (NOT :excludedOnly OR r.excluded_at IS NOT NULL)
       """;
+
+  // 뺀 까닭은 관리 기록에만 있다
+  private static final String EXCLUDED_REASON = """
+      CASE WHEN p.excluded THEN (SELECT a.detail FROM admin_action a WHERE a.student_id = p.student_id AND a.type = 'STUDY_EXCLUDE'
+        ORDER BY a.id DESC LIMIT 1) END AS excluded_reason""";
 
   private final JdbcClient jdbcClient;
 
@@ -33,15 +39,16 @@ public class AdminStudyRepository {
   }
 
   /** query는 학번이나 이름의 앞부분이다. 최근에 공부한 학생부터 준다 */
-  public Page<AdminStudyMemberResponse> findMembers(String query, Pageable pageable) {
-    List<AdminStudyMemberResponse> found = jdbcClient.sql("SELECT p.*, t.* FROM (SELECT m.id AS member_id, m.student_id, m.name, m.major, "
-            + "r.joined_at IS NOT NULL AS joined, r.excluded_at IS NOT NULL AS excluded " + MEMBERS + ") p CROSS JOIN LATERAL (SELECT "
+  public Page<AdminStudyMemberResponse> findMembers(String query, boolean excludedOnly, Pageable pageable) {
+    List<AdminStudyMemberResponse> found = jdbcClient.sql("SELECT p.*, t.*, " + EXCLUDED_REASON + " FROM (SELECT m.id AS member_id, m.student_id, m.name, m.major, "
+            + "r.joined_at IS NOT NULL AS joined, r.excluded_at IS NOT NULL AS excluded, r.excluded_at " + MEMBERS + ") p CROSS JOIN LATERAL (SELECT "
             + "coalesce(bool_or(" + RUNNING + "), FALSE) AS running, count(*) AS session_count, " + StudySql.sumSince("s.started_at")
             + " AS total_seconds, max(s.started_at) AS last_started_at FROM study_session s WHERE s.member_id = p.member_id AND s.removed_at IS NULL) t "
             + "ORDER BY t.last_started_at DESC NULLS LAST, p.member_id LIMIT :size OFFSET :offset")
-        .param("query", query).param("size", pageable.getPageSize()).param("offset", pageable.getOffset())
+        .param("query", query).param("excludedOnly", excludedOnly).param("size", pageable.getPageSize()).param("offset", pageable.getOffset())
         .query(AdminStudyMemberResponse.class).list();
-    return new PageImpl<>(found, pageable, jdbcClient.sql("SELECT count(*) " + MEMBERS).param("query", query).query(Long.class).single());
+    return new PageImpl<>(found, pageable, jdbcClient.sql("SELECT count(*) " + MEMBERS)
+        .param("query", query).param("excludedOnly", excludedOnly).query(Long.class).single());
   }
 
   public Page<AdminStudySessionResponse> findSessions(UUID memberId, Pageable pageable) {

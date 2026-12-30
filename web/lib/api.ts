@@ -2604,10 +2604,10 @@ export const getStudyRanking = (period: StudyPeriod, scope: StudyScope) => reque
 export const getStudyGroupRanking = (period: StudyPeriod, by: StudyGroupBy) => request<StudyGroupRanking>("GET", `${STUDY}/ranking/groups?period=${period}&by=${by}`);
 export const setStudyRankingJoined = (joined: boolean) => request(joined ? "PUT" : "DELETE", `${STUDY}/ranking`);
 
-export type AdminStudyMember = { memberId: string; studentId: string; name: string; major: string | null; joined: boolean; excluded: boolean; running: boolean; /** 지운 기록은 빼고 센다 */ sessionCount: number; totalSeconds: number; lastStartedAt: string | null };
+export type AdminStudyMember = { memberId: string; studentId: string; name: string; major: string | null; joined: boolean; excluded: boolean; /** 순위에서 뺀 학생이 아니면 null */ excludedAt: string | null; excludedReason: string | null; running: boolean; /** 지운 기록은 빼고 센다 */ sessionCount: number; totalSeconds: number; lastStartedAt: string | null };
 export type AdminStudySession = StudySession & { removedAt: string | null };
 const ADMIN_STUDY = "/api/admin/study";
-export const getAdminStudyMembers = (query: string, page: number) => request<Paged<AdminStudyMember>>("GET", `${ADMIN_STUDY}/members?query=${encodeURIComponent(query)}&page=${page}`);
+export const getAdminStudyMembers = (query: string, excludedOnly: boolean, page: number) => request<Paged<AdminStudyMember>>("GET", `${ADMIN_STUDY}/members?query=${encodeURIComponent(query)}&excluded=${excludedOnly}&page=${page}`);
 /** 보면 관리 기록이 남는다 */
 export const getAdminStudySessions = (memberId: string, page: number) => request<Paged<AdminStudySession>>("GET", `${ADMIN_STUDY}/members/${memberId}/sessions?page=${page}`);
 export const removeStudySession = (id: string, reason: string) => request("POST", `${ADMIN_STUDY}/sessions/${id}/remove`, { reason });

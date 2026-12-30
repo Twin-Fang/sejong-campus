@@ -34,8 +34,8 @@ public class AdminStudyController {
 
   @GetMapping("/members")
   public PagedModel<AdminStudyMemberResponse> getMembers(@RequestParam(defaultValue = "") String query,
-      @RequestParam(defaultValue = "0") @Min(0) int page) {
-    return new PagedModel<>(adminStudyService.getMembers(query.strip(), page));
+      @RequestParam(defaultValue = "false") boolean excluded, @RequestParam(defaultValue = "0") @Min(0) int page) {
+    return new PagedModel<>(adminStudyService.getMembers(query.strip(), excluded, page));
   }
 
   @GetMapping("/members/{memberId}/sessions")

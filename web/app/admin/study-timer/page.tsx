@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Paper, Table, TextInput } from "@mantine/core";
+import { Button, Paper, SegmentedControl, Table, TextInput } from "@mantine/core";
 import { useCallback, useState } from "react";
 import { excludeFromStudyRanking, getAdminStudyMembers, getAdminStudySessions, getStudyActions, includeInStudyRanking, removeStudySession, restoreStudySession, type AdminStudyMember } from "@/lib/api";
 import { studyTime } from "@/lib/studyTimer";
@@ -49,11 +49,11 @@ function Sessions({ member, onChanged }: { member: AdminStudyMember; onChanged: 
   );
 }
 
-function Members({ query, onChanged }: { query: string; onChanged: () => void }) {
+function Members({ query, excludedOnly, onChanged }: { query: string; excludedOnly: boolean; onChanged: () => void }) {
   const { act, busy } = useAct(), [chosen, setChosen] = useState<AdminStudyMember | null>(null), [excluding, setExcluding] = useState<AdminStudyMember | null>(null);
-  const load = useCallback((page: number) => getAdminStudyMembers(query, page), [query]);
+  const load = useCallback((page: number) => getAdminStudyMembers(query, excludedOnly, page), [query, excludedOnly]);
   return (
-    <PagedList load={load} unit="명" empty={query ? "맞는 학생을 찾지 못했어요. 학번이나 이름의 앞부분으로 검색해 보세요." : "학생이 공부 타이머를 쓰면 여기에 보여요"}>
+    <PagedList load={load} unit="명" empty={query ? "맞는 학생을 찾지 못했어요. 학번이나 이름의 앞부분으로 검색해 보세요." : excludedOnly ? "순위에서 뺀 학생이 없어요" : "학생이 공부 타이머를 쓰면 여기에 보여요"}>
       {(rows, reload) => {
         const changed = () => { reload(); onChanged(); };
         const run = async (action: () => Promise<unknown>, done: string) => { if (await act(action, done)) setExcluding(null); changed(); };
@@ -61,11 +61,11 @@ function Members({ query, onChanged }: { query: string; onChanged: () => void })
           <>
             <div className={s.scroll}>
               <Table className={s.table} style={{ minWidth: 960 }} verticalSpacing="sm">
-                <Head names={["학생", "학과", "순위", "기록", "공부한 시간", "마지막 시작", ""]} />
+                <Head names={["학생", "학과", ...(excludedOnly ? ["뺀 때", "까닭"] : ["순위", "기록", "공부한 시간", "마지막 시작"]), ""]} />
                 <Table.Tbody>
                   {rows.map((it) => (
                     <Table.Tr key={it.memberId}>
-                      <Table.Td>{studentOf(it)}</Table.Td><Table.Td>{it.major || "–"}</Table.Td><Table.Td>{it.excluded ? "뺐어요" : it.joined ? "참여 중" : "참여하지 않음"}</Table.Td><Table.Td>{it.sessionCount}건</Table.Td><Table.Td>{studyTime(it.totalSeconds)}</Table.Td><Table.Td>{it.lastStartedAt ? fullTime(it.lastStartedAt) : "–"}{it.running ? " · 공부 중" : ""}</Table.Td>
+                      <Table.Td>{studentOf(it)}</Table.Td><Table.Td>{it.major || "–"}</Table.Td>{excludedOnly ? <><Table.Td>{it.excludedAt ? fullTime(it.excludedAt) : "–"}</Table.Td><Table.Td className={s.text}>{it.excludedReason || "–"}</Table.Td></> : <><Table.Td>{it.excluded ? "뺐어요" : it.joined ? "참여 중" : "참여하지 않음"}</Table.Td><Table.Td>{it.sessionCount}건</Table.Td><Table.Td>{studyTime(it.totalSeconds)}</Table.Td><Table.Td>{it.lastStartedAt ? fullTime(it.lastStartedAt) : "–"}{it.running ? " · 공부 중" : ""}</Table.Td></>}
                       <Table.Td ta="right">
                         <Button variant="default" size="xs" mr="xs" aria-pressed={it.memberId === chosen?.memberId} onClick={() => setChosen(it)}>기록 보기</Button>
                         {it.excluded ? <Button variant="default" size="xs" disabled={busy} onClick={() => void run(() => includeInStudyRanking(it.memberId), "순위에 되돌렸어요")}>순위에 되돌리기</Button> : <Button variant="default" size="xs" disabled={busy} onClick={() => setExcluding(it)}>순위에서 빼기</Button>}
@@ -86,13 +86,14 @@ function Members({ query, onChanged }: { query: string; onChanged: () => void })
 
 /** 공부 타이머의 기록을 보고 지우거나, 학생을 순위에서 뺀다 */
 export default function AdminStudyTimerPage() {
-  const [text, setText] = useState(""), [query, setQuery] = useState(""), { data, error, reload } = useLoad(getStudyActions);
+  const [text, setText] = useState(""), [query, setQuery] = useState(""), [excludedOnly, setExcludedOnly] = useState(false), { data, error, reload } = useLoad(getStudyActions);
   return (
     <>
       <Paper withBorder component="section" className={s.panel}>
         <h2>학생</h2>
+        <SegmentedControl aria-label="볼 학생" value={excludedOnly ? "excluded" : "all"} onChange={(next) => setExcludedOnly(next === "excluded")} data={[{ value: "all", label: "전체" }, { value: "excluded", label: "순위에서 뺀 학생" }]} />
         <form role="search" className={s.search} onSubmit={(e) => { e.preventDefault(); setQuery(text.trim()); }}><TextInput aria-label="학생 찾기" placeholder="학번이나 이름의 앞부분" value={text} onChange={(e) => setText(e.currentTarget.value)} /><Button type="submit">검색하기</Button></form>
-        <Members key={query} query={query} onChanged={() => void reload()} />
+        <Members key={`${excludedOnly}:${query}`} query={query} excludedOnly={excludedOnly} onChanged={() => void reload()} />
       </Paper>
       <Paper withBorder component="section" className={s.panel}>
         <h2>관리 기록</h2>
