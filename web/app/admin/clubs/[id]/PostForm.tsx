@@ -1,7 +1,8 @@
 import { Button, Checkbox, Group, Select, Textarea, TextInput } from "@mantine/core";
 import { useCallback, useState } from "react";
-import { adminClubApi, type ClubApplyType, type ClubPost, type ClubPostType } from "@/lib/api";
+import { adminClubApi, type ClubApplyType, type ClubPost, type ClubPostType, type RecruitProcess } from "@/lib/api";
 import { APPLY_TYPES, checkPost, postFields, toPostInput } from "@/lib/club";
+import { isSelecting, PROCESSES } from "@/lib/interview";
 import { useLoad } from "../../useLoad";
 import { useAct } from "../useAct";
 import { Form, Waiting } from "./parts";
@@ -10,7 +11,7 @@ import { Questions } from "./Questions";
 type Props = { clubId: string; type: ClubPostType; old?: ClubPost; onDone: () => void; onClose: () => void };
 
 /** locked면 이미 지원한 학생이 있어 지원 방법과 질문을 바꿀 수 없다. 관리자는 새 포스터를 붙일 수 없고 빼기만 한다 */
-function Fields({ clubId, type, old, locked = false, onDone, onClose }: Props & { locked?: boolean }) {
+function Fields({ clubId, type, old, locked = false, selecting = false, onDone, onClose }: Props & { locked?: boolean; selecting?: boolean }) {
   const [input, setInput] = useState(() => postFields(type, old)), { busy, act } = useAct(), { badUrl, badDates, ready } = checkPost(type, input), recruit = type === "RECRUIT", byLink = recruit && input.applyType === "LINK";
   const set = (next: Partial<typeof input>) => setInput({ ...input, ...next });
   const save = () => act(() => adminClubApi.savePost(clubId, old?.id ?? null, toPostInput(type, input)), old ? "글을 고쳤어요" : "글을 올렸어요").then((ok) => { if (ok) onDone(); });
@@ -26,7 +27,12 @@ function Fields({ clubId, type, old, locked = false, onDone, onClose }: Props & 
           <Checkbox label="언제든 지원할 수 있어요" checked={input.always} onChange={(e) => set({ always: e.target.checked })} />
           <TextInput label="대상" description="없으면 비워 두세요" maxLength={100} value={input.target} onChange={(e) => set({ target: e.target.value })} />
           <Select label="지원을 어떻게 받을까요?" description={locked ? "이미 지원한 학생이 있어서 지원 방법과 질문은 바꿀 수 없어요" : APPLY_TYPES.find((it) => it.value === input.applyType)!.about} allowDeselect={false} disabled={locked} data={APPLY_TYPES.map(({ value, label }) => ({ value, label }))} value={input.applyType} onChange={(next) => set({ applyType: next as ClubApplyType })} />
-          {input.applyType === "IN_APP" ? <Questions questions={input.questions} disabled={locked} onChange={(questions) => set({ questions })} />
+          {input.applyType === "IN_APP" ? (
+            <>
+              <Select label="어떻게 뽑을까요?" description={selecting ? "이미 결과를 보냈거나 면접 시간을 열어서 뽑는 방식은 바꿀 수 없어요" : PROCESSES.find((it) => it.value === input.recruitProcess)!.about} allowDeselect={false} disabled={selecting} data={PROCESSES.map(({ value, label }) => ({ value, label }))} value={input.recruitProcess} onChange={(next) => set({ recruitProcess: next as RecruitProcess })} />
+              <Questions questions={input.questions} disabled={locked} onChange={(questions) => set({ questions })} />
+            </>
+          )
             : <Textarea label="지원 방법" description={byLink ? "없으면 비워 두세요" : undefined} required={!byLink} maxLength={300} autosize minRows={2} value={input.applyMethod} onChange={(e) => set({ applyMethod: e.target.value })} />}
         </>
       ) : null}
@@ -40,7 +46,7 @@ function Fields({ clubId, type, old, locked = false, onDone, onClose }: Props & 
 /** 세종캠퍼스로 받는 글을 고칠 때는 이미 지원한 학생이 있는지 먼저 본다 */
 function EditInApp({ old, ...props }: Props & { old: ClubPost }) {
   const { data, error } = useLoad(useCallback(() => adminClubApi.getApplications(props.clubId, old.id), [props.clubId, old.id]));
-  return data ? <Fields {...props} old={old} locked={data.summary.total > 0} /> : <Waiting error={error} onBack={props.onClose} />;
+  return data ? <Fields {...props} old={old} locked={data.summary.total > 0} selecting={isSelecting(data)} /> : <Waiting error={error} onBack={props.onClose} />;
 }
 
 /** 모집 글과 소식 쓰기. old를 주면 고친다 */

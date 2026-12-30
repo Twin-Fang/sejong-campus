@@ -12,6 +12,7 @@ import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { clubApi, type Club, type ClubPost, type ClubPostType, type RecruitPeriod } from "@/lib/api";
 import { APPLY_TYPES, checkPost, postFields, recruitPeriod, toPostInput } from "@/lib/club";
+import { isSelecting, PROCESSES } from "@/lib/interview";
 import { useKept } from "@/lib/kept";
 import { toast } from "@/lib/toast";
 import { useLoad } from "@/lib/useLoad";
@@ -24,13 +25,13 @@ import { ManagedClub } from "../../ManagedClub";
 
 const NEW = "new";
 
-/** 모집 글과 소식 쓰기. old를 주면 고친다. locked면 이미 지원한 학생이 있어 지원 방법과 질문을 바꿀 수 없다. leader(회장과 부회장)가 아니면 모집 기간을 바꿀 수 없다 */
-function PostForm({ club, type, old, locked = false, leader }: { club: Club; type: ClubPostType; old?: ClubPost; locked?: boolean; leader: boolean }) {
+/** 모집 글과 소식 쓰기. old를 주면 고친다. locked면 이미 지원한 학생이 있어 지원 방법과 질문을 바꿀 수 없다. selecting이면 뽑기 시작해서 뽑는 방식을 바꿀 수 없다. leader(회장과 부회장)가 아니면 모집 기간을 바꿀 수 없다 */
+function PostForm({ club, type, old, locked = false, selecting = false, leader }: { club: Club; type: ClubPostType; old?: ClubPost; locked?: boolean; selecting?: boolean; leader: boolean }) {
   const router = useRouter(), recruit = type === "RECRUIT";
   const [first] = useState(() => postFields(type, old));
   const [kept, setInput] = useKept("post", first), fixed = recruit && !leader;
   // 적어 두었던 글에 그사이 바뀐 기간이 남아 있을 수 있어 기간은 저장된 것을 쓴다
-  const input = fixed ? { ...kept, startsOn: first.startsOn, startsTime: first.startsTime, endsOn: first.endsOn, endsTime: first.endsTime, always: first.always } : kept, { title, content, startsOn, startsTime, endsOn, endsTime, always, target, applyType, applyMethod, linkUrl, image, questions } = input;
+  const input = fixed ? { ...kept, startsOn: first.startsOn, startsTime: first.startsTime, endsOn: first.endsOn, endsTime: first.endsTime, always: first.always } : kept, { title, content, startsOn, startsTime, endsOn, endsTime, always, target, applyType, applyMethod, linkUrl, image, questions, recruitProcess } = input;
   const set = (next: Partial<typeof first>) => setInput((before) => ({ ...before, ...next }));
   const byLink = recruit && applyType === "LINK", { badUrl, badDates, ready } = checkPost(type, input);
   async function save() {
@@ -59,7 +60,16 @@ function PostForm({ club, type, old, locked = false, leader }: { club: Club; typ
             {APPLY_TYPES.map((it) => <label key={it.value} className={s.option}><input type="radio" name="applyType" checked={applyType === it.value} onChange={() => set({ applyType: it.value })} /><span>{it.label}<small>{it.about}</small></span></label>)}
           </fieldset>
           {locked ? <p className={m.tip}>이미 지원한 학생이 있어서 지원 방법과 질문은 바꿀 수 없어요.</p> : null}
-          {applyType === "IN_APP" ? <Questions questions={questions} disabled={locked} onChange={(next) => set({ questions: next })} />
+          {applyType === "IN_APP" ? (
+            <>
+              <fieldset className={s.options} style={{ marginTop: 20 }} disabled={selecting}>
+                <legend>어떻게 뽑을까요?</legend>
+                {PROCESSES.map((it) => <label key={it.value} className={s.option}><input type="radio" name="recruitProcess" checked={recruitProcess === it.value} onChange={() => set({ recruitProcess: it.value })} /><span>{it.label}<small>{it.about}</small></span></label>)}
+              </fieldset>
+              <p className={m.tip}>{selecting ? "이미 결과를 보냈거나 면접 시간을 열어서 뽑는 방식은 바꿀 수 없어요." : "첫 결과를 보내거나 면접 시간을 열기 전까지 바꿀 수 있어요."}</p>
+              <Questions questions={questions} disabled={locked} onChange={(next) => set({ questions: next })} />
+            </>
+          )
             : <label className={m.area}>{byLink ? "지원 방법 (없어도 돼요)" : "지원 방법"}<textarea maxLength={300} rows={3} placeholder={byLink ? "구글폼을 내면 문자로 알려 드려요" : "학생회관 동아리방으로 와 주세요"} value={applyMethod} onChange={(e) => set({ applyMethod: e.target.value })} /></label>}
         </>
       ) : null}
@@ -76,7 +86,7 @@ function PostForm({ club, type, old, locked = false, leader }: { club: Club; typ
 function EditInApp({ club, old, leader }: { club: Club; old: ClubPost; leader: boolean }) {
   const { value: found, failure } = useLoad(useCallback(() => clubApi.getApplications(club.id, old.id), [club.id, old.id]));
   if (failure) return <ClubFailed failure={failure} what="모집 글을" />;
-  return found ? <PostForm club={club} type={old.type} old={old} locked={found.summary.total > 0} leader={leader} /> : <FormSkeleton />;
+  return found ? <PostForm club={club} type={old.type} old={old} locked={found.summary.total > 0} selecting={isSelecting(found)} leader={leader} /> : <FormSkeleton />;
 }
 
 function PostPage({ id, postId }: { id: string; postId: string }) {
