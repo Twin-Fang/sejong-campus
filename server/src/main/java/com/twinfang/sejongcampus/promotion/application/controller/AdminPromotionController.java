@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.promotion.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.promotion.application.dto.request.GifticonCodesRequest;
 import com.twinfang.sejongcampus.promotion.application.dto.request.PromotionRequest;
 import com.twinfang.sejongcampus.promotion.application.dto.request.ReceiverRequest;
@@ -39,6 +41,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/admin/promotions")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.PROMOTION)
 public class AdminPromotionController {
 
   private final AdminPromotionService promotionService;

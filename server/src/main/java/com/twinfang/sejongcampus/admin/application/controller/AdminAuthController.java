@@ -4,15 +4,16 @@ import com.twinfang.sejongcampus.admin.application.dto.request.AdminLoginRequest
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminResponse;
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
 import com.twinfang.sejongcampus.admin.application.service.AdminSession;
+import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,8 +28,8 @@ public class AdminAuthController {
 
   @PostMapping("/auth/login")
   public ResponseEntity<Void> login(@Valid @RequestBody AdminLoginRequest request, HttpServletRequest httpRequest) {
-    adminAuthService.authenticate(request.username(), request.password(), httpRequest.getRemoteAddr());
-    return withCookie(adminSession.issueCookie(request.username()));
+    String subject = adminAuthService.authenticate(request.username(), request.password(), httpRequest.getRemoteAddr());
+    return withCookie(adminSession.issueCookie(subject));
   }
 
   @PostMapping("/auth/logout")
@@ -37,8 +38,9 @@ public class AdminAuthController {
   }
 
   @GetMapping("/me")
-  public AdminResponse getMe(@AuthenticationPrincipal Jwt jwt) {
-    return new AdminResponse(jwt.getSubject());
+  @AdminAccess
+  public AdminResponse getMe(@RequestAttribute(CurrentAdmin.ATTRIBUTE) CurrentAdmin admin) {
+    return AdminResponse.of(admin);
   }
 
   private ResponseEntity<Void> withCookie(String cookie) {

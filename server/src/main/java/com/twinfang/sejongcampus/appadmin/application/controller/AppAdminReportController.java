@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.appadmin.application.controller;
 
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.appadmin.infrastructure.config.AppAdminFilter;
 import com.twinfang.sejongcampus.chat.application.dto.response.ReportedMessageContextResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ReportedMessageResponse;
@@ -54,6 +56,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/app-admin/reports")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.REPORT)
 public class AppAdminReportController {
 
   private final AdminCommunityService adminCommunityService;

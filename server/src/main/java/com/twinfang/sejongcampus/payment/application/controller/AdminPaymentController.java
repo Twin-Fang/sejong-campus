@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.payment.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.payment.application.dto.response.AdminPaymentResponse;
 import com.twinfang.sejongcampus.payment.application.dto.response.ProductSalesResponse;
 import com.twinfang.sejongcampus.payment.application.service.PaymentService;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/payments")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.CREDIT)
 public class AdminPaymentController {
 
   private final PaymentService paymentService;

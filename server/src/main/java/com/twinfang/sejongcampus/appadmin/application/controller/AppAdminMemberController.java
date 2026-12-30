@@ -3,6 +3,8 @@ package com.twinfang.sejongcampus.appadmin.application.controller;
 import com.twinfang.sejongcampus.admin.application.dto.request.SuspendRequest;
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminMemberCountsResponse;
 import com.twinfang.sejongcampus.admin.application.service.AdminMemberService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.appadmin.application.dto.request.AppMemberSearchRequest;
 import com.twinfang.sejongcampus.appadmin.application.dto.response.AppMemberActivityResponse;
 import com.twinfang.sejongcampus.appadmin.application.dto.response.AppMemberResponse;
@@ -29,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/app-admin/members")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.MEMBER)
 public class AppAdminMemberController {
 
   private static final int PAGE_SIZE = 20;

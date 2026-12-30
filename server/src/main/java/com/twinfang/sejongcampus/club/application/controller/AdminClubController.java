@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.club.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubApplicationStatusRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubBasicsRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubMembersRequest;
@@ -30,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/clubs")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.CLUB)
 public class AdminClubController {
 
   private final AdminClubService adminClubService;

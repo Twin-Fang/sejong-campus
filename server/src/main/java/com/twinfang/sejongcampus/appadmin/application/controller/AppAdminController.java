@@ -4,7 +4,11 @@ import com.twinfang.sejongcampus.admin.application.dto.request.LoginUnlockReques
 import com.twinfang.sejongcampus.admin.application.dto.response.LoginUnlockResponse;
 import com.twinfang.sejongcampus.admin.application.service.AdminMemberService;
 import com.twinfang.sejongcampus.admin.application.service.PendingService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.appadmin.application.dto.request.AppSettingsUpdateRequest;
+import com.twinfang.sejongcampus.appadmin.application.dto.response.AppAdminMeResponse;
 import com.twinfang.sejongcampus.appadmin.application.dto.response.AppPendingResponse;
 import com.twinfang.sejongcampus.appadmin.application.dto.response.AppSettingsResponse;
 import com.twinfang.sejongcampus.appadmin.application.service.AppAdminService;
@@ -51,33 +55,45 @@ public class AppAdminController {
 
   /** 얼굴이나 지문을 확인하고 관리 화면을 열 때마다 부른다 */
   @PostMapping("/visits")
+  @AdminAccess
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void open(@AuthenticationPrincipal Jwt jwt) {
     appAdminService.open(UUID.fromString(jwt.getSubject()));
   }
 
+  @GetMapping("/me")
+  @AdminAccess
+  public AppAdminMeResponse getMe(@RequestAttribute(CurrentAdmin.ATTRIBUTE) CurrentAdmin admin) {
+    return AppAdminMeResponse.of(admin);
+  }
+
   @GetMapping("/pending")
-  public AppPendingResponse getPending() {
-    return AppPendingResponse.of(pendingService.getPending());
+  @AdminAccess
+  public AppPendingResponse getPending(@RequestAttribute(CurrentAdmin.ATTRIBUTE) CurrentAdmin admin) {
+    return AppPendingResponse.of(pendingService.getPending().visibleTo(admin));
   }
 
   @GetMapping("/settings")
+  @AdminAccess(AdminArea.APP)
   public AppSettingsResponse getSettings() {
     return appAdminSettingService.getSettings();
   }
 
   @PutMapping("/settings")
+  @AdminAccess(AdminArea.APP)
   public AppSettingsResponse updateSettings(@Valid @RequestBody AppSettingsUpdateRequest request,
       @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
     return appAdminSettingService.update(request.values(), adminName);
   }
 
   @GetMapping("/popup-notices")
+  @AdminAccess(AdminArea.PROMOTION)
   public List<AdminPopupNoticeResponse> getPopupNotices() {
     return popupNoticeService.getNotices();
   }
 
   @PostMapping("/popup-notices")
+  @AdminAccess(AdminArea.PROMOTION)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void createPopupNotice(@Valid @RequestBody PopupNoticeRequest request,
       @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
@@ -85,6 +101,7 @@ public class AppAdminController {
   }
 
   @PutMapping("/popup-notices/{id}")
+  @AdminAccess(AdminArea.PROMOTION)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void updatePopupNotice(@PathVariable UUID id, @Valid @RequestBody PopupNoticeRequest request,
       @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
@@ -93,6 +110,7 @@ public class AppAdminController {
 
   // 학번이 접속 로그에 남지 않게 주소가 아니라 본문으로 받는다
   @PostMapping("/login-unlock")
+  @AdminAccess(AdminArea.MEMBER)
   public LoginUnlockResponse unlockLogin(@Valid @RequestBody LoginUnlockRequest request,
       @RequestAttribute(AppAdminFilter.ADMIN_NAME) String adminName) {
     return new LoginUnlockResponse(adminMemberService.unlockLogin(request.studentId(), adminName));
@@ -100,6 +118,7 @@ public class AppAdminController {
 
   /** 학생이 지운 글에 남긴 파일. 신고 목록의 url이 /api/admin/files/로 시작하면 이 주소로 받는다 */
   @GetMapping("/files/{id}/content")
+  @AdminAccess({AdminArea.REPORT, AdminArea.MEMBER})
   public ResponseEntity<Resource> getKeptFile(@PathVariable UUID id) {
     return fileDownload.respond(fileService.getKept(id), CacheControl.noStore());
   }

@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.appadmin.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
+import com.twinfang.sejongcampus.appadmin.application.dto.request.AdminAreasRequest;
 import com.twinfang.sejongcampus.appadmin.application.dto.request.AppAdminCandidateRequest;
 import com.twinfang.sejongcampus.appadmin.application.dto.response.AppAdminCandidateResponse;
 import com.twinfang.sejongcampus.appadmin.application.dto.response.AppAdminResponse;
@@ -17,12 +19,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-// 앱에서 관리자를 늘릴 수 없게 웹 관리자만 쓴다
+// 영역을 정하지 않아 최고 관리자만 쓴다. 앱에서 관리자를 늘릴 수 없게 웹에만 둔다
 @RestController
 @RequestMapping("/api/admin/app-admins")
 @RequiredArgsConstructor
@@ -44,8 +47,22 @@ public class AdminAppAdminController {
 
   @PutMapping("/{memberId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void register(@PathVariable UUID memberId, @AuthenticationPrincipal Jwt jwt) {
-    appAdminService.register(memberId, adminAuthService.displayName(jwt.getSubject()));
+  public void register(@PathVariable UUID memberId, @Valid @RequestBody AdminAreasRequest request,
+      @AuthenticationPrincipal Jwt jwt) {
+    appAdminService.register(memberId, request.areas(), adminAuthService.displayName(jwt.getSubject()));
+  }
+
+  @PutMapping("/{memberId}/areas")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void updateAreas(@PathVariable UUID memberId, @Valid @RequestBody AdminAreasRequest request,
+      @AuthenticationPrincipal Jwt jwt) {
+    appAdminService.updateAreas(memberId, request.areas(), adminAuthService.displayName(jwt.getSubject()));
+  }
+
+  @PutMapping("/{memberId}/owner")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void changeOwner(@PathVariable UUID memberId, @RequestAttribute(CurrentAdmin.ATTRIBUTE) CurrentAdmin admin) {
+    appAdminService.changeOwner(memberId, admin);
   }
 
   @DeleteMapping("/{memberId}")

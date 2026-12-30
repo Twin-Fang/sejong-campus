@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.event.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.event.application.dto.response.EventStatusResponse;
 import com.twinfang.sejongcampus.event.application.dto.response.EventSummaryResponse;
 import com.twinfang.sejongcampus.event.application.service.AdminEventService;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/events")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.CLUB)
 public class AdminEventController {
 
   private final AdminEventService adminEventService;

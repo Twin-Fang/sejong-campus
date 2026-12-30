@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.inquiry.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import com.twinfang.sejongcampus.inquiry.application.dto.request.InquiryAnswerRequest;
 import com.twinfang.sejongcampus.inquiry.application.dto.request.InquiryStatusRequest;
@@ -32,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/inquiries")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.INQUIRY)
 public class AdminInquiryController {
 
   private final AdminInquiryService adminInquiryService;

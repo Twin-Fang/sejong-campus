@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.appadmin.application.controller;
 
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.appadmin.infrastructure.config.AppAdminFilter;
 import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import com.twinfang.sejongcampus.chat.application.dto.request.ChatReadRequest;
@@ -31,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/app-admin/support")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.INQUIRY)
 public class AppAdminSupportController {
 
   private static final int PAGE_SIZE = 20;

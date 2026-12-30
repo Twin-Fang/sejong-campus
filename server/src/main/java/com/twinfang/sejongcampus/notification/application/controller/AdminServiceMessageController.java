@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.notification.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.notification.application.dto.request.ServiceMessageRequest;
 import com.twinfang.sejongcampus.notification.application.dto.response.ServiceMessageResponse;
 import com.twinfang.sejongcampus.notification.application.dto.response.ServiceMessagesResponse;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/service-messages")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.PROMOTION)
 public class AdminServiceMessageController {
 
   private final ServiceMessageService serviceMessageService;

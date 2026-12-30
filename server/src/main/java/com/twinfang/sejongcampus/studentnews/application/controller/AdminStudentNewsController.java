@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.studentnews.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.community.application.dto.response.CreatedResponse;
 import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
@@ -38,6 +40,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/admin/student-news")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.REPORT)
 public class AdminStudentNewsController {
 
   private final AdminStudentNewsService adminStudentNewsService;
