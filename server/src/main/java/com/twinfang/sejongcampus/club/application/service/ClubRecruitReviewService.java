@@ -142,7 +142,7 @@ public class ClubRecruitReviewService {
     List<ClubRecruitApplication> finished = ready.stream().filter(it -> !passed.contains(it)).toList();
     List<UUID> accepted = finished.stream().filter(it -> it.getDecision() == RecruitDecision.ACCEPTED).map(ClubRecruitApplication::getMemberId).toList();
     passed.forEach(it -> it.passDocument(message));
-    finished.forEach(it -> it.sendResult(message));
+    finished.forEach(it -> it.sendResult(it.getDecision() == RecruitDecision.ACCEPTED ? message : null));
     // 부원이 됐다는 알림은 결과 알림과 겹치므로 따로 보내지 않는다
     accepted.stream().filter(memberId -> !clubAccess.isMember(clubId, memberId))
         .forEach(memberId -> clubMemberRepository.addMember(clubId, memberId));

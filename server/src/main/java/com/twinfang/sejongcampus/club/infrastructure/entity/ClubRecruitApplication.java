@@ -43,7 +43,7 @@ public class ClubRecruitApplication extends BaseEntity {
 
   private Instant resultSentAt;
 
-  // 결과와 함께 보낸 말. 서류 결과를 보낸 뒤 최종 결과를 보내면 최종 것으로 바뀐다
+  // 합격과 함께 보낸 말. 서류 결과를 보낸 뒤 최종 결과를 보내면 최종 것으로 바뀐다
   private String resultMessage;
 
   // 서류에 합격했다고 알린 때. decision은 그 뒤로 최종 결과다

@@ -138,7 +138,7 @@ typedef MyApplication = ({
   bool withdrawn,
   bool canWithdraw,
 
-  /// 결과와 함께 받은 말.
+  /// 합격과 함께 받은 말.
   String? message,
   InterviewState interview,
 

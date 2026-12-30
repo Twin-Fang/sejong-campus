@@ -78,20 +78,26 @@ class _RecruitApplicationsPageState extends ConsumerState<RecruitApplicationsPag
   Future<void> _sendResults(RecruitApplications found) async {
     final ready = found.applications.where((it) => it.decision == RecruitDecision.accepted && it.resultSentAt == null);
     bool isPass(RecruitApplication it) => found.process == RecruitProcess.documentInterview && !it.documentPassed;
-    final message = await showWriteSheet(
-      context,
-      title: '${_countText(found.readyAccepted, found.readyRejected)}에게 결과를 보낼까요?',
-      about: [
-        '보낸 뒤에는 바꿀 수 없어요.',
-        if (ready.any(isPass)) '서류에 합격한 학생은 면접 시간을 고르게 돼요.',
-        if (ready.any((it) => !isPass(it))) '최종 합격한 학생은 바로 부원이 돼요.',
-        if (found.undecided > 0) '정하지 않은 ${found.undecided}명에게는 보내지 않아요.',
-      ].join(' '),
-      field: '함께 보낼 말 (없어도 돼요)',
-      actionLabel: '결과 보내기',
-      maxLength: 300,
-      optional: true,
-    );
+    final title = '${_countText(found.readyAccepted, found.readyRejected)}에게 결과를 보낼까요?';
+    final about = [
+      '보낸 뒤에는 바꿀 수 없어요.',
+      if (ready.any(isPass)) '서류에 합격한 학생은 면접 시간을 고르게 돼요.',
+      if (ready.any((it) => !isPass(it))) '최종 합격한 학생은 바로 부원이 돼요.',
+      if (found.undecided > 0) '정하지 않은 ${found.undecided}명에게는 보내지 않아요.',
+    ].join(' ');
+    const label = '결과 보내기';
+    // 합격한 학생이 없으면 함께 보낼 말도 없다
+    final message = found.readyAccepted == 0
+        ? (await showConfirmDialog(context, title: title, message: about, confirmLabel: label) ? '' : null)
+        : await showWriteSheet(
+            context,
+            title: title,
+            about: about,
+            field: '합격한 학생에게 보낼 말 (없어도 돼요)',
+            actionLabel: label,
+            maxLength: 300,
+            optional: true,
+          );
     if (message == null || !mounted) return;
     ({int accepted, int rejected})? sent;
     final repository = ref.read(clubOfficeRepositoryProvider);

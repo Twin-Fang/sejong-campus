@@ -607,7 +607,7 @@ const clubApiOf = (root: string) => {
     /** null이면 정한 것을 되돌린다 */
     decide: (club: string, post: string, id: string, decision: RecruitDecision | null) => request("PUT", at(club, "recruits", post, "applications", id, "decision"), { decision }),
     changeMemo: (club: string, post: string, id: string, memo: string) => request("PUT", at(club, "recruits", post, "applications", id, "memo"), { memo }),
-    /** message는 결과와 함께 보이는 말이다 */
+    /** message는 합격한 학생에게만 보인다 */
     sendResults: (club: string, post: string, message: string) => request<{ accepted: number; rejected: number }>("POST", at(club, "recruits", post, "applications", "send"), { message }),
     /** 면접 시간을 열거나 고친다 */
     saveInterview: (club: string, post: string, body: RecruitInterviewInput) => request("PUT", at(club, "recruits", post, "interview"), body),
@@ -692,7 +692,7 @@ export type RecruitForm = {
   clubId: string; clubName: string; postId: string; title: string; startsOn: string; startsTime: string | null; endsOn: string | null; endsTime: string | null; recruitStatus: RecruitStatus; questions: RecruitQuestion[];
   applicant: { studentId: string; name: string; major: string | null; grade: string | null }; joined: boolean; canApply: boolean;
   application: { id: string; answers: RecruitAnswer[]; submittedAt: string; result: RecruitDecision | null; resultSentAt: string | null; canEdit: boolean; canCancel: boolean;
-    documentPassed: boolean; withdrawn: boolean; canWithdraw: boolean; /** 결과와 함께 받은 말 */ message: string | null; interview: InterviewState; /** 면접할 차례이고 시간이 열렸을 때만 있다 */ schedule: RecruitInterview | null } | null;
+    documentPassed: boolean; withdrawn: boolean; canWithdraw: boolean; /** 합격과 함께 받은 말 */ message: string | null; interview: InterviewState; /** 면접할 차례이고 시간이 열렸을 때만 있다 */ schedule: RecruitInterview | null } | null;
   process: RecruitProcess;
 };
 export type MyRecruit = { id: string; clubId: string; clubName: string; postId: string; title: string; endsOn: string | null; endsTime: string | null; recruitStatus: RecruitStatus; submittedAt: string; result: RecruitDecision | null; resultSentAt: string | null; documentPassed: boolean; withdrawn: boolean; /** 면접할 수 있는 시간을 골라야 한다 */ answerNeeded: boolean; interviewAt: string | null };

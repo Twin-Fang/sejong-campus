@@ -76,7 +76,7 @@ abstract interface class ClubOfficeRepository {
 
   Future<void> changeMemo(String clubId, String postId, String id, String memo);
 
-  /// 정한 사람에게 결과를 보낸다. [message]는 결과와 함께 보이는 말이다. 이번에 보낸 수를 돌려준다.
+  /// 정한 사람에게 결과를 보낸다. [message]는 합격한 학생에게만 보인다. 이번에 보낸 수를 돌려준다.
   Future<({int accepted, int rejected})> sendResults(String clubId, String postId, String message);
 
   /// 면접 시간을 열거나 고친다.

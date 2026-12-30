@@ -68,7 +68,7 @@ export default function ApplicationsPage({ params }: { params: Promise<{ id: str
         <Link href={`${base}/posts/${postId}`} className={ui.btn}>모집 글 고치기</Link>
       </div>
       {ready ? <div className={s.dock}><Button variant="main" disabled={busy} onClick={() => setSending(true)}>{ready}명에게 결과 보내기</Button></div> : null}
-      {sending ? <WriteDialog {...sendAsk(found.data)} field="함께 보낼 말 (없어도 돼요)" optional max={300} label="결과 보내기" onClose={() => setSending(false)} onSend={send} /> : null}
+      {sending ? <WriteDialog {...sendAsk(found.data)} field={summary.readyAccepted ? "합격한 학생에게 보낼 말 (없어도 돼요)" : undefined} optional max={300} label="결과 보내기" onClose={() => setSending(false)} onSend={send} /> : null}
       {dialog}
     </div>
   );
