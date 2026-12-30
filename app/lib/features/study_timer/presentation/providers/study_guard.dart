@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/dio_provider.dart';
+import '../../../../core/push/push_system.dart';
 import '../../data/repositories/study_timer_repository.dart';
 import '../../domain/entities/study_timer.dart';
 import '../../study_timer_providers.dart';
@@ -48,6 +49,12 @@ class StudyGuard extends Notifier<StudyStatus?> {
   // 최근 앱 화면처럼 앱이 아직 보이는 채로 덮인 것. 거기서 앱을 끄면 가려졌다는 신호가 없을 수 있어, 다시 켰을 때 알게 적어만 둔다
   _Leaving? _covered;
 
+  // 마지막으로 받은 상태와 받은 때의 기기 시각. 잠금화면의 시간을 기기 시각으로 바꾸는 데 쓴다
+  ({StudyStatus status, DateTime at})? _last;
+
+  // 적어 둔 것을 다 읽었을 때. 그 전에는 이 기기의 기록인지 모른다
+  late final Future<void> _loaded;
+
   // 나갔다와 돌아왔다가 섞이지 않게 하나씩 한다
   late Future<void> _work;
 
@@ -63,7 +70,7 @@ class StudyGuard extends Notifier<StudyStatus?> {
       lifecycle.dispose();
       _retry?.cancel();
     });
-    _work = _load();
+    _work = _loaded = _load();
     ref.listen(sessionTokenProvider, (_, token) {
       if (token == null) watch(null);
     });
@@ -76,8 +83,35 @@ class StudyGuard extends Notifier<StudyStatus?> {
     _id = id;
     _leavings.clear();
     _covered = null;
+    _last = null;
     _retry?.cancel();
     unawaited(_save());
+    if (id == null) unawaited(hideStudyTime());
+  }
+
+  /// 서버에서 받은 상태에 잠금화면의 시간을 맞춘다.
+  void follow(StudyStatus status) {
+    if (status.running == null) settle();
+    _last = (status: status, at: DateTime.now());
+    unawaited(_loaded.then((_) => _showTime()));
+  }
+
+  /// 이 기기에서 시작한 기록이 도는 동안만 보인다. 앱을 나가 있으면 돌아올 수 있는 때까지만 보여, 그사이 앱이 꺼져도 사라진다.
+  Future<void> _showTime() async {
+    final last = _last, running = last?.status.running;
+    if (last == null) return;
+    if (running == null || running.id != _id) return hideStudyTime();
+    // 휴대폰 시계가 틀려도 흐른 시간이 맞게 서버의 지금과 견준다
+    DateTime onDevice(DateTime time) => last.at.add(time.difference(last.status.now));
+    var endsAt = onDevice(running.limitAt);
+    final leaving = _leavings.lastOrNull;
+    if (leaving != null && leaving.isJudged && leaving.returnedAt == null) {
+      final goneAt = DateTime.fromMillisecondsSinceEpoch(leaving.leftAt).add(_allowed);
+      if (goneAt.isBefore(endsAt)) endsAt = goneAt;
+    }
+    final timeout = endsAt.difference(DateTime.now());
+    if (timeout <= Duration.zero) return hideStudyTime();
+    await showStudyTime(startedAt: onDevice(running.startedAt), timeout: timeout);
   }
 
   /// 기록이 끝났다. 아직 알리지 못한 나감이 있으면 알린 뒤에 그만 본다.
@@ -114,6 +148,7 @@ class StudyGuard extends Notifier<StudyStatus?> {
       _enqueue(() async {
         if (await answer) {
           leaving.isJudged = true;
+          unawaited(_showTime());
           await _flush();
           if (_isIos && (await _channel.invokeMethod<bool>('wasLocked') ?? false)) {
             // 화면만 껐다. 나가지 않은 것으로 되돌린다
@@ -171,6 +206,7 @@ class StudyGuard extends Notifier<StudyStatus?> {
       if (returnedAt != null) _leavings.remove(leaving);
       await _save();
       state = status;
+      follow(status);
       if (status.running?.id != id && leaving.returnedAt != null) settle();
     }
   }
@@ -179,7 +215,8 @@ class StudyGuard extends Notifier<StudyStatus?> {
   Future<void> _load() async {
     try {
       final text = await _storage.read(key: _key);
-      if (text == null || _id != null) return;
+      if (_id != null) return;
+      if (text == null) return await hideStudyTime();
       final json = jsonDecode(text) as Map<String, dynamic>;
       _id = json['id'] as String;
       for (final row in json['leavings'] as List) {
@@ -192,6 +229,17 @@ class StudyGuard extends Notifier<StudyStatus?> {
     }
     final shown = WidgetsBinding.instance.lifecycleState;
     if (shown == null || shown == AppLifecycleState.resumed || shown == AppLifecycleState.inactive) _onShow();
+    if (_leavings.isEmpty) unawaited(_enqueue(_check));
+  }
+
+  /// 앱이 꺼진 동안 끝났거나 잠금화면의 시간이 사라졌을 수 있어, 켤 때 한 번 맞춘다.
+  Future<void> _check() async {
+    if (_id == null) return;
+    try {
+      follow(await _repository.getStatus());
+    } on AppException catch (error) {
+      debugPrint('보던 타이머를 확인하지 못함: ${error.statusCode}');
+    }
   }
 
   Future<void> _save() async {

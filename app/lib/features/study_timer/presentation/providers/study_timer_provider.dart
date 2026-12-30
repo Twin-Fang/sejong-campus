@@ -58,7 +58,7 @@ class StudyTimerNotifier extends Notifier<StudyTimerView> {
     });
     // 앱을 나갔다 온 결과
     ref.listen(studyGuardProvider, (_, status) {
-      if (status != null) _show(status);
+      if (status != null) _apply(status);
     });
     _clock = null;
     _turn++;
@@ -136,11 +136,15 @@ class StudyTimerNotifier extends Notifier<StudyTimerView> {
 
   void _show(StudyStatus status) {
     if (!ref.mounted) return;
+    _guard.follow(status);
+    _apply(status);
+  }
+
+  void _apply(StudyStatus status) {
     // 먼저 보낸 읽기의 답이 늦게 와서 덮지 않게 한다
     _turn++;
     _clock = ServerClock(status.now);
     final before = state.running, left = status.left;
-    if (status.running == null) _guard.settle();
     state = (
       status: status,
       now: status.now,
