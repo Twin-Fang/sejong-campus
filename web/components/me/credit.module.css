@@ -6,3 +6,4 @@
 .amount { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
 .balance { display: flex; align-items: center; gap: 8px; }
 .charge { margin: 20px 0 0; text-align: center; text-decoration: none; }
+.invite.invite { display: flex; width: fit-content; margin: 16px 0 0; text-decoration: none; }
