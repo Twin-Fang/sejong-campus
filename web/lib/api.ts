@@ -371,6 +371,18 @@ export const findTakedownTargets = (query: string) => request<TakedownTarget[]>(
 export const requestTakedown = (body: { materialId: string; name: string; email: string; reason: string }) => request("POST", "/api/exam-takedowns", body);
 export const getAdminExams = (removed: boolean, page: number) => request<Paged<AdminExam>>("GET", `/api/admin/exams?removed=${removed}&page=${page}`);
 export const adminExamFileUrl = (id: string, fileId: string) => `${BASE_URL}/api/admin/exams/${id}/files/${fileId}/content`;
+/** 다시 올리려다 막힌 기록. buyer는 파일의 구매 코드로 찾은 산 학생이고, source는 같은 족보다. 파일을 지웠으면 fileId가, 구매 기록이 지워졌으면 buyer나 source가 null이다 */
+export type ExamBlock = {
+  block: { id: string; courseName: string; member: Reporter; fileId: string | null; fileName: string | null; hasCode: boolean; buyer: Reporter | null; purchasedAt: string | null; createdAt: string; handledAt: string | null; handledBy: string | null; allowed: boolean };
+  source: AdminExam | null;
+};
+/** 다른 학생이 먼저 올린 족보(source)와 내용이 비슷한 족보. page와 sourcePage는 처음 비슷한 쪽이고 0부터 센다 */
+export type ExamSimilarity = { similarity: { id: string; similarPages: number; fileId: string; page: number; sourceFileId: string; sourcePage: number; createdAt: string }; material: AdminExam; source: AdminExam };
+export const getExamBlocks = (handled: boolean, page: number) => request<Paged<ExamBlock>>("GET", `/api/admin/exams/blocks?handled=${handled}&page=${page}`);
+export const handleExamBlock = (id: string, allowed: boolean) => request("PUT", `/api/admin/exams/blocks/${id}`, { allowed });
+export const getExamSimilarities = (page: number) => request<Paged<ExamSimilarity>>("GET", `/api/admin/exams/similarities?page=${page}`);
+export const dismissExamSimilarity = (id: string) => request("PUT", `/api/admin/exams/similarities/${id}/dismissal`);
+export const adminExamPageUrl = (id: string, fileId: string, page: number) => `${BASE_URL}/api/admin/exams/${id}/files/${fileId}/pages/${page}`;
 export const moderateExam = (id: string, action: "HIDE" | "RESTORE" | "REMOVE") => request("PUT", `/api/admin/exams/${id}/moderation`, { action });
 
 // 학생이 만든 앱·사이트 모음(#182)

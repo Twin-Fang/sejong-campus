@@ -53,6 +53,7 @@ public class FileService {
   private final FileStorage fileStorage;
   private final FileValidator fileValidator;
   private final ImageMetadataCleaner imageMetadataCleaner;
+  private final PurchaseCodeMarker purchaseCodeMarker;
   private final FileProperties fileProperties;
 
   /** 관리자가 올리면 ownerId가 null이고 하루에 올리는 수를 세지 않는다 */
@@ -75,8 +76,11 @@ public class FileService {
       try {
         Files.copy(upload.getInputStream(), temp, StandardCopyOption.REPLACE_EXISTING);
         FileType type = fileValidator.validate(purpose, originalName, temp);
+        // 사진의 정보를 지우면 구매 코드도 사라져서 먼저 읽는다
+        UUID examPurchaseId = purpose == FilePurpose.EXAM_MATERIAL ? purchaseCodeMarker.find(Files.readAllBytes(temp)).orElse(null) : null;
         imageMetadataCleaner.clean(type, temp);
         StoredFile file = new StoredFile(ownerId, purpose, newKey(purpose, type), originalName, type, Files.size(temp), sha256(temp));
+        file.markPurchased(examPurchaseId);
         file.attach(targetId, 0);
         return store(file, temp);
       } finally {

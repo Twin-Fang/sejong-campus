@@ -25,19 +25,26 @@ import com.twinfang.sejongcampus.exam.core.ExamModeration;
 import com.twinfang.sejongcampus.exam.core.ExamView;
 import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamRepository;
 import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamRepository.Material;
+import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamReuploadRepository;
+import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamReuploadRepository.Reupload;
 import com.twinfang.sejongcampus.file.application.dto.response.FileResponse;
 import com.twinfang.sejongcampus.file.application.service.FileService;
+import com.twinfang.sejongcampus.file.application.service.PurchaseCodeMarker;
 import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import com.twinfang.sejongcampus.member.core.SuspensionScope;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
 import com.twinfang.sejongcampus.member.infrastructure.repository.SuspensionRepository;
+import java.io.IOException;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -62,6 +69,15 @@ public class ExamService {
   private final MemberRepository memberRepository;
   private final SuspensionRepository suspensionRepository;
   private final AdminActionRepository adminActionRepository;
+  private final ExamReuploadRepository reuploadRepository;
+  private final PurchaseCodeMarker purchaseCodeMarker;
+  private final ApplicationEventPublisher eventPublisher;
+
+  public record ReuploadBlocked() {
+  }
+
+  public record Download(StoredFile file, Resource content) {
+  }
 
   public Page<ExamSummaryResponse> getExams(ExamView view, UUID memberId, String query, ExamKind kind, int page) {
     return examRepository.find(view, memberId, searchQueryService.parse(query), kind, PageRequest.of(page, PAGE_SIZE));
@@ -87,17 +103,28 @@ public class ExamService {
     return examRepository.findPreview(id).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
   }
 
-  @Transactional
+  @Transactional(noRollbackFor = ExamReuploadException.class)
   public UUID create(UUID memberId, ExamCreateRequest request) {
     restrictionService.requireWritable(memberId);
     requireSellable(memberId);
     Taken taken = takenCourseService.require(memberId, request.courseNumber());
     takenCourseService.checkInstructor(memberId, request.courseNumber(), request.instructor());
+    blockReupload(memberId, taken.name(), request.fileIds());
     StoredFile first = fileService.getMine(request.fileIds().getFirst(), memberId);
     UUID id = examRepository.create(memberId, taken.name(), taken.termName(), request,
         previewMaker.make(first.getFileType(), fileService.load(first)));
     fileService.replace(FilePurpose.EXAM_MATERIAL, id, memberId, request.fileIds());
     return id;
+  }
+
+  private void blockReupload(UUID memberId, String courseName, List<UUID> fileIds) {
+    List<Reupload> reuploads = reuploadRepository.findReuploads(memberId, fileIds);
+    if (reuploads.isEmpty()) {
+      return;
+    }
+    reuploads.forEach(reupload -> reuploadRepository.createBlock(memberId, courseName, reupload));
+    eventPublisher.publishEvent(new ReuploadBlocked());
+    throw new ExamReuploadException();
   }
 
   @Transactional
@@ -125,13 +152,18 @@ public class ExamService {
     examRepository.createPurchase(id, creditService.payForExam(memberId, material.sellerId(), material.courseName(), shownPrice));
   }
 
+  // 산 학생에게는 다시 올리면 알아볼 수 있게 구매 코드를 넣어 준다
   @Transactional(readOnly = true)
-  public StoredFile getFile(UUID id, UUID fileId, UUID memberId) {
+  public Download getFile(UUID id, UUID fileId, UUID memberId) throws IOException {
     Material material = find(id);
-    if (!memberId.equals(material.sellerId()) && (material.hiddenAt() != null || !examRepository.isOwned(id, memberId))) {
-      throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
+    StoredFile file = fileService.getAttached(FilePurpose.EXAM_MATERIAL, id, fileId);
+    Resource content = fileService.load(file);
+    if (memberId.equals(material.sellerId())) {
+      return new Download(file, content);
     }
-    return fileService.getAttached(FilePurpose.EXAM_MATERIAL, id, fileId);
+    UUID purchaseId = examRepository.findPurchaseId(id, memberId).filter(found -> material.hiddenAt() == null)
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+    return new Download(file, new ByteArrayResource(purchaseCodeMarker.mark(file.getFileType(), content.getContentAsByteArray(), purchaseId)));
   }
 
   // 써 본 학생의 평가만 모이게 산 학생만 누를 수 있다
@@ -192,13 +224,16 @@ public class ExamService {
 
   @Transactional(readOnly = true)
   public Page<AdminExamResponse> getForAdmin(boolean removed, int page) {
-    return examRepository.findForAdmin(removed, PageRequest.of(page, PAGE_SIZE)).map(id -> {
-      Material material = find(id);
-      Member seller = material.sellerId() == null ? null : memberRepository.findById(material.sellerId()).orElse(null);
-      return new AdminExamResponse(examRepository.getSummary(id), material.description(), material.sellerId(),
-          seller == null ? null : seller.getName() + " · " + seller.getStudentId(), material.removedAt(), material.handledBy(),
-          examRepository.findTakedowns(id), examRepository.findReports(id), getFiles(id));
-    });
+    return examRepository.findForAdmin(removed, PageRequest.of(page, PAGE_SIZE)).map(this::getForAdmin);
+  }
+
+  @Transactional(readOnly = true)
+  public AdminExamResponse getForAdmin(UUID id) {
+    Material material = find(id);
+    Member seller = material.sellerId() == null ? null : memberRepository.findById(material.sellerId()).orElse(null);
+    return new AdminExamResponse(examRepository.getSummary(id), material.description(), material.sellerId(),
+        seller == null ? null : seller.getName() + " · " + seller.getStudentId(), material.removedAt(), material.handledBy(),
+        examRepository.findTakedowns(id), examRepository.findReports(id), getFiles(id));
   }
 
   @Transactional(readOnly = true)

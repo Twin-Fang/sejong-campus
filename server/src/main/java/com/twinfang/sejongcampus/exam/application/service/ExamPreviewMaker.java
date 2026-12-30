@@ -28,15 +28,26 @@ public class ExamPreviewMaker {
 
   private static final int PREVIEW_WIDTH = 72;
   private static final int RENDER_WIDTH = 600;
+  private static final int DRAW_WIDTH = 1200;
 
   // 미리보기를 만들지 못해도 자료는 올릴 수 있어야 한다
   public byte[] make(FileType type, Resource file) {
     try {
-      BufferedImage first = type == FileType.PDF ? renderPdf(file.getFile()) : readImage(file.getFile());
+      BufferedImage first = type == FileType.PDF ? renderPdf(file.getFile()) : readImage(file.getFile(), RENDER_WIDTH);
       return first == null ? null : shrink(first);
     } catch (IOException | RuntimeException e) {
       log.warn("미리보기를 만들지 못했습니다: {}", e.getClass().getSimpleName());
       return null;
+    }
+  }
+
+  /** 관리자가 비교할 쪽을 읽을 수 있는 크기로 그린다 */
+  byte[] drawPage(FileType type, File file, int index) throws IOException {
+    if (type != FileType.PDF) {
+      return toPng(readImage(file, DRAW_WIDTH));
+    }
+    try (PDDocument document = Loader.loadPDF(file)) {
+      return toPng(renderPage(document, index, DRAW_WIDTH));
     }
   }
 
@@ -45,13 +56,17 @@ public class ExamPreviewMaker {
       if (document.getNumberOfPages() == 0) {
         return null;
       }
-      PDRectangle page = document.getPage(0).getCropBox();
-      return new PDFRenderer(document).renderImage(0, RENDER_WIDTH / Math.max(page.getWidth(), page.getHeight()));
+      return renderPage(document, 0, RENDER_WIDTH);
     }
   }
 
+  BufferedImage renderPage(PDDocument document, int index, int size) throws IOException {
+    PDRectangle page = document.getPage(index).getCropBox();
+    return new PDFRenderer(document).renderImage(index, size / Math.max(page.getWidth(), page.getHeight()));
+  }
+
   // 아주 큰 사진이 메모리를 다 쓰지 않게 건너뛰며 읽는다
-  private BufferedImage readImage(File file) throws IOException {
+  BufferedImage readImage(File file, int size) throws IOException {
     try (ImageInputStream input = ImageIO.createImageInputStream(file)) {
       Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
       if (!readers.hasNext()) {
@@ -61,7 +76,7 @@ public class ExamPreviewMaker {
       try {
         reader.setInput(input);
         ImageReadParam param = reader.getDefaultReadParam();
-        int step = Math.max(1, Math.max(reader.getWidth(0), reader.getHeight(0)) / RENDER_WIDTH);
+        int step = Math.max(1, Math.max(reader.getWidth(0), reader.getHeight(0)) / size);
         param.setSourceSubsampling(step, step, 0, 0);
         return reader.read(0, param);
       } finally {
@@ -77,8 +92,12 @@ public class ExamPreviewMaker {
     graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
     graphics.drawImage(image, 0, 0, PREVIEW_WIDTH, height, Color.WHITE, null);
     graphics.dispose();
+    return toPng(small);
+  }
+
+  private byte[] toPng(BufferedImage image) throws IOException {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
-    ImageIO.write(small, "png", out);
+    ImageIO.write(image, "png", out);
     return out.toByteArray();
   }
 }

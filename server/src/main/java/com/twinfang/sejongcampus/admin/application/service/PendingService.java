@@ -10,6 +10,7 @@ import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseRe
 import com.twinfang.sejongcampus.emoticon.core.EmoticonPackStatus;
 import com.twinfang.sejongcampus.emoticon.infrastructure.repository.EmoticonPackRepository;
 import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamRepository;
+import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamReuploadRepository;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedReportRepository;
 import com.twinfang.sejongcampus.game.infrastructure.repository.AdminGameRepository;
 import com.twinfang.sejongcampus.gather.infrastructure.repository.AdminGatherRepository;
@@ -48,6 +49,7 @@ public class PendingService {
   private final AnswerReportRepository answerReportRepository;
   private final CourseReviewRepository courseReviewRepository;
   private final ExamRepository examRepository;
+  private final ExamReuploadRepository examReuploadRepository;
   private final ProfileReportRepository profileReportRepository;
   private final NoticeReviewService noticeReviewService;
   private final ClubMemberRepository clubMemberRepository;
@@ -73,7 +75,8 @@ public class PendingService {
         feedReportRepository.find(true, COUNT_ONLY).getTotalElements(),
         answerReportRepository.find(true, COUNT_ONLY).getTotalElements(),
         courseReviewRepository.findReported(false, COUNT_ONLY).getTotalElements(),
-        examRepository.findForAdmin(false, COUNT_ONLY).getTotalElements(),
+        examRepository.findForAdmin(false, COUNT_ONLY).getTotalElements() + examReuploadRepository.findBlocks(false, COUNT_ONLY).getTotalElements()
+            + examReuploadRepository.findSimilarities(COUNT_ONLY).getTotalElements(),
         profileReportRepository.find(true, COUNT_ONLY).getTotalElements(),
         noticeReviewService.getReviews(ReviewStatus.OPEN, 0, 1).getTotalElements(),
         clubMemberRepository.findPending().size(),

@@ -64,6 +64,7 @@ public enum ErrorCode {
   EXAM_ALREADY_OWNED(HttpStatus.CONFLICT, "이미 산 자료예요. 다시 사지 않아도 받을 수 있어요."),
   EXAM_NOT_OWNED(HttpStatus.FORBIDDEN, "자료를 산 학생만 좋아요를 누를 수 있어요."),
   EXAM_ALREADY_REMOVED(HttpStatus.CONFLICT, "이미 삭제를 확정하고 환불한 자료예요."),
+  EXAM_ALREADY_UPLOADED(HttpStatus.CONFLICT, "이미 올라온 자료예요. 직접 찍거나 정리한 자료를 올려 주세요."),
   EXAM_SALE_SUSPENDED(HttpStatus.FORBIDDEN, "족보 판매가 정지됐어요. 산 자료는 계속 받을 수 있어요."),
   TOO_MANY_TAKEDOWNS(HttpStatus.TOO_MANY_REQUESTS, "하루에 5건까지 요청할 수 있어요. 내일 다시 요청해 주세요."),
   REVIEW_ALREADY_WRITTEN(HttpStatus.CONFLICT, "이 과목에는 이미 강의평을 썼어요. 쓴 글을 고칠 수 있어요."),
