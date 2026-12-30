@@ -13,12 +13,13 @@ import { ReporterLink } from "../reports/ReporterLink";
 import { useFail } from "../useLoad";
 import { Blocks } from "./Blocks";
 import { Material, Seller } from "./Material";
+import { Refunds } from "./Refunds";
 import { Similarities } from "./Similarities";
 
 type Action = "HIDE" | "RESTORE" | "REMOVE";
 const DONE: Record<Action, string> = { HIDE: "자료를 숨겼어요", RESTORE: "자료를 다시 보이게 했어요", REMOVE: "삭제를 확정하고 환불했어요" };
 
-const TABS = [{ value: "open", label: "확인할 자료" }, { value: "blocks", label: "막은 자료" }, { value: "similar", label: "비슷한 자료" }, { value: "removed", label: "삭제한 자료" }];
+const TABS = [{ value: "open", label: "확인할 자료" }, { value: "refunds", label: "환불 요청" }, { value: "blocks", label: "막은 자료" }, { value: "similar", label: "비슷한 자료" }, { value: "removed", label: "삭제한 자료" }];
 
 /** 족보의 신고와 저작권 삭제 요청, 다시 올린 자료. 삭제를 확정하면 환불하므로 되돌릴 수 없다. */
 function ExamReports() {
@@ -54,7 +55,7 @@ function ExamReports() {
   return (
     <>
       <SegmentedControl aria-label="족보에서 볼 것" value={tab} onChange={(next) => router.replace(`/admin/exams?tab=${next}`)} data={TABS} />
-      {tab === "blocks" ? <Blocks /> : tab === "similar" ? <Similarities onRemove={(exam, reload) => setAsking({ id: exam.id, name: exam.courseName, reload })} /> : <PagedList key={String(removed)} load={load} unit="건" empty={removed ? "삭제를 확정한 자료가 여기에 모여요" : "확인할 자료를 모두 봤어요"}>
+      {tab === "refunds" ? <Refunds /> : tab === "blocks" ? <Blocks /> : tab === "similar" ? <Similarities onRemove={(exam, reload) => setAsking({ id: exam.id, name: exam.courseName, reload })} /> : <PagedList key={String(removed)} load={load} unit="건" empty={removed ? "삭제를 확정한 자료가 여기에 모여요" : "확인할 자료를 모두 봤어요"}>
         {(rows, reload) => (
           <div className={s.scroll}>
             <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>
@@ -77,7 +78,7 @@ function ExamReports() {
         )}
       </PagedList>}
       <Modal opened={!!asking} onClose={() => setAsking(null)} title={`${asking?.name ?? ""} 자료 삭제를 확정할까요?`} centered closeButtonProps={{ "aria-label": "닫기" }}>
-        <p>환불 기간 안에 산 학생에게 크레딧을 돌려주고, 판매자가 번 크레딧을 회수해요. 확정하면 되돌릴 수 없어요.</p>
+        <p>환불 기간 안에 산 학생에게 크레딧을 돌려주고, 판매자가 번 크레딧을 회수해요. 모자란 만큼은 다음 판매 크레딧에서 빼요. 확정하면 되돌릴 수 없어요.</p>
         <div className={s.confirm}>
           <Button variant="default" onClick={() => setAsking(null)}>닫기</Button>
           <Button loading={busy} onClick={() => { if (asking) void act(asking.id, "REMOVE", asking.reload); }}>삭제 확정하기</Button>

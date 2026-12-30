@@ -32,6 +32,9 @@ abstract interface class ExamRepository {
 
   Future<void> report(String id, String reason);
 
+  /// [detail]은 [ExamRefundReason.other]일 때 직접 적은 이유다.
+  Future<void> requestRefund(String id, ExamRefundReason reason, String detail);
+
   Future<List<Exam>> findTakedownTargets(String query);
 
   Future<void> requestTakedown({

@@ -11,7 +11,7 @@ const member: CreditMember = { id: "m1", studentId: "20990001", name: "테스트
 const found = (query: string) => member.studentId.startsWith(query) || member.name.startsWith(query);
 const credit = (): Credit => {
   const balance = histories[0].balance;
-  return { balance, paid: 0, earned: balance, histories: { content: histories, page: { size: 20, number: 0, totalElements: histories.length, totalPages: 1 } } };
+  return { balance, paid: 0, earned: balance, examDebt: 0, histories: { content: histories, page: { size: 20, number: 0, totalElements: histories.length, totalPages: 1 } } };
 };
 
 export const getCredit = (): Promise<Credit> => wait(credit());

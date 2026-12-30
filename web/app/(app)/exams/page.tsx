@@ -15,7 +15,7 @@ import { SectionFailed } from "@/components/state/AppStates";
 import { TextField } from "@/components/TextField";
 import ui from "@/components/ui.module.css";
 import { ApiError, getExams, type ExamKind, type ExamSummary, type ExamView } from "@/lib/api";
-import { KINDS, kindLabel } from "@/lib/exam";
+import { KINDS, kindLabel, REFUND_STATUS } from "@/lib/exam";
 import { toastError } from "@/lib/toast";
 
 const TYPING_MS = 300;
@@ -23,10 +23,12 @@ const VIEWS: [ExamView, string, string][] = [
   ["ON_SALE", "모든 자료", "자료를 올리면 여기에서 다른 학생이 살 수 있어요."],
   ["PURCHASED", "내가 산 자료", "산 자료는 여기에 모여요. 몇 번이든 다시 받을 수 있어요."],
   ["MINE", "내가 올린 자료", "올린 자료와 팔린 수를 여기에서 볼 수 있어요."],
+  ["REFUND", "환불 요청", "환불을 요청하면 결과를 여기에서 볼 수 있어요."],
 ];
 const messageOf = (err: unknown) => (err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요.");
 
 function stateOf(it: ExamSummary, view: ExamView): string {
+  if (view === "REFUND" && it.refundStatus) return REFUND_STATUS[it.refundStatus];
   if (it.hidden) return "확인하고 있어요";
   if (view === "MINE" && !it.onSale) return "판매를 멈췄어요";
   return `${it.salesCount}명이 샀어요 · 좋아요 ${it.likeCount} · 싫어요 ${it.dislikeCount}`;

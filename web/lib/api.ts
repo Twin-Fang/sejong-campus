@@ -250,7 +250,8 @@ const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다�
 
 // 크레딧(#331). 내역은 최근 것부터 20개씩 온다. handledBy는 관리자에게만 온다.
 export type CreditHistory = { id: string; label: string; amount: number; balance: number; reason: string | null; handledBy: string | null; createdAt: string };
-export type Credit = { balance: number; paid: number; earned: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
+/** examDebt는 환불한 족보에서 회수하지 못해 다음 판매 크레딧에서 뺄 양이다. */
+export type Credit = { balance: number; paid: number; earned: number; examDebt: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
 export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_UPLOAD" | "EXAM_LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "CHARGE" | "CHARGE_REFUND" | "MISSION" | "STREAK" | "EVENT" | "INVITE" | "INVITE_TAKE_BACK" | "ADMIN";
 /** 오늘은 한국 시간 자정부터다. todayUsed에는 회수한 크레딧도 들어 있다. */
 export type CreditSummary = { balance: number; todayGiven: number; todayUsed: number; todayAnswers: number; dailyAnswers: number; memberCount: number };
@@ -362,10 +363,12 @@ export const moderateReview = (id: string, action: "HIDE" | "RESTORE" | "DISMISS
 
 // 족보(#333). 산 학생과 올린 학생에게만 files가 온다.
 export type ExamKind = "ORIGINAL" | "RESTORED" | "SUMMARY";
-export type ExamSummary = { id: string; kind: ExamKind; courseName: string; instructor: string; termName: string; likeCount: number; dislikeCount: number; salesCount: number; onSale: boolean; hidden: boolean; createdAt: string };
-export type ExamDetail = { exam: ExamSummary; description: string; mine: boolean; owned: boolean; liked: boolean; disliked: boolean; hasPreview: boolean; price: number; fileCount: number; files: Attachment[] };
+export type ExamSummary = { id: string; kind: ExamKind; courseName: string; instructor: string; termName: string; likeCount: number; dislikeCount: number; salesCount: number; onSale: boolean; hidden: boolean; createdAt: string; refundStatus: ExamRefundStatus | null };
+export type ExamDetail = { exam: ExamSummary; description: string; mine: boolean; owned: boolean; liked: boolean; disliked: boolean; hasPreview: boolean; price: number; fileCount: number; files: Attachment[]; refundRequestDays: number; /** 산 적이 있을 때만 온다. until은 지금 요청할 수 있을 때만 있다 */ refund: { until: string | null; status: ExamRefundStatus | null } | null };
 export type ExamInput = { kind: ExamKind; courseNumber: string; instructor: string; description: string; fileIds: string[] };
-export type ExamView = "ON_SALE" | "PURCHASED" | "MINE";
+export type ExamView = "ON_SALE" | "PURCHASED" | "MINE" | "REFUND";
+export type ExamRefundStatus = "REQUESTED" | "APPROVED" | "REJECTED";
+export type ExamRefundReason = "BROKEN_FILE" | "DIFFERENT" | "POOR" | "OTHER";
 export type TakedownTarget = Pick<ExamSummary, "id" | "kind" | "courseName" | "instructor" | "termName">;
 /** 판매자가 탈퇴했으면 sellerId와 seller가 null이다. */
 export type AdminExam = { exam: ExamSummary; description: string; sellerId: string | null; seller: string | null; removedAt: string | null; handledBy: string | null; takedowns: { name: string; email: string; reason: string; createdAt: string }[]; reports: ReasonReport[]; files: Attachment[] };
@@ -380,11 +383,18 @@ export const setExamOnSale = (id: string, onSale: boolean) => request("PUT", `/a
 export const purchaseExam = (id: string, price: number) => request("POST", `/api/exams/${id}/purchase?price=${price}`);
 export const setExamRating = (id: string, rating: "like" | "dislike", on: boolean) => request(on ? "PUT" : "DELETE", `/api/exams/${id}/${rating}`);
 export const reportExam = (id: string, reason: string) => request("POST", `/api/exams/${id}/reports`, { reason });
+export const requestExamRefund = (id: string, reason: ExamRefundReason, detail: string) => request("POST", `/api/exams/${id}/refund`, { reason, detail });
 export const findTakedownTargets = (query: string) => request<TakedownTarget[]>("GET", `/api/exam-takedowns/materials?query=${encodeURIComponent(query)}`);
 export const requestTakedown = (body: { materialId: string; name: string; email: string; reason: string }) => request("POST", "/api/exam-takedowns", body);
 export const getAdminExams = (removed: boolean, page: number) => request<Paged<AdminExam>>("GET", `/api/admin/exams?removed=${removed}&page=${page}`);
 export const adminExamFileUrl = (id: string, fileId: string) => `${BASE_URL}/api/admin/exams/${id}/files/${fileId}/content`;
 /** 다시 올리려다 막힌 기록. buyer는 파일의 구매 코드로 찾은 산 학생이고, source는 같은 족보다. 파일을 지웠으면 fileId가, 구매 기록이 지워졌으면 buyer나 source가 null이다 */
+export type ExamRefund = {
+  request: { id: string; detail: string | null; createdAt: string; handledAt: string | null; handledBy: string | null; approved: boolean | null; purchasedAt: string; price: number; sellerAmount: number; buyer: Reporter };
+  reason: string; material: AdminExam;
+};
+export const getExamRefunds = (handled: boolean, page: number) => request<Paged<ExamRefund>>("GET", `/api/admin/exams/refunds?handled=${handled}&page=${page}`);
+export const decideExamRefund = (id: string, approved: boolean) => request("PUT", `/api/admin/exams/refunds/${id}`, { approved });
 export type ExamBlock = {
   block: { id: string; courseName: string; member: Reporter; fileId: string | null; fileName: string | null; hasCode: boolean; buyer: Reporter | null; purchasedAt: string | null; createdAt: string; handledAt: string | null; handledBy: string | null; allowed: boolean };
   source: AdminExam | null;
@@ -2037,7 +2047,7 @@ export type AdminDashboard = {
   lastCollectedAt: string | null; workerUp: boolean; daily: { date: string; members: number; notices: number; visitors: number; questions: number }[];
 };
 /** 처리할 일의 건수(#759). 각 화면의 처리 전 목록에 있는 수와 같다. */
-export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "officialReports" | "studentNewsApplications" | "studentNewsReports" | "gameReports" | "quizReports" | "shopReports" | "supportReplies", number>;
+export type AdminPending = Record<"inquiries" | "communityReports" | "chatReports" | "feedReports" | "answerReports" | "courseReviewReports" | "examReports" | "profileReports" | "noticeReviews" | "clubApplications" | "clubLeaderMessages" | "showcaseApplications" | "emoticonApplications" | "eventsWithoutBuilding" | "gatherReports" | "officialReports" | "studentNewsApplications" | "studentNewsReports" | "gameReports" | "quizReports" | "shopReports" | "supportReplies" | "examRefunds", number>;
 export const getAdminPending = () => request<AdminPending>("GET", "/api/admin/dashboard/pending");
 export const getAdminDashboard = () => (MOCK ? mock.getAdminDashboard() : request<AdminDashboard>("GET", "/api/admin/dashboard"));
 

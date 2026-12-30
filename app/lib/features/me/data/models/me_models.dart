@@ -232,6 +232,7 @@ Credit creditFromJson(Map<String, dynamic> json) {
     balance: json['balance'] as int,
     paid: json['paid'] as int,
     earned: json['earned'] as int,
+    examDebt: json['examDebt'] as int? ?? 0,
     entries: _list(
       histories['content'],
       (row) => (

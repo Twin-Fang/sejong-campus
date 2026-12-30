@@ -19,7 +19,7 @@ const day = (iso: string) => new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/
 export function CreditSection({ first }: { first: Credit }) {
   const [pages, setPages] = useState([first]);
   const [busy, setBusy] = useState(false);
-  const { balance, paid, earned } = first;
+  const { balance, paid, earned, examDebt } = first;
   const rows = pages.flatMap((it) => it.histories.content);
 
   async function more() {
@@ -38,6 +38,7 @@ export function CreditSection({ first }: { first: Credit }) {
         <div><dt>남은 크레딧</dt><dd className={c.balance}><Icon name="coin" size={36} />{number(balance)}</dd></div>
       </dl>
       {paid ? <p className={s.sub}>받은 크레딧 {number(earned)} · 산 크레딧 {number(paid)}</p> : null}
+      {examDebt ? <p className={s.sub}>환불한 족보에서 회수하지 못한 {number(examDebt)}크레딧은 다음 판매 크레딧에서 빼요.</p> : null}
       <p className={s.sub}>AI에게 질문하거나 <Link href="/exams">족보</Link>를 살 때 써요.</p>
       <Link href="/me/invite" className={`${ui.btn} ${c.invite}`}>친구 초대하기</Link>
       <ChargeLink />

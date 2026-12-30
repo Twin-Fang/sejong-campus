@@ -14,15 +14,19 @@ import com.twinfang.sejongcampus.coursereview.application.service.TakenCourseSer
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
 import com.twinfang.sejongcampus.credit.core.ExamPayment;
+import com.twinfang.sejongcampus.credit.core.ExamTakeBack;
 import com.twinfang.sejongcampus.exam.application.dto.request.ExamCreateRequest;
 import com.twinfang.sejongcampus.exam.application.dto.request.TakedownRequest;
 import com.twinfang.sejongcampus.exam.application.dto.response.AdminExamResponse;
 import com.twinfang.sejongcampus.exam.application.dto.response.ExamDetailResponse;
+import com.twinfang.sejongcampus.exam.application.dto.response.ExamDetailResponse.Refund;
 import com.twinfang.sejongcampus.exam.application.dto.response.ExamSummaryResponse;
 import com.twinfang.sejongcampus.exam.application.dto.response.TakedownTargetResponse;
 import com.twinfang.sejongcampus.exam.core.ExamKind;
 import com.twinfang.sejongcampus.exam.core.ExamModeration;
 import com.twinfang.sejongcampus.exam.core.ExamView;
+import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamRefundRepository;
+import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamRefundRepository.LatestPurchase;
 import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamRepository;
 import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamRepository.Material;
 import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamReuploadRepository;
@@ -38,8 +42,11 @@ import com.twinfang.sejongcampus.member.infrastructure.repository.MemberReposito
 import com.twinfang.sejongcampus.member.infrastructure.repository.SuspensionRepository;
 import java.io.IOException;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -70,6 +77,8 @@ public class ExamService {
   private final SuspensionRepository suspensionRepository;
   private final AdminActionRepository adminActionRepository;
   private final ExamReuploadRepository reuploadRepository;
+  private final ExamRefundRepository refundRepository;
+  private final ExamRefundNotifier refundNotifier;
   private final PurchaseCodeMarker purchaseCodeMarker;
   private final ApplicationEventPublisher eventPublisher;
 
@@ -88,15 +97,24 @@ public class ExamService {
     Material material = find(id);
     boolean mine = memberId.equals(material.sellerId());
     boolean owned = examRepository.isOwned(id, memberId);
-    // 판매를 멈췄거나 숨긴 자료는 관련된 학생에게만 보인다
-    if (!mine && !owned && !material.onSale()) {
+    // 판매를 멈췄거나 숨긴 자료는 관련된 학생에게만 보인다. 환불을 요청한 학생은 결과를 볼 수 있다
+    Optional<LatestPurchase> purchase = refundRepository.findLatestPurchase(id, memberId);
+    boolean requestedRefund = purchase.map(LatestPurchase::status).isPresent();
+    if (!mine && !owned && !material.onSale() && !requestedRefund) {
       throw new CustomException(ErrorCode.RESOURCE_NOT_FOUND);
     }
     List<FileResponse> files = getFiles(id);
     boolean readable = mine || owned && material.hiddenAt() == null;
     return new ExamDetailResponse(examRepository.getSummary(id), material.description(), mine, owned,
         examRepository.isRated(id, memberId, false), examRepository.isRated(id, memberId, true), material.hasPreview() && material.hiddenAt() == null,
-        settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE), files.size(), readable ? files : List.of());
+        settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE), files.size(), readable ? files : List.of(),
+        settingService.getInt(SettingDefinition.EXAM_REFUND_REQUEST_DAYS), purchase.map(this::toRefund).orElse(null));
+  }
+
+  private Refund toRefund(LatestPurchase purchase) {
+    Instant until = ExamRefundService.deadlineOf(purchase, settingService.getInt(SettingDefinition.EXAM_REFUND_REQUEST_DAYS));
+    boolean requestable = purchase.refundedAt() == null && purchase.status() == null && Instant.now().isBefore(until);
+    return new Refund(requestable ? until : null, purchase.status());
   }
 
   public byte[] getPreview(UUID id) {
@@ -190,8 +208,9 @@ public class ExamService {
     examRepository.unrate(id, memberId, true);
   }
 
+  // 환불하는 도중에 좋아요를 눌러 회수한 보상을 다시 주지 않게 자료 행을 잠근다
   private Material rate(UUID id, UUID memberId, boolean disliked) {
-    Material material = find(id);
+    Material material = examRepository.findForUpdate(id).orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
     if (!examRepository.isOwned(id, memberId)) {
       throw new CustomException(ErrorCode.EXAM_NOT_OWNED);
     }
@@ -269,13 +288,17 @@ public class ExamService {
         OffsetDateTime.now().minusDays(settingService.getInt(SettingDefinition.EXAM_REFUND_DAYS)));
     // 올리기 보상은 과목마다 한 번이라, 같은 과목의 다른 자료가 남아 있으면 회수하지 않는다
     boolean keepsReward = material.sellerId() == null || examRepository.hasMaterial(material.sellerId(), material.courseNumber());
-    creditService.refundExam(material.sellerId(), refunds, material.courseName(), likeRewardPrefix(material.id()),
+    ExamTakeBack takeBack = creditService.refundExam(material.sellerId(), refunds, material.courseName(), likeRewardPrefix(material.id()),
         keepsReward ? null : uploadRewardKey(material.courseNumber()));
     String studentId = record(material, admin, AdminActionType.EXAM_REMOVE,
         "%s · %d명에게 환불".formatted(material.courseName(), refunds.size()));
+    Map<UUID, UUID> requests = refundRepository.approveRefunded(material.id(), admin);
+    refunds.stream().filter(refund -> requests.containsKey(refund.buyerId()))
+        .forEach(refund -> refundNotifier.approved(requests.get(refund.buyerId()), material, refund));
     if (material.sellerId() == null) {
       return;
     }
+    refundNotifier.takenBack("REMOVED:" + material.id(), material, takeBack);
     int removed = examRepository.countRemoved(material.sellerId());
     if (removed >= settingService.getInt(SettingDefinition.EXAM_SUSPEND_COUNT)
         && !suspensionRepository.isExamSuspended(material.sellerId())) {
@@ -283,7 +306,7 @@ public class ExamService {
     }
   }
 
-  private String likeRewardPrefix(UUID id) {
+  static String likeRewardPrefix(UUID id) {
     return "like:exam:" + id + ":";
   }
 

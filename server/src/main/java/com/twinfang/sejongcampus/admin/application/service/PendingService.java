@@ -9,6 +9,7 @@ import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityRe
 import com.twinfang.sejongcampus.coursereview.infrastructure.repository.CourseReviewRepository;
 import com.twinfang.sejongcampus.emoticon.core.EmoticonPackStatus;
 import com.twinfang.sejongcampus.emoticon.infrastructure.repository.EmoticonPackRepository;
+import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamRefundRepository;
 import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamRepository;
 import com.twinfang.sejongcampus.exam.infrastructure.repository.ExamReuploadRepository;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedReportRepository;
@@ -50,6 +51,7 @@ public class PendingService {
   private final CourseReviewRepository courseReviewRepository;
   private final ExamRepository examRepository;
   private final ExamReuploadRepository examReuploadRepository;
+  private final ExamRefundRepository examRefundRepository;
   private final ProfileReportRepository profileReportRepository;
   private final NoticeReviewService noticeReviewService;
   private final ClubMemberRepository clubMemberRepository;
@@ -91,6 +93,7 @@ public class PendingService {
         adminGameRepository.countReported(),
         adminShopRepository.findReports(null, true, COUNT_ONLY).getTotalElements(),
         supportRoomRepository.countUnread(),
-        adminQuizRepository.countReported());
+        adminQuizRepository.countReported(),
+        examRefundRepository.find(false, COUNT_ONLY).getTotalElements());
   }
 }
