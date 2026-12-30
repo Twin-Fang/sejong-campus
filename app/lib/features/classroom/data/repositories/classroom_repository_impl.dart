@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../notice/data/repositories/guard_request.dart';
 import '../../domain/entities/classroom.dart';
 import '../../domain/repositories/classroom_repository.dart';
@@ -23,6 +25,9 @@ class ClassroomRepositoryImpl implements ClassroomRepository {
   Future<List<Reservation>> getReservations() => guardRequest(
     () async => [for (final row in await _remote.getReservations()) reservationFromJson(row as Map<String, dynamic>)],
   );
+
+  @override
+  Future<Uint8List> getPermit(String number) => guardRequest(() => _remote.getPermit(number));
 
   @override
   Future<Reservation> reserve(Classroom room, ClassroomSlot slot, ReservationForm form) =>

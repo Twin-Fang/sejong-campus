@@ -49,6 +49,53 @@ MyClubRoster myClubRosterFromJson(Map<String, dynamic> json) => (
   suggestedPhone: json['suggestedPhone'] as String?,
 );
 
+List<DateTime> _times(Object? value) => [for (final it in value as List? ?? const []) DateTime.parse(it as String)];
+
+/// 서버의 InterviewStateResponse.
+InterviewState _interviewStateFromJson(Object? value) {
+  final json = value as Map<String, dynamic>? ?? const {};
+  return (
+    available: json['available'] == null ? null : _times(json['available']),
+    note: json['note'] as String?,
+    at: dateFromJson(json['at']),
+    sent: json['sent'] as bool? ?? false,
+    changeReason: json['changeReason'] as String?,
+    changeKept: json['changeKept'] as bool? ?? false,
+  );
+}
+
+/// 서버의 RecruitInterviewResponse.
+RecruitInterview? _interviewFromJson(Object? value) {
+  if (value == null) return null;
+  final json = value as Map<String, dynamic>;
+  return (
+    draft: (
+      windows: [
+        for (final it in (json['windows'] as List).cast<Map<String, dynamic>>())
+          (day: dateFromJson(it['day'])!, startsTime: it['startsTime'] as String, endsTime: it['endsTime'] as String),
+      ],
+      minutes: json['minutes'] as int,
+      capacity: json['capacity'] as int,
+      place: json['place'] as String,
+      answerUntil: dateFromJson(json['answerUntil'])!,
+    ),
+    answerOpen: json['answerOpen'] as bool,
+    slots: _times(json['slots']),
+  );
+}
+
+/// 서버의 RecruitInterviewRequest.
+Map<String, dynamic> interviewJson(InterviewDraft draft) => {
+  'windows': [
+    for (final it in draft.windows)
+      {'day': it.day.toIso8601String().substring(0, 10), 'startsTime': it.startsTime, 'endsTime': it.endsTime},
+  ],
+  'minutes': draft.minutes,
+  'capacity': draft.capacity,
+  'place': draft.place,
+  'answerUntil': draft.answerUntil.toUtc().toIso8601String(),
+};
+
 /// 서버의 RecruitApplicationResponse.
 RecruitApplication recruitApplicationFromJson(Map<String, dynamic> json) => (
   id: json['id'] as String,
@@ -68,6 +115,9 @@ RecruitApplication recruitApplicationFromJson(Map<String, dynamic> json) => (
         values: (row['values'] as List).cast<String>(),
       ),
   ],
+  documentPassed: json['documentPassed'] as bool? ?? false,
+  withdrawn: json['withdrawn'] as bool? ?? false,
+  interview: _interviewStateFromJson(json['interview']),
 );
 
 /// 서버의 RecruitApplicationsResponse.
@@ -90,6 +140,8 @@ RecruitApplications recruitApplicationsFromJson(Map<String, dynamic> json) {
     applications: [
       for (final row in json['applications'] as List) recruitApplicationFromJson(row as Map<String, dynamic>),
     ],
+    process: processFromJson(json['process']),
+    interview: _interviewFromJson(json['interview']),
   );
 }
 
@@ -118,7 +170,14 @@ RecruitForm recruitFormFromJson(Map<String, dynamic> json) {
             result: _decisions[application['result']],
             canEdit: application['canEdit'] as bool,
             canCancel: application['canCancel'] as bool,
+            documentPassed: application['documentPassed'] as bool? ?? false,
+            withdrawn: application['withdrawn'] as bool? ?? false,
+            canWithdraw: application['canWithdraw'] as bool? ?? false,
+            message: application['message'] as String?,
+            interview: _interviewStateFromJson(application['interview']),
+            schedule: _interviewFromJson(application['schedule']),
           ),
+    process: processFromJson(json['process']),
   );
 }
 
@@ -157,4 +216,8 @@ MyRecruit myRecruitFromJson(Map<String, dynamic> json) => (
   endsTime: json['endsTime'] as String?,
   submittedAt: DateTime.parse(json['submittedAt'] as String),
   result: _decisions[json['result']],
+  documentPassed: json['documentPassed'] as bool? ?? false,
+  withdrawn: json['withdrawn'] as bool? ?? false,
+  answerNeeded: json['answerNeeded'] as bool? ?? false,
+  interviewAt: dateFromJson(json['interviewAt']),
 );

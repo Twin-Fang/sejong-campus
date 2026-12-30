@@ -118,6 +118,20 @@ import UserNotifications
       result(nil)
     }
     FlutterMethodChannel(
+      name: "sejongcampus/document",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    ).setMethodCallHandler { call, result in
+      guard let arguments = call.arguments as? [String: Any],
+        let name = arguments["name"] as? String,
+        let pdf = (arguments["pdf"] as? FlutterStandardTypedData)?.data
+      else { return result(FlutterMethodNotImplemented) }
+      switch call.method {
+      case "print": printPdf(name, pdf, result)
+      case "share": sharePdf(name, pdf, result)
+      default: result(FlutterMethodNotImplemented)
+      }
+    }
+    FlutterMethodChannel(
       name: "sejongcampus/photo",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     ).setMethodCallHandler { call, result in
@@ -163,6 +177,31 @@ import UserNotifications
       sounds[asset] = sound
     }
   }
+}
+
+private func printPdf(_ name: String, _ pdf: Data, _ result: FlutterResult) {
+  let info = UIPrintInfo.printInfo()
+  info.jobName = name
+  let printer = UIPrintInteractionController.shared
+  printer.printInfo = info
+  printer.printingItem = pdf
+  let isOpened = printer.present(animated: true)
+  result(isOpened ? nil : FlutterError(code: "PRINT_FAILED", message: nil, details: nil))
+}
+
+/// 파일로 넘겨야 이름이 남고 "파일에 저장"이 나온다. 공유 창이 닫히면 지운다.
+private func sharePdf(_ name: String, _ pdf: Data, _ result: FlutterResult) {
+  let file = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+  do {
+    try pdf.write(to: file, options: .completeFileProtection)
+  } catch {
+    return result(FlutterError(code: "SHARE_FAILED", message: error.localizedDescription, details: nil))
+  }
+  let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+  sheet.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: file) }
+  let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+  window?.rootViewController?.present(sheet, animated: true)
+  result(nil)
 }
 
 /// 사진첩에 넣기만 하는 권한을 묻고 넣는다. 사진첩의 사진은 읽지 않는다.

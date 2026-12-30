@@ -9,6 +9,7 @@ import '../../domain/entities/club.dart';
 import '../../domain/entities/club_activity.dart';
 import '../../domain/entities/club_event_form.dart';
 import '../../domain/entities/club_office.dart';
+import '../interview_labels.dart';
 
 final clubListProvider = FutureProvider.autoDispose<List<ClubSummary>>(
   (ref) => ref.watch(clubRepositoryProvider).getClubs(),
@@ -117,7 +118,7 @@ final clubPollProvider = FutureProvider.autoDispose.family<ClubPoll, ClubItemKey
   return ref.watch(clubActivityRepositoryProvider).getPoll(key.clubId, key.id);
 });
 
-/// 운영진 페이지의 할 일을 모은다. 새 지원서는 세종캠퍼스로 받는 모집 글마다 센다.
+/// 운영진 페이지의 할 일을 모은다. 결과를 기다리는 지원자가 있는 모집은 단계와 함께 보인다.
 final clubManageTasksProvider = FutureProvider.autoDispose.family<ClubManageTasks, String>((ref, clubId) async {
   final office = ref.watch(clubOfficeRepositoryProvider);
   final homing = ref.watch(clubHomeProvider(clubId).future);
@@ -136,7 +137,7 @@ final clubManageTasksProvider = FutureProvider.autoDispose.family<ClubManageTask
     joins: (await joining).requests.length,
     corrections: roster.corrections,
     unconfirmed: roster.unconfirmed,
-    recruits: [...recruits.where((it) => it.undecided > 0)],
+    recruits: [...recruits.where((it) => it.applications.any(isActive))],
     guides: [
       for (final task in home.tasks)
         if (task.type == ClubTaskType.guide) (id: task.id!, title: task.title!),

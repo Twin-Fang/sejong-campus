@@ -1,6 +1,7 @@
 package com.twinfang.sejongcampus.club.infrastructure.repository;
 
 import com.twinfang.sejongcampus.club.infrastructure.entity.ClubRecruitApplication;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,7 +21,14 @@ public interface ClubRecruitApplicationRepository extends JpaRepository<ClubRecr
 
   boolean existsByPostId(UUID postId);
 
-  boolean existsByPostIdAndResultSentAtIsNull(UUID postId);
+  boolean existsByPostIdAndResultSentAtIsNullAndWithdrawnAtIsNull(UUID postId);
+
+  boolean existsByPostIdAndResultSentAtIsNotNull(UUID postId);
+
+  boolean existsByPostIdAndDocumentPassedAtIsNotNull(UUID postId);
+
+  /** 알린 면접이 이 사이에 있고 아직 결과를 기다리는 지원서 */
+  List<ClubRecruitApplication> findByInterviewAtGreaterThanEqualAndInterviewAtLessThanAndInterviewSentAtIsNotNullAndResultSentAtIsNull(Instant from, Instant to);
 
   /** 합격해서 부원이 됐다가 빠진 학생의 지원서를 지운다 */
   @Modifying

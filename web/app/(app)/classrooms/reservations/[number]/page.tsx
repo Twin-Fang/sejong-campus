@@ -3,17 +3,21 @@
 import { BackLink } from "@/components/BackLink";
 import s from "@/components/classroom/classroom.module.css";
 import { OneReservation } from "@/components/classroom/OneReservation";
+import { PermitActions } from "@/components/classroom/PermitActions";
 import { permitTime, roomLabel } from "@/lib/classrooms";
 import a from "../../../account.module.css";
 
-/** 종이 사용허가서와 같은 칸에 내 예약을 채운 표. */
+/** 채운 사용허가서를 출력하거나, 종이와 같은 칸의 표를 보고 옮겨 적는다. */
 export default function PermitPage() {
   return (
     <OneReservation>
-      {(r) => (
+      {(r, reload) => (
         <div className={a.page}>
           <BackLink className={s.back} />
-          <h1>이대로 옮겨 적으면 돼요</h1>
+          <h1>사용허가서를 채워 뒀어요</h1>
+          <p className={a.sub}>출력해서 수업과에 가져가 보세요. 수업과에서 받지 않으면 아래 내용을 옮겨 적어 주세요.</p>
+          <PermitActions reservation={r} onDisconnected={reload} />
+          <h2 className={s.title}>이대로 옮겨 적어도 돼요</h2>
           <p className={a.sub}>수업과에 있는 사용허가서와 칸 순서가 같아요.</p>
           <table className={s.permit}>
             <caption>사용허가서</caption>

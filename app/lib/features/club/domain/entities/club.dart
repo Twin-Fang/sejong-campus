@@ -81,6 +81,22 @@ enum RecruitQuestionKind {
 /// 지원서와 참석 신청서의 질문. [options]는 고르는 질문에만 있다. 새로 만드는 질문은 [id]가 비어 있다.
 typedef RecruitQuestion = ({String id, String content, RecruitQuestionKind kind, List<String> options, bool required});
 
+/// 부원을 뽑는 방식.
+enum RecruitProcess {
+  document('서류만 보고 뽑아요', '지원서를 보고 바로 최종 결과를 보내요', 'DOCUMENT', ['서류', '최종 발표']),
+  documentInterview('서류를 본 뒤 면접해요', '서류에 합격한 학생만 면접해요', 'DOCUMENT_INTERVIEW', ['서류', '시간 정하기', '면접', '최종 발표']),
+  interview('지원한 학생을 모두 면접해요', '서류 결과 없이 바로 면접 시간을 정해요', 'INTERVIEW', ['지원서', '시간 정하기', '면접', '최종 발표']);
+
+  const RecruitProcess(this.label, this.about, this.code, this.steps);
+
+  final String label;
+  final String about;
+
+  /// 서버가 쓰는 이름.
+  final String code;
+  final List<String> steps;
+}
+
 enum RecruitStatus { upcoming, open, closed }
 
 typedef ClubImage = ({String id, String url});
@@ -170,6 +186,7 @@ class ClubPost {
     required this.createdAt,
     required this.applyType,
     required this.questions,
+    required this.process,
   });
 
   final String id;
@@ -193,6 +210,9 @@ class ClubPost {
 
   /// 세종캠퍼스로 받는 글의 질문. 다른 글이면 비어 있다.
   final List<RecruitQuestion> questions;
+
+  /// 세종캠퍼스로 받는 글이 아니면 서류로 본다.
+  final RecruitProcess process;
 }
 
 class Club {
@@ -330,6 +350,7 @@ class ClubPostDraft {
     required this.imageId,
     required this.applyType,
     required this.questions,
+    required this.process,
   });
 
   final ClubPostType type;
@@ -349,4 +370,7 @@ class ClubPostDraft {
   /// 소식이면 null이다.
   final ClubApplyType? applyType;
   final List<RecruitQuestion> questions;
+
+  /// 세종캠퍼스로 받는 글이 아니면 null이다.
+  final RecruitProcess? process;
 }

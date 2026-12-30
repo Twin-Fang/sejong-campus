@@ -7,8 +7,9 @@ import c from "@/components/community/community.module.css";
 import { SectionFailed } from "@/components/state/AppStates";
 import ui from "@/components/ui.module.css";
 import { getClubHomes, getClubs, getMyClubs, getMyRecruits, type ClubHome, type ClubSummary, type MyClubs, type MyRecruit } from "@/lib/api";
-import { APPLICATION_LABELS, GRADE_LABELS, recruitEnd, resultLabel, taskRow } from "@/lib/club";
+import { APPLICATION_LABELS, GRADE_LABELS, recruitEnd, taskRow } from "@/lib/club";
 import { didAgo, reasonOf } from "@/lib/community";
+import { myRecruitState } from "@/lib/interview";
 import { toast, toastError } from "@/lib/toast";
 import { whenLabel } from "@/lib/when";
 import { ClubLogo } from "../ClubLogo";
@@ -53,7 +54,7 @@ export default function MyClubsPage() {
       {recruits.length ? (
         <section className={s.section}>
           <h2>내 지원서 <small>{recruits.length}</small></h2>
-          <ul className={s.rows}>{recruits.map((it) => <Row key={it.id} href={`/clubs/${it.clubId}/recruits/${it.postId}`} title={it.clubName} about={[it.title, didAgo(it.submittedAt, "지원했어요"), it.recruitStatus === "CLOSED" ? "" : recruitEnd(it).replace(/까지$/, "에 마감해요")].filter(Boolean).join(" · ")} state={resultLabel(it.result)} todo={it.result === "ACCEPTED"} />)}</ul>
+          <ul className={s.rows}>{recruits.map((it) => <Row key={it.id} href={`/clubs/${it.clubId}/recruits/${it.postId}`} title={it.clubName} about={[it.title, didAgo(it.submittedAt, "지원했어요"), it.recruitStatus === "CLOSED" ? "" : recruitEnd(it).replace(/까지$/, "에 마감해요")].filter(Boolean).join(" · ")} state={myRecruitState(it).label} todo={myRecruitState(it).todo} />)}</ul>
         </section>
       ) : null}
       <section className={s.section}>

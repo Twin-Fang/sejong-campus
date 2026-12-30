@@ -7,6 +7,7 @@ import { fullTime } from "../../members/format";
 import s from "../../members/members.module.css";
 import { useLoad } from "../../useLoad";
 import { useAct } from "../useAct";
+import { Interview } from "./Interview";
 import { Panel, Waiting, type TabProps } from "./parts";
 import { PostTable } from "./PostTable";
 
@@ -27,8 +28,8 @@ function Application({ clubId, postId, id, onBack }: { clubId: string; postId: s
         {data.answers?.length ? <ul className={s.list}>{data.answers.map(({ question, values }) => <li key={question.id}><strong>{question.content}</strong><p>{values.join(", ") || "답하지 않았어요"}</p></li>)}</ul> : <p className={s.empty}>질문 없이 받은 지원서예요</p>}
       </Panel>
       <Panel title="결과">
-        <p>{resultSentAt ? `${decisionState(data)} · ${fullTime(resultSentAt)}` : `${decisionState(data)}. 결과를 보내기 전까지 바꿀 수 있고, 지원한 학생에게는 보이지 않아요.`}</p>
-        {resultSentAt ? null : (
+        <p>{resultSentAt ? `${decisionState(data)} · ${fullTime(resultSentAt)}` : data.withdrawn ? "지원을 포기했어요. 결과를 보내지 않아요." : `${decisionState(data)}. 결과를 보내기 전까지 바꿀 수 있고, 지원한 학생에게는 보이지 않아요.`}</p>
+        {resultSentAt || data.withdrawn ? null : (
           <div className={s.buttons}>
             {CHOICES.map((it) => <Button key={it} variant={decision === it ? "filled" : "default"} aria-pressed={decision === it} disabled={busy} onClick={() => void decide(it)}>{DECISION_LABELS[it]}</Button>)}
             {decision ? <Button variant="default" disabled={busy} onClick={() => void decide(null)}>되돌리기</Button> : null}
@@ -37,7 +38,7 @@ function Application({ clubId, postId, id, onBack }: { clubId: string; postId: s
       </Panel>
       <Panel title="메모">
         <form className={s.form} onSubmit={(e) => { e.preventDefault(); void save(); }}>
-          <Textarea aria-label="메모" description="운영진과 관리자만 볼 수 있어요" maxLength={200} autosize minRows={2} value={memo} onChange={(e) => setTyped(e.target.value)} />
+          <Textarea aria-label="메모" description="운영진과 관리자만 볼 수 있어요" maxLength={1000} autosize minRows={2} value={memo} onChange={(e) => setTyped(e.target.value)} />
           <div><Button type="submit" loading={busy} disabled={memo.trim() === (data.memo ?? "")}>메모 저장하기</Button></div>
         </form>
       </Panel>
@@ -51,7 +52,7 @@ function Applications({ clubId, postId, reloadClub, onBack }: { clubId: string; 
   if (opened) return <Application clubId={clubId} postId={postId} id={opened} onBack={() => { setOpened(null); void reload(); }} />;
   const { title, summary, applications } = data;
   // 합격하면 바로 부원이 되므로 동아리도 다시 읽는다
-  const send = () => ask({ ...sendAsk(summary), label: "보내기", run: () => act(async () => { const { accepted, rejected } = await adminClubApi.sendResults(clubId, postId); await Promise.all([reload(), reloadClub()]); toast(accepted + rejected ? `${decidedCount(accepted, rejected)}에게 결과를 보냈어요` : "이미 모두 보냈어요"); }) });
+  const send = () => ask({ ...sendAsk(data), label: "보내기", run: () => act(async () => { const { accepted, rejected } = await adminClubApi.sendResults(clubId, postId, ""); await Promise.all([reload(), reloadClub()]); toast(accepted + rejected ? `${decidedCount(accepted, rejected)}에게 결과를 보냈어요` : "이미 모두 보냈어요"); }) });
   return (
     <>
       <Button variant="default" onClick={onBack}>목록으로</Button>
@@ -62,11 +63,12 @@ function Applications({ clubId, postId, reloadClub, onBack }: { clubId: string; 
         {summary.readyAccepted + summary.readyRejected ? <Button disabled={busy} onClick={send}>결과 보내기</Button> : null}
         {summary.total ? <Button component="a" variant="default" href={adminClubApi.applicationsFileUrl(clubId, postId)} download>지원서 내려받기</Button> : null}
       </div>
+      {data.process === "DOCUMENT" ? null : <Interview clubId={clubId} data={data} busy={busy} act={async (action, done) => { const ok = await act(action, done); if (ok) await reload(); return ok; }} ask={ask} />}
       {applications.length ? (
-        <div className={s.scroll}>
+        <div className={s.scroll} style={{ marginTop: 16 }}>
           <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>
             <Table.Thead><Table.Tr><Table.Th>이름</Table.Th><Table.Th>학번</Table.Th><Table.Th>학과</Table.Th><Table.Th>학년</Table.Th><Table.Th>지원한 때</Table.Th><Table.Th>메모</Table.Th><Table.Th>결과</Table.Th><Table.Th>처리</Table.Th></Table.Tr></Table.Thead>
-            <Table.Tbody>{applications.map((it) => <Table.Tr key={it.id}><Table.Td>{it.name}</Table.Td><Table.Td>{it.studentId}</Table.Td><Table.Td>{it.major ?? "-"}</Table.Td><Table.Td>{it.grade ? `${it.grade}학년` : "-"}</Table.Td><Table.Td>{fullTime(it.submittedAt)}</Table.Td><Table.Td className={it.memo ? s.text : undefined}>{it.memo ?? "-"}</Table.Td><Table.Td>{decisionState(it)}</Table.Td><Table.Td><Button size="compact-md" variant="default" onClick={() => setOpened(it.id)}>지원서 열기</Button></Table.Td></Table.Tr>)}</Table.Tbody>
+            <Table.Tbody>{applications.map((it) => <Table.Tr key={it.id}><Table.Td>{it.name}</Table.Td><Table.Td>{it.studentId}</Table.Td><Table.Td>{it.major ?? "-"}</Table.Td><Table.Td>{it.grade ? `${it.grade}학년` : "-"}</Table.Td><Table.Td>{fullTime(it.submittedAt)}</Table.Td><Table.Td className={it.memo ? s.text : undefined}>{it.memo ?? "-"}</Table.Td><Table.Td>{it.documentPassed && !it.resultSentAt && !it.withdrawn ? "서류 합격 · " : ""}{decisionState(it)}</Table.Td><Table.Td><Button size="compact-md" variant="default" onClick={() => setOpened(it.id)}>지원서 열기</Button></Table.Td></Table.Tr>)}</Table.Tbody>
           </Table>
         </div>
       ) : <p className={s.empty}>지원서가 오면 여기에 보여요</p>}

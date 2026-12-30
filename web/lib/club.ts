@@ -1,4 +1,4 @@
-import { changeClubSave, getNotificationSettings, type ClubApplicationStatus, type ClubApplyType, type ClubDivision, type ClubEvent, type ClubEventInput, type ClubEventStatus, type ClubGrade, type ClubInvite, type ClubJoinRequests, type ClubKind, type ClubMemberAdded, type ClubPayment, type ClubPoll, type ClubPollInput, type ClubPost, type ClubPostInput, type ClubPostType, type ClubRecruit, type ClubRoster, type ClubRosterEntry, type ClubSummary, type ClubTask, type RecruitApplication, type RecruitApplications, type RecruitDecision, type RecruitPeriod, type RecruitQuestion, type RecruitQuestionInput, type RecruitQuestionKind } from "./api";
+import { changeClubSave, getNotificationSettings, type ClubApplicationStatus, type ClubApplyType, type ClubDivision, type ClubEvent, type ClubEventInput, type ClubEventStatus, type ClubGrade, type ClubInvite, type ClubJoinRequests, type ClubKind, type ClubMemberAdded, type ClubPayment, type ClubPoll, type ClubPollInput, type ClubPost, type ClubPostInput, type ClubPostType, type ClubRecruit, type ClubRoster, type ClubRosterEntry, type ClubSummary, type ClubTask, type RecruitApplication, type RecruitApplications, type RecruitDecision, type RecruitPeriod, type RecruitProcess, type RecruitQuestion, type RecruitQuestionInput, type RecruitQuestionKind } from "./api";
 import { dayText } from "./meet";
 import { daysLeft, leftLabel, md } from "./notice";
 import { clock, seoulDate, seoulTime } from "./when";
@@ -109,7 +109,7 @@ export function postFields(type: ClubPostType, old?: ClubPost) {
   return {
     title: old?.title ?? "", content: old?.content ?? "", startsOn: old?.startsOn ?? (recruit ? seoulToday() : ""), startsTime: old?.startsTime ?? "00:00", endsOn: old?.endsOn ?? "", endsTime: old?.endsTime ?? "23:59", always: recruit && !!old && !old.endsOn, target: old?.target ?? "",
     applyType: old?.applyType ?? "IN_APP", applyMethod: old?.applyType === "IN_APP" ? "" : old?.applyMethod ?? "", linkUrl: old?.linkUrl ?? "", image: old?.image ?? null,
-    questions: toQuestionInputs(old?.questions ?? []),
+    questions: toQuestionInputs(old?.questions ?? []), recruitProcess: old?.recruitProcess ?? ("DOCUMENT" as RecruitProcess),
   };
 }
 type PostFields = ReturnType<typeof postFields>;
@@ -126,7 +126,7 @@ export function toPostInput(type: ClubPostType, input: PostFields): ClubPostInpu
   return {
     type, title: title.trim(), content: content.trim(), startsOn: startsOn || null, endsOn: (!always && endsOn) || null, startsTime: recruit ? startsTime : null, endsTime: recruit && !always ? endsTime : null, target: recruit ? target.trim() || null : null,
     applyType: recruit ? applyType : null, applyMethod: recruit && !inApp ? applyMethod.trim() || null : null, linkUrl: linkOf(type, input) || null, imageFileId: image?.id ?? null,
-    questions: inApp ? cleanQuestions(questions) : [],
+    questions: inApp ? cleanQuestions(questions) : [], recruitProcess: inApp ? input.recruitProcess : null,
   };
 }
 /** 목록에서 글 아래에 적는 모집 상태와 지원 방법, 소식이면 올린 날 */
@@ -164,13 +164,17 @@ export const phoneWords = (phone: string | null) => (phone ? [phone, phone.repla
 export const rosterWaiting = ({ entries }: ClubRoster) => entries.filter((it) => !it.confirmed && !it.correction).length;
 
 export const decidedCount = (accepted: number, rejected: number) => [accepted ? `합격 ${accepted}명` : "", rejected ? `불합격 ${rejected}명` : ""].filter(Boolean).join(", ");
-export const decisionState = ({ decision, resultSentAt }: RecruitApplication) => (decision ? `${DECISION_LABELS[decision]} · ${resultSentAt ? "결과를 보냈어요" : "보내기 전이에요"}` : "정하기 전이에요");
+export const decisionState = ({ decision, resultSentAt, withdrawn }: RecruitApplication) => (withdrawn ? "지원을 포기했어요" : decision ? `${DECISION_LABELS[decision]} · ${resultSentAt ? "결과를 보냈어요" : "보내기 전이에요"}` : "정하기 전이에요");
 export const applicationCount = ({ total, undecided, readyAccepted, readyRejected, sent }: RecruitApplications["summary"]) =>
   [`지원서 ${total}개`, undecided && `정하기 전 ${undecided}개`, readyAccepted + readyRejected && `보내기 전 ${readyAccepted + readyRejected}개`, sent && `결과를 보낸 지원서 ${sent}개`].filter(Boolean).join(" · ");
+const isReady = ({ decision, resultSentAt }: RecruitApplication) => decision === "ACCEPTED" && !resultSentAt;
+/** 아직 보내지 않은 합격 가운데 서류 합격과 최종 합격이 있는지 */
+const passes = (process: RecruitProcess, applications: RecruitApplication[]) => process === "DOCUMENT_INTERVIEW" && applications.some((it) => isReady(it) && !it.documentPassed);
+const joins = (process: RecruitProcess, applications: RecruitApplication[]) => applications.some((it) => isReady(it) && (process !== "DOCUMENT_INTERVIEW" || it.documentPassed));
 /** 결과를 보내기 전에 묻는 글 */
-export const sendAsk = ({ undecided, readyAccepted, readyRejected }: RecruitApplications["summary"]) => ({
+export const sendAsk = ({ summary: { undecided, readyAccepted, readyRejected }, process, applications }: RecruitApplications) => ({
   title: `${decidedCount(readyAccepted, readyRejected)}에게 결과를 보낼까요?`,
-  desc: `보낸 뒤에는 바꿀 수 없어요.${readyAccepted ? " 합격한 학생은 바로 부원이 돼요." : ""}${undecided ? ` 정하지 않은 ${undecided}명에게는 보내지 않아요.` : ""}`,
+  desc: `보낸 뒤에는 바꿀 수 없어요.${passes(process, applications) ? " 서류에 합격한 학생은 면접 시간을 고르게 돼요." : ""}${joins(process, applications) ? " 최종 합격한 학생은 바로 부원이 돼요." : ""}${undecided ? ` 정하지 않은 ${undecided}명에게는 보내지 않아요.` : ""}`,
 });
 
 /** 붙여 넣은 글에서 학번을 나눈다. 줄, 쉼표, 띄어쓰기로 나눈 것을 모두 받는다 */
