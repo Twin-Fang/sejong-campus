@@ -120,10 +120,48 @@ class ClubOfficeRepositoryImpl implements ClubOfficeRepository {
       _send('PUT', clubId, 'recruits/$postId/applications/$id/memo', {'memo': memo});
 
   @override
-  Future<({int accepted, int rejected})> sendResults(String clubId, String postId) async {
-    final sent = (await _send('POST', clubId, 'recruits/$postId/applications/send'))!;
+  Future<({int accepted, int rejected})> sendResults(String clubId, String postId, String message) async {
+    final sent = (await _send('POST', clubId, 'recruits/$postId/applications/send', {'message': message}))!;
     return (accepted: sent['accepted'] as int, rejected: sent['rejected'] as int);
   }
+
+  @override
+  Future<void> saveInterview(String clubId, String postId, InterviewDraft draft) =>
+      _send('PUT', clubId, 'recruits/$postId/interview', interviewJson(draft));
+
+  @override
+  Future<void> remindInterview(String clubId, String postId) =>
+      _send('POST', clubId, 'recruits/$postId/interview/remind');
+
+  @override
+  Future<void> planInterview(String clubId, String postId) => _send('POST', clubId, 'recruits/$postId/interview/plan');
+
+  @override
+  Future<void> confirmInterview(String clubId, String postId) =>
+      _send('POST', clubId, 'recruits/$postId/interview/confirm');
+
+  @override
+  Future<void> moveInterview(String clubId, String postId, String id, DateTime at) =>
+      _send('PUT', clubId, 'recruits/$postId/applications/$id/interview', {'at': at.toUtc().toIso8601String()});
+
+  @override
+  Future<void> keepInterview(String clubId, String postId, String id) =>
+      _send('POST', clubId, 'recruits/$postId/applications/$id/interview/keep');
+
+  @override
+  Future<void> answerInterview(String clubId, String postId, List<DateTime> slots, String? note) =>
+      _send('PUT', clubId, 'recruits/$postId/application/availability', {
+        'slots': [for (final slot in slots) slot.toUtc().toIso8601String()],
+        'note': note,
+      });
+
+  @override
+  Future<void> askInterviewChange(String clubId, String postId, String reason) =>
+      _send('POST', clubId, 'recruits/$postId/application/interview-change', {'reason': reason});
+
+  @override
+  Future<void> withdrawForm(String clubId, String postId) =>
+      _send('POST', clubId, 'recruits/$postId/application/withdrawal');
 
   @override
   Future<RecruitForm> getForm(String clubId, String postId) => _get(clubId, 'recruits/$postId', recruitFormFromJson);

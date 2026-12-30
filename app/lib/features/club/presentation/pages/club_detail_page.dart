@@ -115,11 +115,12 @@ class _Detail extends ConsumerWidget {
                   ClubSaveButton(clubId: basics.id),
                 ],
               ),
+              if (managed) ClubButtons([('동아리 관리하기', () => context.push('/clubs/${basics.id}/manage'))]),
               if (basics.summary case final summary?) ...[
                 const SizedBox(height: AppSpace.s14),
                 Text(keepWords(summary), style: textTheme.bodyLarge),
               ],
-              if (isMember) ClubMemberHome(clubId: basics.id, managed: managed),
+              if (isMember) ClubMemberHome(clubId: basics.id),
               for (final post in live) ...[
                 ClubHeading(post.title),
                 Text(

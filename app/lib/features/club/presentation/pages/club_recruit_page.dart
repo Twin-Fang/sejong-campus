@@ -22,7 +22,9 @@ import '../widgets/answers_draft.dart';
 import '../widgets/club_form.dart';
 import '../widgets/club_member_view.dart';
 import '../widgets/club_parts.dart';
+import '../widgets/my_interview.dart';
 import '../widgets/recruit_answers.dart';
+import '../widgets/recruit_steps.dart';
 
 /// 동아리에 지원하고, 낸 지원서와 결과를 본다.
 class ClubRecruitPage extends ConsumerStatefulWidget {
@@ -53,6 +55,21 @@ class _ClubRecruitPageState extends ConsumerState<ClubRecruitPage> with OneReque
     ref.invalidate(myClubWorkProvider);
   }
 
+  Future<void> _withdraw() async {
+    final confirmed = await showConfirmDialog(
+      context,
+      title: '지원을 포기할까요?',
+      message: '포기하면 되돌릴 수 없고, 이 모집에 다시 지원할 수 없어요. 동아리에는 포기했다고 알려요.',
+      confirmLabel: '포기하기',
+    );
+    if (!confirmed) return;
+    final repository = ref.read(clubOfficeRepositoryProvider);
+    if (!await send(() => repository.withdrawForm(widget.id, widget.postId)) || !mounted) return;
+    showNotice(context, '지원을 포기했어요');
+    ref.invalidate(recruitFormProvider(_key));
+    ref.invalidate(myClubWorkProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(recruitFormProvider(_key));
@@ -78,6 +95,9 @@ class _ClubRecruitPageState extends ConsumerState<ClubRecruitPage> with OneReque
   Widget _sent(RecruitForm form) {
     final application = form.application;
     final isAccepted = application?.result == RecruitDecision.accepted;
+    final isWaiting = application != null && application.result == null && !application.withdrawn;
+    final isInterviewing = isWaiting && (application.documentPassed || application.schedule != null);
+    final message = application == null || application.withdrawn ? null : application.message;
     return BackScaffold(
       title: '지원하기',
       body: AppRefreshView.list(
@@ -85,14 +105,27 @@ class _ClubRecruitPageState extends ConsumerState<ClubRecruitPage> with OneReque
         padding: const EdgeInsets.all(AppSpace.s20),
         children: [
           ...recruitHead(context, form),
-          Semantics(liveRegion: true, child: ClubHeading(_stateOf(form), isHot: isAccepted)),
+          if (application != null && !application.withdrawn)
+            RecruitSteps(process: form.process, current: _stepOf(form.process, application)),
+          if (isInterviewing)
+            MyInterview(
+              key: ValueKey('${application.interview.sent} ${application.interview.available}'),
+              itemKey: _key,
+              application: application,
+            )
+          else
+            Semantics(liveRegion: true, child: ClubHeading(_stateOf(form), isHot: isAccepted)),
           if (isAccepted) ...[
             ClubNote('이제 ${form.clubName} 부원이에요. 공지와 행사를 확인해 보세요.'),
             ClubButtons([('동아리 보기', () => context.push('/clubs/${widget.id}'))]),
-          ] else if (application != null)
+          ] else if (application != null && !isInterviewing && !application.withdrawn)
             ClubNote(
               '${didAgo(application.submittedAt, '지원했어요.')}${application.result == null ? ' 결과가 나오면 알려 드려요.' : ''}',
             ),
+          if (message != null) ...[
+            const ClubHeading('동아리가 보낸 말'),
+            Text(keepWords(message), style: Theme.of(context).textTheme.bodyLarge),
+          ],
           if (application != null) ...[
             ...applicantInfo(form),
             const ClubHeading('내가 쓴 답'),
@@ -105,6 +138,7 @@ class _ClubRecruitPageState extends ConsumerState<ClubRecruitPage> with OneReque
               if (application.canEdit && form.questions.isNotEmpty)
                 ('지원서 고치기', () => context.push('/clubs/${widget.id}/recruits/${widget.postId}/edit')),
               if (application.canCancel) ('지원 취소하기', isBusy ? null : _cancel),
+              if (application.canWithdraw) ('지원 포기하기', isBusy ? null : _withdraw),
             ]),
           ],
         ],
@@ -112,8 +146,25 @@ class _ClubRecruitPageState extends ConsumerState<ClubRecruitPage> with OneReque
     );
   }
 
+  int _stepOf(RecruitProcess process, MyApplication application) {
+    if (application.result case final result?) {
+      final isDone =
+          result == RecruitDecision.accepted || application.documentPassed || process == RecruitProcess.interview;
+      return isDone ? process.steps.length : 0;
+    }
+    if (!application.documentPassed && application.schedule == null) return 0;
+    return application.interview.sent ? 2 : 1;
+  }
+
   String _stateOf(RecruitForm form) {
-    if (form.application case final application?) return resultLabel(application.result);
+    if (form.application case final application?) {
+      if (application.withdrawn) return '지원을 포기했어요';
+      final isDocumentRejected =
+          application.result == RecruitDecision.rejected &&
+          form.process == RecruitProcess.documentInterview &&
+          !application.documentPassed;
+      return isDocumentRejected ? '아쉽지만 면접을 함께하지 못해요' : resultLabel(application.result);
+    }
     if (form.joined) return '이미 이 동아리의 부원이에요';
     return form.recruit.status == RecruitStatus.upcoming ? '${recruitStart(form.recruit)}부터 지원할 수 있어요' : '모집이 끝났어요';
   }

@@ -76,8 +76,24 @@ abstract interface class ClubOfficeRepository {
 
   Future<void> changeMemo(String clubId, String postId, String id, String memo);
 
-  /// 정한 사람에게 결과를 보낸다. 이번에 보낸 수를 돌려준다.
-  Future<({int accepted, int rejected})> sendResults(String clubId, String postId);
+  /// 정한 사람에게 결과를 보낸다. [message]는 결과와 함께 보이는 말이다. 이번에 보낸 수를 돌려준다.
+  Future<({int accepted, int rejected})> sendResults(String clubId, String postId, String message);
+
+  /// 면접 시간을 열거나 고친다.
+  Future<void> saveInterview(String clubId, String postId, InterviewDraft draft);
+
+  /// 답하지 않은 학생에게 하루 한 번 다시 묻는다.
+  Future<void> remindInterview(String clubId, String postId);
+
+  /// 되는 시간에 맞춰 시간표를 짠다.
+  Future<void> planInterview(String clubId, String postId);
+
+  Future<void> confirmInterview(String clubId, String postId);
+
+  /// 이미 알린 학생이면 바로 다시 알린다.
+  Future<void> moveInterview(String clubId, String postId, String id, DateTime at);
+
+  Future<void> keepInterview(String clubId, String postId, String id);
 
   Future<RecruitForm> getForm(String clubId, String postId);
 
@@ -85,6 +101,13 @@ abstract interface class ClubOfficeRepository {
   Future<void> sendForm(String clubId, String postId, Map<String, List<String>> answers, {required bool edits});
 
   Future<void> cancelForm(String clubId, String postId);
+
+  /// 맞는 시간이 없으면 [slots]를 비우고 [note]에 언제가 괜찮은지 적는다.
+  Future<void> answerInterview(String clubId, String postId, List<DateTime> slots, String? note);
+
+  Future<void> askInterviewChange(String clubId, String postId, String reason);
+
+  Future<void> withdrawForm(String clubId, String postId);
 
   Future<List<MyRecruit>> getMyRecruits();
 }

@@ -8,9 +8,12 @@ final _applicationStatuses = ClubApplicationStatus.values.asNameMap();
 final _postTypes = ClubPostType.values.asNameMap();
 final _grades = {for (final grade in ClubGrade.values) grade.code: grade};
 final _applyTypes = {for (final type in ClubApplyType.values) type.code: type};
+final _processes = {for (final process in RecruitProcess.values) process.code: process};
 final _questionKinds = {for (final kind in RecruitQuestionKind.values) kind.code: kind};
 
 DateTime? dateFromJson(Object? value) => value == null ? null : DateTime.parse(value as String);
+
+RecruitProcess processFromJson(Object? value) => _processes[value] ?? RecruitProcess.document;
 
 RecruitStatus recruitStatusFromJson(Object? value) =>
     _recruitStatuses[(value as String).toLowerCase()] ?? RecruitStatus.closed;
@@ -85,6 +88,7 @@ ClubPost _postFromJson(Map<String, dynamic> json) {
     createdAt: DateTime.parse(json['createdAt'] as String).toLocal(),
     // 모르는 방법이면 글에 적은 방법만 보인다
     applyType: status == null ? null : _applyTypes[json['applyType']] ?? ClubApplyType.text,
+    process: processFromJson(json['recruitProcess']),
     questions: [
       for (final row in json['questions'] as List? ?? const []) questionFromJson(row as Map<String, dynamic>),
     ],
@@ -181,6 +185,7 @@ Map<String, dynamic> postJson(ClubPostDraft draft) => {
   'linkUrl': filled(draft.linkUrl),
   'imageFileId': draft.imageId,
   'applyType': draft.applyType?.code,
+  'recruitProcess': draft.process?.code,
   'questions': questionsJson(draft.questions),
 };
 
