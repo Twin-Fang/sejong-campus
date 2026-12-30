@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-30T09:42:34Z",
-    "currentVersion": "0.89.0",
+    "lastUpdated": "2026-12-30T19:41:21Z",
+    "currentVersion": "0.90.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,46 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 105
+    "totalReleases": 106
   },
   "releases": [
+    {
+      "version": "0.90.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-30",
+      "pr_number": 1274,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 공부 타이머로 공부한 시간을 재고 기록을 볼 수 있어요\n  * 친구, 학과, 학년끼리 공부 순위를 겨뤄 볼 수 있어요\n  * 공부 중에 다른 앱을 쓰면 타이머가 멈춰요\n  * Android 잠금화면에서 공부 시간을 볼 수 있어요\n\n* **개선**\n  * 팝업 공지의 버튼을 줄여 읽기 쉽게 바꿨어요\n\n* **문서**\n  * 개인정보처리방침에 공부 시간 기록을 더했어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "공부 타이머로 공부한 시간을 재고 기록을 볼 수 있어요",
+            "친구, 학과, 학년끼리 공부 순위를 겨뤄 볼 수 있어요",
+            "공부 중에 다른 앱을 쓰면 타이머가 멈춰요",
+            "Android 잠금화면에서 공부 시간을 볼 수 있어요"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "팝업 공지의 버튼을 줄여 읽기 쉽게 바꿨어요"
+          ]
+        },
+        "문서": {
+          "title": "문서",
+          "items": [
+            "개인정보처리방침에 공부 시간 기록을 더했어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.89.0",
       "project_type": "react",
