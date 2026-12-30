@@ -19,11 +19,11 @@ export function sharedPath(url: string): string | null {
   return building ? `${pathname}?building=${encodeURIComponent(building)}` : pathname;
 }
 
-/** 초대 링크의 화면(약속, 채팅방, 친구, 동아리, 미니게임 방)이면 앱에서 열 주소, 아니면 null. 초대 화면에는 공유 버튼을 붙이지 않는다. */
+/** 초대 링크의 화면(약속, 채팅방, 친구, 동아리, 가입, 미니게임 방)이면 앱에서 열 주소, 아니면 null. 초대 화면에는 공유 버튼을 붙이지 않는다. */
 export function invitePath(url: string): string | null {
   const { pathname, searchParams } = new URL(url, "https://any");
   if (new RegExp(`^/games/rooms/${ID}$`).test(pathname)) return pathname;
-  if (!/^\/(meets\/join|chat\/join|friends\/add|clubs\/join)$/.test(pathname)) return null;
+  if (!/^\/(meets\/join|chat\/join|friends\/add|clubs\/join|invite)$/.test(pathname)) return null;
   const key = searchParams.get("code") ? "code" : pathname === "/clubs/join" && searchParams.get("club") ? "club" : null;
   return key && `${pathname}?${key}=${encodeURIComponent(searchParams.get(key)!)}`;
 }

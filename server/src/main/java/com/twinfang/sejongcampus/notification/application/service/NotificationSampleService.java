@@ -114,6 +114,7 @@ public class NotificationSampleService {
       case CLUB_APPLICATION -> new Sample(clubName(targets) + " 운영진이 됐어요", "이제 소개를 고치고 모집 글을 올릴 수 있어요.", "/clubs/mine");
       case FRIEND_REQUEST -> new Sample("세종이 님이 친구 요청을 보냈어요", "24학번 컴퓨터공학과", "/friends");
       case FRIEND_ADDED -> new Sample("세종이 님과 친구가 됐어요", "24학번 컴퓨터공학과", "/friends");
+      case INVITE_JOINED -> new Sample("초대한 친구가 가입했어요", "50크레딧을 받았어요.", "/me/invite");
       case TODO_CHEER -> new Sample("세종이 님이 내 할 일을 응원했어요", "할 일을 열어 확인해 보세요.", "/todos");
       case MEET_INVITED -> new Sample("세종이 님이 약속에 불렀어요", "운영체제 팀플 회의", "/meets");
       case MEET_CONFIRMED -> new Sample("약속 시간을 정했어요", "운영체제 팀플 회의 · 1월 4일 (월) 14:00~17:00", "/meets");

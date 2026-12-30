@@ -17,9 +17,12 @@ import com.twinfang.sejongcampus.invite.infrastructure.repository.InviteReposito
 import com.twinfang.sejongcampus.invite.infrastructure.repository.InviteRepository.Total;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.SuspensionRepository;
+import com.twinfang.sejongcampus.notification.application.service.NotificationRequested;
+import com.twinfang.sejongcampus.notification.core.NotificationKind;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.web.PagedModel;
 import org.springframework.stereotype.Service;
@@ -37,6 +40,7 @@ public class InviteService {
   private final SuspensionRepository suspensionRepository;
   private final ReviewAccount reviewAccount;
   private final AdminActionRepository adminActionRepository;
+  private final ApplicationEventPublisher eventPublisher;
 
   /** 코드는 처음 볼 때 만든다 */
   @Transactional
@@ -71,8 +75,19 @@ public class InviteService {
     int inviterAmount = inviter.filter(found -> !suspensionRepository.isServiceSuspended(found.studentId())).isPresent()
         ? settingService.getInt(SettingDefinition.CREDIT_INVITER_AMOUNT) : 0;
     int inviteeAmount = settingService.getInt(SettingDefinition.CREDIT_INVITEE_AMOUNT);
-    creditService.earnInvite(inviterId, inviterAmount, invitee.getId(), inviteeAmount,
-        () -> inviteRepository.record(inviterId, inviterAmount, invitee.getId(), inviteeAmount));
+    creditService.earnInvite(inviterId, inviterAmount, invitee.getId(), inviteeAmount, () -> {
+      boolean recorded = inviteRepository.record(inviterId, inviterAmount, invitee.getId(), inviteeAmount);
+      if (recorded && inviterAmount > 0) {
+        notifyInviter(inviterId, inviterAmount, invitee.getId());
+      }
+      return recorded;
+    });
+  }
+
+  // 친구가 누구인지는 알리지 않는다
+  private void notifyInviter(UUID inviterId, int amount, UUID inviteeId) {
+    eventPublisher.publishEvent(new NotificationRequested(inviterId, NotificationKind.INVITE_JOINED, "INVITE_JOINED:" + inviteeId,
+        "초대한 친구가 가입했어요", "%,d크레딧을 받았어요.".formatted(amount), "/me/invite"));
   }
 
   @Transactional(readOnly = true)
