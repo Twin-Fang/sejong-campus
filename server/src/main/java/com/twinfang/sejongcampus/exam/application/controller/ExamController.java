@@ -13,6 +13,7 @@ import com.twinfang.sejongcampus.file.application.controller.FileDownload;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
+import java.io.IOException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -60,8 +61,10 @@ public class ExamController {
   }
 
   @GetMapping("/{id}/files/{fileId}/content")
-  public ResponseEntity<Resource> getFile(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID fileId) {
-    return fileDownload.respond(examService.getFile(id, fileId, memberId(jwt)), CacheControl.noStore());
+  public ResponseEntity<Resource> getFile(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID fileId)
+      throws IOException {
+    ExamService.Download download = examService.getFile(id, fileId, memberId(jwt));
+    return fileDownload.respond(download.file(), download.content(), CacheControl.noStore());
   }
 
   @PostMapping

@@ -57,6 +57,10 @@ public class StoredFile extends BaseEntity {
   @Column(nullable = false)
   private boolean kept;
 
+  // 올린 족보 파일 안의 구매 코드에서 읽은 구매. 산 파일을 다시 올렸다는 뜻이다
+  @Column(updatable = false)
+  private UUID examPurchaseId;
+
   public StoredFile(UUID ownerId, FilePurpose purpose, String storageKey, String originalName, FileType fileType, long sizeBytes, String sha256) {
     this.ownerId = ownerId;
     this.purpose = purpose;
@@ -65,6 +69,10 @@ public class StoredFile extends BaseEntity {
     this.fileType = fileType;
     this.sizeBytes = sizeBytes;
     this.sha256 = sha256;
+  }
+
+  public void markPurchased(UUID examPurchaseId) {
+    this.examPurchaseId = examPurchaseId;
   }
 
   public void attach(UUID targetId, int sortOrder) {

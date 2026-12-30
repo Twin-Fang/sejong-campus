@@ -32,14 +32,18 @@ public class FileDownload {
         .body(fileService.load(file));
   }
 
-  // 문서는 브라우저가 바로 열지 않고 원래 이름으로 내려받게 한다
   public ResponseEntity<Resource> respond(StoredFile file, CacheControl cacheControl) {
+    return respond(file, fileService.load(file), cacheControl);
+  }
+
+  // 문서는 브라우저가 바로 열지 않고 원래 이름으로 내려받게 한다
+  public ResponseEntity<Resource> respond(StoredFile file, Resource content, CacheControl cacheControl) {
     ContentDisposition disposition = (file.getFileType().isImage() ? ContentDisposition.inline() : ContentDisposition.attachment())
         .filename(file.getOriginalName(), StandardCharsets.UTF_8).build();
     return ResponseEntity.ok()
         .contentType(MediaType.parseMediaType(file.getFileType().getContentType()))
         .cacheControl(cacheControl)
         .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
-        .body(fileService.load(file));
+        .body(content);
   }
 }

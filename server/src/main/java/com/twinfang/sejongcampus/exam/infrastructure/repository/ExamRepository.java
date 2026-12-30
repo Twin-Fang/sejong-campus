@@ -137,6 +137,14 @@ public class ExamRepository {
         .single();
   }
 
+  public Optional<UUID> findPurchaseId(UUID id, UUID buyerId) {
+    return jdbcClient.sql("SELECT id FROM exam_purchase WHERE material_id = :id AND buyer_id = :buyerId AND refunded_at IS NULL")
+        .param("id", id)
+        .param("buyerId", buyerId)
+        .query(UUID.class)
+        .optional();
+  }
+
   public void createPurchase(UUID id, ExamPayment payment) {
     jdbcClient.sql("""
             INSERT INTO exam_purchase (material_id, buyer_id, paid_amount, earned_amount, seller_amount)
