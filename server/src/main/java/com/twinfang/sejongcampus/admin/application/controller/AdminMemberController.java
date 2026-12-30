@@ -11,8 +11,12 @@ import com.twinfang.sejongcampus.admin.application.dto.response.AdminQuestionRes
 import com.twinfang.sejongcampus.admin.application.dto.response.MemberActivityResponse;
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
 import com.twinfang.sejongcampus.admin.application.service.AdminMemberService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
 import com.twinfang.sejongcampus.admin.core.MemberActivityKind;
 import com.twinfang.sejongcampus.admin.core.MemberSeen;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
+import com.twinfang.sejongcampus.admin.infrastructure.config.OwnerOnly;
 import com.twinfang.sejongcampus.member.application.dto.response.SuspensionResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -27,6 +31,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -36,6 +41,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.MEMBER)
 public class AdminMemberController {
 
   private final AdminMemberService adminMemberService;
@@ -60,6 +66,7 @@ public class AdminMemberController {
   }
 
   @GetMapping("/members/{id}/questions")
+  @AdminAccess(AdminArea.PRIVATE_CONTENT)
   public PagedModel<AdminQuestionResponse> getMemberQuestions(@PathVariable UUID id,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
@@ -68,11 +75,12 @@ public class AdminMemberController {
 
   @GetMapping("/members/{id}/activities")
   public PagedModel<MemberActivityResponse> getMemberActivities(@PathVariable UUID id,
+      @RequestAttribute(CurrentAdmin.ATTRIBUTE) CurrentAdmin admin,
       @RequestParam(required = false) MemberActivityKind kind,
       @RequestParam(defaultValue = "false") boolean deleted,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(adminMemberService.getMemberActivities(id, kind, deleted, page, size));
+    return new PagedModel<>(adminMemberService.getMemberActivities(id, admin, kind, deleted, page, size));
   }
 
   @PostMapping("/members/{id}/suspensions")
@@ -88,6 +96,7 @@ public class AdminMemberController {
   }
 
   @PostMapping("/members/{id}/withdraw")
+  @OwnerOnly
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void withdraw(@PathVariable UUID id, @Valid @RequestBody WithdrawMemberRequest request,
       @AuthenticationPrincipal Jwt jwt) {
@@ -108,6 +117,7 @@ public class AdminMemberController {
   }
 
   @GetMapping("/questions")
+  @AdminAccess(AdminArea.PRIVATE_CONTENT)
   public PagedModel<AdminQuestionResponse> getQuestions(
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
@@ -116,11 +126,12 @@ public class AdminMemberController {
 
   @GetMapping("/activities")
   public PagedModel<MemberActivityResponse> getActivities(
+      @RequestAttribute(CurrentAdmin.ATTRIBUTE) CurrentAdmin admin,
       @RequestParam(required = false) MemberActivityKind kind,
       @RequestParam(defaultValue = "false") boolean deleted,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return new PagedModel<>(adminMemberService.getMemberActivities(null, kind, deleted, page, size));
+    return new PagedModel<>(adminMemberService.getMemberActivities(null, admin, kind, deleted, page, size));
   }
 
   @GetMapping("/activity")
@@ -129,6 +140,7 @@ public class AdminMemberController {
   }
 
   @GetMapping("/actions")
+  @OwnerOnly
   public PagedModel<AdminActionResponse> getActions(
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {

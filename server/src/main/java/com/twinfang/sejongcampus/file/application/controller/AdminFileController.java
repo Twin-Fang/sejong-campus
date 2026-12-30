@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.file.application.controller;
 
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.file.application.service.FileService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ public class AdminFileController {
   private final FileDownload fileDownload;
 
   @GetMapping("/{id}/content")
+  @AdminAccess({AdminArea.REPORT, AdminArea.MEMBER})
   public ResponseEntity<Resource> getKept(@PathVariable UUID id) {
     return fileDownload.respond(fileService.getKept(id), CacheControl.noStore());
   }

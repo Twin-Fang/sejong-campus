@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.chat.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatMessagesResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatRoomDetailResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.AdminChatRoomResponse;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/chat")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.PRIVATE_CONTENT)
 public class AdminChatController {
 
   private final AdminChatService chatService;

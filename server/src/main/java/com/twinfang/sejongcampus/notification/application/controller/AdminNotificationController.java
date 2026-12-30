@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.notification.application.controller;
 
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.notification.application.dto.response.NotificationStatResponse;
 import com.twinfang.sejongcampus.notification.infrastructure.repository.NotificationRepository;
 import java.util.List;
@@ -11,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/notifications")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.PROMOTION)
 public class AdminNotificationController {
 
   private static final int DAYS = 14;

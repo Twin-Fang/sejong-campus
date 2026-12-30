@@ -2,6 +2,8 @@ package com.twinfang.sejongcampus.game.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminActionResponse;
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.game.application.dto.request.FoodBulkRequest;
 import com.twinfang.sejongcampus.game.application.dto.request.FoodCategoryRequest;
 import com.twinfang.sejongcampus.game.application.dto.request.FoodHiddenRequest;
@@ -38,6 +40,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/admin/games")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.REPORT)
 public class AdminGameController {
 
   private final AdminGameService gameService;

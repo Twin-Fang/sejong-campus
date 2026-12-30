@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.market.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.market.application.dto.request.MarketHiddenRequest;
 import com.twinfang.sejongcampus.market.application.dto.response.AdminMarketDetailResponse;
 import com.twinfang.sejongcampus.market.application.dto.response.AdminMarketItemResponse;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/market/items")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.REPORT)
 public class AdminMarketController {
 
   private final AdminMarketService marketService;

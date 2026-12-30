@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.credit.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.credit.application.dto.request.CreditAdjustRequest;
 import com.twinfang.sejongcampus.credit.application.dto.request.CreditGrantRequest;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditMemberResponse;
@@ -35,6 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/credits")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.CREDIT)
 public class AdminCreditController {
 
   private final CreditService creditService;

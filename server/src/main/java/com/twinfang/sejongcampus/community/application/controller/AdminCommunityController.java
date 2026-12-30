@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.community.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
+import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.community.application.dto.request.BoardHiddenRequest;
 import com.twinfang.sejongcampus.community.application.dto.request.BoardOrderRequest;
 import com.twinfang.sejongcampus.community.application.dto.request.BoardRequest;
@@ -38,6 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/community")
 @RequiredArgsConstructor
+@AdminAccess(AdminArea.REPORT)
 public class AdminCommunityController {
 
   private final AdminCommunityService adminCommunityService;
