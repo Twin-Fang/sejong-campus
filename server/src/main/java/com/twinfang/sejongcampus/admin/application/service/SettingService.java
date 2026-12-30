@@ -203,7 +203,7 @@ public class SettingService {
     int like = amount.applyAsInt(SettingDefinition.CREDIT_EXAM_LIKE_AMOUNT);
     if (sale + like > price) {
       throw new CustomException(ErrorCode.INVALID_SETTING_VALUE,
-          "판매자 적립 %,d과 좋아요 보상 %,d을 더하면 족보 가격 %,d보다 커요. %s".formatted(sale, like, price,
+          "판매자 적립(%,d)과 좋아요 보상(%,d)을 더하면 족보 가격(%,d)보다 커요. %s".formatted(sale, like, price,
               definition == SettingDefinition.CREDIT_EXAM_PRICE ? "두 보상을 먼저 낮춰 주세요." : "가격을 먼저 올려 주세요."));
     }
   }

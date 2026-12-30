@@ -152,7 +152,7 @@ public class CreditService {
     CreditRewardResponse rewards = getRewards();
     return """
         AI 질문은 날마다 %d번 무료이고(쌓이지 않고 밤 12시에 다시 채움) 그다음부터 한 번에 %d, 시간표 마법사에서 글을 조건으로 바꾸기 한 번 %d, \
-        족보 하나 사기 %d 크레딧을 쓴다. 받는 크레딧은 매일 처음 들어오기 %d, 연속 출석 7, 14, 21, 28일마다 %d와 30일에 %d, \
+        족보 하나 사기 %d 크레딧을 쓴다. 받는 크레딧은 매일 처음 들어오기 %d, 연속 출석 7, 14, 21, 28일마다 %d, 30일에 %d, \
         내 족보가 팔릴 때 %d, 내 족보가 좋아요를 받을 때 %d이다. 0이면 지금은 주지 않는다. 미션마다 받는 금액은 크레딧 화면에 나온다."""
         .formatted(settingService.getInt(SettingDefinition.CREDIT_FREE_QUESTIONS), settingService.getInt(SettingDefinition.CREDIT_QUESTION_PRICE),
             settingService.getInt(SettingDefinition.CREDIT_WIZARD_PRICE), settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE),

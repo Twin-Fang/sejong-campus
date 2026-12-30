@@ -27,7 +27,7 @@ export default function SettingsPage() {
     const examAmount = (it: string) => Number(key === it ? next : find(it)?.value ?? 0);
     const price = examAmount("credit.exam-price"), sale = examAmount("credit.exam-seller-amount"), like = examAmount("credit.exam-like-amount");
     if (EXAM_AMOUNTS.includes(key) && next && sale + like > price) {
-      return `판매자 적립 ${number(sale)}과 좋아요 보상 ${number(like)}을 더하면 족보 가격 ${number(price)}보다 커요. ${key === "credit.exam-price" ? "두 보상을 먼저 낮춰 주세요." : "가격을 먼저 올려 주세요."}`;
+      return `판매자 적립(${number(sale)})과 좋아요 보상(${number(like)})을 더하면 족보 가격(${number(price)})보다 커요. ${key === "credit.exam-price" ? "두 보상을 먼저 낮춰 주세요." : "가격을 먼저 올려 주세요."}`;
     }
     return "";
   }
