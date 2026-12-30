@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-30T01:53:25Z",
-    "currentVersion": "0.87.0",
+    "lastUpdated": "2026-12-30T09:26:19Z",
+    "currentVersion": "0.88.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,43 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 103
+    "totalReleases": 104
   },
   "releases": [
+    {
+      "version": "0.88.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-30",
+      "pr_number": 1255,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * 매일 AI 질문 1번을 무료로 할 수 있어요\n  * 친구를 초대하면 둘 다 크레딧을 받아요\n  * 산 족보에 문제가 있으면 3일 안에 환불을 요청할 수 있어요\n  * 이미 올라온 족보는 다시 올릴 수 없어요\n  * 동아리 지원에서 면접 시간을 고르고 최종 결과를 받아요\n  * 강의실 사용허가서를 자동으로 채워 인쇄하고 저장해요\n\n* **개선**\n  * 크레딧을 받는 방법과 금액을 새로 정리했어요\n  * 동아리 관리 화면과 부원 첫 화면이 보기 쉬워졌어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "매일 AI 질문 1번을 무료로 할 수 있어요",
+            "친구를 초대하면 둘 다 크레딧을 받아요",
+            "산 족보에 문제가 있으면 3일 안에 환불을 요청할 수 있어요",
+            "이미 올라온 족보는 다시 올릴 수 없어요",
+            "동아리 지원에서 면접 시간을 고르고 최종 결과를 받아요",
+            "강의실 사용허가서를 자동으로 채워 인쇄하고 저장해요"
+          ]
+        },
+        "개선": {
+          "title": "개선",
+          "items": [
+            "크레딧을 받는 방법과 금액을 새로 정리했어요",
+            "동아리 관리 화면과 부원 첫 화면이 보기 쉬워졌어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.87.0",
       "project_type": "react",
