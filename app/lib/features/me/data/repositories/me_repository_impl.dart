@@ -7,6 +7,7 @@ import '../../domain/entities/academic.dart';
 import '../../domain/entities/competency.dart';
 import '../../domain/entities/credit.dart';
 import '../../domain/entities/eligible.dart';
+import '../../domain/entities/invite.dart';
 import '../../domain/entities/mission.dart';
 import '../../domain/entities/school_record.dart';
 import '../../domain/entities/timetable.dart';
@@ -62,6 +63,9 @@ class MeRepositoryImpl implements MeRepository {
 
   @override
   Future<Credit> getCredit(int page) => _guard(() async => creditFromJson(await _remote.getCredit(page)));
+
+  @override
+  Future<Invite> getInvite() => _guard(() async => inviteFromJson(await _remote.getInvite()));
 
   @override
   Future<MissionBoard> getMissions() => _guard(() async => missionBoardFromJson(await _remote.getMissions()));

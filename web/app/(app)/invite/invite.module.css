@@ -1,0 +1,15 @@
+.code { display: grid; gap: 2px; width: 100%; max-width: 360px; padding: 16px; border-radius: var(--seed-radius-r3_5); background: var(--seed-color-bg-neutral-weak); text-align: center; }
+.code.code { margin-top: 24px; }
+.code small { font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
+.code b { font-size: 26px; line-height: 36px; font-weight: 800; letter-spacing: 0.08em; color: var(--seed-color-fg-neutral); user-select: all; }
+.note.note { margin-top: 16px; font-size: var(--font-14); line-height: 21px; }
+
+.page { max-width: 440px; margin: 0 auto; padding: 28px 20px 72px; text-align: center; }
+.page h1 { margin: 0; font-size: 26px; line-height: 36px; font-weight: 800; letter-spacing: -0.02em; }
+.about { margin: 8px 0 0; font-size: var(--font-16); line-height: 24px; color: var(--seed-color-fg-neutral-muted); }
+.nums { display: grid; grid-template-columns: 1fr 1fr; margin: 24px 0 0; }
+.nums dt { font-size: var(--font-14); line-height: 21px; color: var(--seed-color-fg-neutral-muted); }
+.nums dd { margin: 2px 0 0; font-size: 24px; line-height: 32px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.share { display: grid; justify-items: center; gap: 8px; }
+.qr { display: block; width: 200px; height: auto; margin-top: 24px; }
+.share button { width: 100%; max-width: 360px; }

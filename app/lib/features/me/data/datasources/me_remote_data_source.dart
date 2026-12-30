@@ -43,6 +43,8 @@ class MeRemoteDataSource {
   Future<Map<String, dynamic>> getCredit(int page) async =>
       (await _dio.get<Map<String, dynamic>>('/api/me/credit', queryParameters: {'page': page})).data!;
 
+  Future<Map<String, dynamic>> getInvite() => _get('/api/me/invite');
+
   Future<Map<String, dynamic>> getMissions() => _get('/api/me/missions');
 
   Future<Map<String, dynamic>> claimMission(String? id) async =>

@@ -6,6 +6,7 @@ import s from "@/app/(app)/account.module.css";
 import { Button } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { MissionSection } from "@/components/me/MissionSection";
+import ui from "@/components/ui.module.css";
 import { ApiError, getCredit, type Credit } from "@/lib/api";
 import { toastError } from "@/lib/toast";
 import { ChargeLink } from "./ChargeLink";
@@ -39,6 +40,7 @@ export function CreditSection({ first }: { first: Credit }) {
       {paid ? <p className={s.sub}>받은 크레딧 {number(earned)} · 산 크레딧 {number(paid)}</p> : null}
       {examDebt ? <p className={s.sub}>환불한 족보에서 회수하지 못한 {number(examDebt)}크레딧은 다음 판매 크레딧에서 빼요.</p> : null}
       <p className={s.sub}>AI에게 질문하거나 <Link href="/exams">족보</Link>를 살 때 써요.</p>
+      <Link href="/me/invite" className={`${ui.btn} ${c.invite}`}>친구 초대하기</Link>
       <ChargeLink />
       <MissionSection />
       <section className={s.sec}>

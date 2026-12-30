@@ -252,7 +252,7 @@ const OFFLINE = "지금은 서버에 연결하지 못했어요. 잠시 뒤 다�
 export type CreditHistory = { id: string; label: string; amount: number; balance: number; reason: string | null; handledBy: string | null; createdAt: string };
 /** examDebt는 환불한 족보에서 회수하지 못해 다음 판매 크레딧에서 뺄 양이다. */
 export type Credit = { balance: number; paid: number; earned: number; examDebt: number; histories: { content: CreditHistory[]; page: NoticeReviewPage["page"] } };
-export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_UPLOAD" | "EXAM_LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "CHARGE" | "CHARGE_REFUND" | "MISSION" | "STREAK" | "EVENT" | "ADMIN";
+export type CreditHistoryType = "SIGNUP" | "DAILY" | "QUESTION" | "QUESTION_REFUND" | "REVIEW" | "REVIEW_DELETED" | "LIKE" | "EXAM_UPLOAD" | "EXAM_LIKE" | "EXAM_PURCHASE" | "EXAM_SALE" | "EXAM_REFUND" | "EXAM_TAKE_BACK" | "CHARGE" | "CHARGE_REFUND" | "MISSION" | "STREAK" | "EVENT" | "INVITE" | "INVITE_TAKE_BACK" | "ADMIN";
 /** 오늘은 한국 시간 자정부터다. todayUsed에는 회수한 크레딧도 들어 있다. */
 export type CreditSummary = { balance: number; todayGiven: number; todayUsed: number; todayAnswers: number; dailyAnswers: number; memberCount: number };
 export type CreditMember = { id: string; studentId: string; name: string; major: string | null };
@@ -294,6 +294,19 @@ export const getAdminPopupNotices = () => (MOCK ? mockPopupNotices.getAdminPopup
 export const saveAdminPopupNotice = (id: string | null, input: PopupNoticeInput) =>
   MOCK ? mockPopupNotices.saveAdminPopupNotice(id, input)
     : request(id ? "PUT" : "POST", id ? `/api/admin/popup-notices/${id}` : "/api/admin/popup-notices", { ...input, url: input.url ?? "" });
+/** 내 초대 링크와 코드. friends와 received에는 회수한 초대가 들어가지 않는다 */
+export type Invite = { code: string; path: string; friends: number; received: number; inviterAmount: number; inviteeAmount: number };
+export const getInvite = () => request<Invite>("GET", "/api/me/invite");
+/** 가입하기 전에 초대 코드가 맞는지 본다. amount는 처음 가입하면 받는 크레딧이다 */
+export const checkInviteCode = (code: string) => request<{ valid: boolean; amount: number }>("POST", "/api/auth/invite-code", { code });
+/** 탈퇴한 학생이면 그 학생의 값이 null이다 */
+export type AdminInvite = {
+  id: string; inviterId: string | null; inviterName: string | null; inviterStudentId: string | null; inviterAmount: number; inviterTaken: number;
+  inviteeId: string | null; inviteeName: string | null; inviteeStudentId: string | null; inviteeAmount: number; inviteeTaken: number;
+  takenAt: string | null; takenReason: string | null; createdAt: string;
+};
+export const getAdminInvites = (query: string, page: number) => request<Paged<AdminInvite>>("GET", `/api/admin/invites?query=${encodeURIComponent(query)}&page=${page}`);
+export const takeBackInvite = (id: string, reason: string) => request<void>("POST", `/api/admin/invites/${id}/take-back`, { reason });
 export const getCreditSummary = () => (MOCK ? mockCredits.getCreditSummary() : request<CreditSummary>("GET", "/api/admin/credits/summary"));
 /** from과 to는 한국 날짜이고 둘 다 들어간다. used에는 회수한 크레딧도 들어 있다. */
 export type CreditStats = { rows: { label: string; given: number; used: number }[]; freeQuestions: number };
@@ -792,8 +805,8 @@ async function request<T = void>(method: string, path: string, body?: unknown): 
 /** captchaToken은 고정 응답에서만 쓴다. 서버에는 사람 확인이 없다. */
 export const login = (studentId: string, password: string, captchaToken?: string) =>
   MOCK ? mock.login(studentId, password, captchaToken) : request<LoginResult>("POST", "/api/auth/login", { studentId, password });
-export const signup = (ticket: string, agreed: boolean, interests: string[], careerGoal: string, profile?: Partial<Profile>) =>
-  MOCK ? mock.signup(ticket, agreed, interests, careerGoal, profile) : request("POST", "/api/auth/signup", { ticket, agreed, interests, careerGoal, profile }).then(() => {});
+export const signup = (ticket: string, agreed: boolean, interests: string[], careerGoal: string, profile?: Partial<Profile>, inviteCode?: string) =>
+  MOCK ? mock.signup(ticket, agreed, interests, careerGoal, profile) : request("POST", "/api/auth/signup", { ticket, agreed, interests, careerGoal, profile, inviteCode }).then(() => {});
 export const logout = () => (MOCK ? mock.logout() : request("POST", "/api/auth/logout"));
 export const withdraw = () => (MOCK ? mock.withdraw() : request("DELETE", "/api/me"));
 /** 로그인하지 않았으면 null. */

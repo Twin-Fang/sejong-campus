@@ -70,6 +70,7 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     { href: "/admin/app-admins", label: "앱 관리자", icon: "person" },
     { href: "/admin/answer-feedback", label: "답변 평가", icon: "bars" },
     { href: "/admin/credits", label: "크레딧", icon: "coin" },
+    { href: "/admin/invites", label: "친구 초대", icon: "people" },
     { href: "/admin/payments", label: "결제", icon: "list" },
     { href: "/admin/logs", label: "로그", icon: "list" },
     { href: "/admin/settings", label: "설정", icon: "sliders" },

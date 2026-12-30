@@ -19,6 +19,7 @@ import '../../auth_providers.dart';
 import '../../domain/entities/profile.dart';
 import '../../domain/entities/signup_draft.dart';
 import '../leave_auth.dart';
+import '../providers/invite_code_provider.dart';
 import '../providers/me_provider.dart';
 import '../widgets/auth_layout.dart';
 import '../widgets/consent_step.dart';
@@ -49,6 +50,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   // 가입 표는 메모리에만 있다. 화면을 다시 그릴 때 잃지 않게 처음 값을 잡아 둔다
   late final SignupDraft? _draft = widget.draft;
   final _goal = TextEditingController();
+  final _inviteCode = TextEditingController();
   var _step = _Step.consent;
   var _picked = <NoticeCategory>[];
   var _values = <ProfileField, ProfileEntry>{};
@@ -58,6 +60,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   @override
   void initState() {
     super.initState();
+    _inviteCode.text = ref.read(inviteCodeProvider);
     // 앱이 다시 켜져 가입 표가 사라졌으면 로그인부터 다시 한다
     if (_draft == null) WidgetsBinding.instance.addPostFrameCallback((_) => _toLogin());
   }
@@ -65,6 +68,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   @override
   void dispose() {
     _goal.dispose();
+    _inviteCode.dispose();
     super.dispose();
   }
 
@@ -97,10 +101,29 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     _toLogin();
   }
 
+  // 가입한 뒤에는 넣을 수 없어 틀린 코드를 먼저 알린다. 확인하지 못했으면 그대로 가입한다
+  Future<bool> _isWrongInvite(String code) async {
+    if (code.isEmpty) return false;
+    try {
+      return !(await ref.read(authRepositoryProvider).checkInviteCode(code)).valid;
+    } on AppException {
+      return false;
+    }
+  }
+
   Future<void> _finish(String careerGoal) async {
     if (_busy) return;
     setState(() => _busy = true);
     final secondMajor = _values[ProfileField.secondMajor];
+    final inviteCode = _inviteCode.text.trim();
+    if (await _isWrongInvite(inviteCode)) {
+      if (!mounted) return;
+      AppHaptics.error();
+      showErrorNotice(context, '초대 코드가 달라요. 다시 확인하거나 비우고 가입해 주세요.');
+      setState(() => _busy = false);
+      return;
+    }
+    if (!mounted) return;
     try {
       await ref
           .read(authRepositoryProvider)
@@ -110,7 +133,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             interests: _picked,
             careerGoal: careerGoal.trim(),
             profile: {..._values}..remove(ProfileField.secondMajor),
+            inviteCode: inviteCode,
           );
+      ref.read(inviteCodeProvider.notifier).keep('');
     } catch (error) {
       if (!mounted) return;
       final expired = error is AppException && error.statusCode == 410;
@@ -217,6 +242,16 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         Text('적어 두면 맞는 소식을 먼저 챙겨 드려요.', style: textTheme.bodyMedium),
         const SizedBox(height: AppSpace.s24),
         AppTextField(controller: _goal, hint: '예: 백엔드 개발자', maxLength: 100, textInputAction: TextInputAction.done),
+        const SizedBox(height: AppSpace.s24),
+        AppTextField(
+          label: '친구 초대 코드 (선택)',
+          controller: _inviteCode,
+          hint: '예: ABCD2345',
+          maxLength: 20,
+          textInputAction: TextInputAction.done,
+        ),
+        const SizedBox(height: AppSpace.s8),
+        Text('가입한 뒤에는 넣을 수 없어요.', style: textTheme.bodyMedium),
       ],
     );
   }

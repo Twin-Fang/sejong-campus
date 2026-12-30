@@ -40,6 +40,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -95,6 +96,52 @@ public class CreditService {
   @Transactional
   public void openWallet(UUID memberId) {
     open(memberRepository.getReferenceById(memberId));
+  }
+
+  // 한 번이라도 가입했으면 참이다. 탈퇴했다가 다시 가입하는 학생도 참이다
+  @Transactional(readOnly = true)
+  public boolean hasJoined(Member member) {
+    return creditWalletRepository.hasJoined(hash("signup-credit:", member), hash("daily-credit:", member), member.getStudentId());
+  }
+
+  // 지갑을 연 적이 없는 학생도 탈퇴한 뒤에 가입했던 것을 알 수 있게 남긴다
+  @Transactional
+  public void recordJoined(Member member) {
+    creditWalletRepository.recordSignupGrant(hash("signup-credit:", member));
+  }
+
+  // 두 지갑을 회원 번호 순서로 잠근 뒤에 once를 불러, 처음 남긴 것일 때만 준다. 초대한 학생이 탈퇴했으면 inviterId가 null이다
+  @Transactional
+  public void earnInvite(UUID inviterId, int inviterAmount, UUID inviteeId, int inviteeAmount, BooleanSupplier once) {
+    Map<UUID, CreditWallet> wallets = openAll(Stream.concat(Stream.ofNullable(inviterId), Stream.of(inviteeId)));
+    if (!once.getAsBoolean()) {
+      return;
+    }
+    if (inviterAmount > 0) {
+      earn(wallets.get(inviterId), CreditHistoryType.INVITE, inviterAmount, "초대한 친구가 가입", null);
+    }
+    if (inviteeAmount > 0) {
+      earn(wallets.get(inviteeId), CreditHistoryType.INVITE, inviteeAmount, "초대받아 가입", null);
+    }
+  }
+
+  // 받은 크레딧이 남은 만큼만 회수하고 산 크레딧은 건드리지 않는다. 탈퇴한 학생이면 id가 null이다
+  @Transactional
+  public InviteTaken takeInvite(UUID inviterId, int inviterAmount, UUID inviteeId, int inviteeAmount, String reason, String handledBy) {
+    Map<UUID, CreditWallet> wallets = openAll(Stream.of(inviterId, inviteeId).filter(Objects::nonNull));
+    return new InviteTaken(takeEarned(wallets.get(inviterId), inviterAmount, reason, handledBy),
+        takeEarned(wallets.get(inviteeId), inviteeAmount, reason, handledBy));
+  }
+
+  private int takeEarned(CreditWallet wallet, int amount, String reason, String handledBy) {
+    int taken = wallet == null ? 0 : Math.min(wallet.getEarned(), amount);
+    if (taken > 0) {
+      change(wallet, CreditHistoryType.INVITE_TAKE_BACK, 0, -taken, reason, handledBy);
+    }
+    return taken;
+  }
+
+  public record InviteTaken(int inviter, int invitee) {
   }
 
   // 접속할 때마다 부른다. 그날 처음이면 일일 보상을 준다
@@ -157,11 +204,12 @@ public class CreditService {
     return """
         AI 질문은 날마다 %d번 무료이고(쌓이지 않고 밤 12시에 다시 채움) 그다음부터 한 번에 %d, 시간표 마법사에서 글을 조건으로 바꾸기 한 번 %d, \
         족보 하나 사기 %d 크레딧을 쓴다. 받는 크레딧은 매일 처음 들어오기 %d, 연속 출석 7, 14, 21, 28일마다 %d, 30일에 %d, \
-        내 족보가 팔릴 때 %d, 내 족보가 좋아요를 받을 때 %d이다. 0이면 지금은 주지 않는다. 미션마다 받는 금액은 크레딧 화면에 나온다."""
+        내 족보가 팔릴 때 %d, 내 족보가 좋아요를 받을 때 %d, 초대한 친구가 처음 가입할 때마다 %d, 초대받아 처음 가입할 때 %d이다. 0이면 지금은 주지 않는다. 미션마다 받는 금액은 크레딧 화면에 나온다."""
         .formatted(settingService.getInt(SettingDefinition.CREDIT_FREE_QUESTIONS), settingService.getInt(SettingDefinition.CREDIT_QUESTION_PRICE),
             settingService.getInt(SettingDefinition.CREDIT_WIZARD_PRICE), settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE),
             rewards.daily(), settingService.getInt(SettingDefinition.CREDIT_STREAK_7_AMOUNT),
-            settingService.getInt(SettingDefinition.CREDIT_STREAK_30_AMOUNT), rewards.examSale(), rewards.examLike());
+            settingService.getInt(SettingDefinition.CREDIT_STREAK_30_AMOUNT), rewards.examSale(), rewards.examLike(),
+            settingService.getInt(SettingDefinition.CREDIT_INVITER_AMOUNT), settingService.getInt(SettingDefinition.CREDIT_INVITEE_AMOUNT));
   }
 
   @Transactional(readOnly = true)
@@ -392,7 +440,8 @@ public class CreditService {
     boolean created = creditWalletRepository.createIfAbsent(member.getId()) == 1;
     CreditWallet wallet = creditWalletRepository.findForUpdate(member.getId()).orElseThrow();
     int amount = settingService.getInt(SettingDefinition.CREDIT_SIGNUP_AMOUNT);
-    if (created && amount > 0 && creditWalletRepository.recordSignupGrant(hash("signup-credit:", member)) == 1) {
+    // 가입 크레딧이 0이어도 가입한 적이 있는지 알 수 있게 먼저 남긴다
+    if (created && creditWalletRepository.recordSignupGrant(hash("signup-credit:", member)) == 1 && amount > 0) {
       earn(wallet, CreditHistoryType.SIGNUP, amount, null, null);
     }
     return wallet;

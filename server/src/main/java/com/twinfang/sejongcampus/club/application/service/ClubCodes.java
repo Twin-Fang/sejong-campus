@@ -5,7 +5,7 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 /** 넘기기와 초대에 쓰는 코드 */
-final class ClubCodes {
+public final class ClubCodes {
 
   // 헷갈리는 0, O, 1, I, L은 뺀다
   private static final String LETTERS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
@@ -15,12 +15,12 @@ final class ClubCodes {
   private ClubCodes() {
   }
 
-  static String create() {
+  public static String create() {
     return RANDOM.ints(LENGTH, 0, LETTERS.length())
         .mapToObj(index -> String.valueOf(LETTERS.charAt(index))).collect(Collectors.joining());
   }
 
-  static String normalize(String code) {
+  public static String normalize(String code) {
     return code.strip().toUpperCase(Locale.ROOT);
   }
 }

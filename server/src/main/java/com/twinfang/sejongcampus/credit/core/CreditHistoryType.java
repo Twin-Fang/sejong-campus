@@ -25,6 +25,8 @@ public enum CreditHistoryType {
   MISSION("미션 보상"),
   STREAK("연속 출석"),
   EVENT("이벤트 보상"),
+  INVITE("친구 초대"),
+  INVITE_TAKE_BACK("친구 초대 회수"),
   ADMIN("크레딧 조정");
 
   private final String label;

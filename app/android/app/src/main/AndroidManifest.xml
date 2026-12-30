@@ -48,6 +48,7 @@
                 <data android:path="/chat/join"/>
                 <data android:path="/friends/add"/>
                 <data android:path="/clubs/join"/>
+                <data android:path="/invite"/>
                 <data android:pathAdvancedPattern="/games/rooms/[0-9a-f-]{36}"/>
                 <data android:pathAdvancedPattern="/quizzes/rooms/[0-9a-f-]{36}"/>
                 <data android:pathAdvancedPattern="/notices/[0-9a-f-]{36}"/>

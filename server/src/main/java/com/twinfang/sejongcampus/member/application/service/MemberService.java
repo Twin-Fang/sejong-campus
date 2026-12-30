@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.club.infrastructure.repository.ClubPostReposito
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.community.infrastructure.repository.CommunityCommentRepository;
+import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.emoticon.application.service.EmoticonApplicationService;
 import com.twinfang.sejongcampus.feed.infrastructure.repository.FeedCommentRepository;
 import com.twinfang.sejongcampus.file.application.service.FileService;
@@ -50,6 +51,7 @@ public class MemberService {
   private final FileService fileService;
   private final StoredFileRepository storedFileRepository;
   private final FileProperties fileProperties;
+  private final CreditService creditService;
 
   // 동의한 회원이면 포털에서 받은 값을 새로 고치고 돌려준다
   @Transactional
@@ -166,6 +168,7 @@ public class MemberService {
 
   @Transactional
   public void withdraw(UUID memberId) {
+    memberRepository.findById(memberId).ifPresent(creditService::recordJoined);
     emoticonApplicationService.leave(memberId);
     studentNewsCleaner.deletePersonal(memberId);
     memberRepository.deleteById(memberId);

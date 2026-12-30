@@ -67,6 +67,8 @@ public enum SettingDefinition {
   CRAWL_INTERVAL_HOURS("crawl.interval-hours", "공지 수집", "수집 주기(시간)", "수집이 끝난 뒤 다음 수집까지의 시간", 24, 1, 168),
   CREDIT_SIGNUP_AMOUNT("credit.signup-amount", "크레딧 받기", "가입 크레딧", "학생마다 한 번만 줘요. 이미 받은 학생에게는 바뀐 값이 적용되지 않아요", 100, 0, 100_000),
   CREDIT_DAILY_AMOUNT("credit.daily-amount", "크레딧 받기", "일일 보상", "하루에 한 번, 처음 접속한 학생에게 줘요. 0이면 주지 않아요", 5, 0, 100_000),
+  CREDIT_INVITER_AMOUNT("credit.inviter-amount", "크레딧 받기", "친구 초대: 초대한 학생", "초대한 친구가 처음 가입할 때마다 바로 줘요. 초대하는 수에 제한은 없어요. 0이면 주지 않아요", 50, 0, 100_000),
+  CREDIT_INVITEE_AMOUNT("credit.invitee-amount", "크레딧 받기", "친구 초대: 초대받은 학생", "초대받아 처음 가입하면 바로 줘요. 가입 크레딧과 따로 줘요. 0이면 주지 않아요", 50, 0, 100_000),
   CREDIT_EXAM_SELLER_AMOUNT("credit.exam-seller-amount", "크레딧 받기", "족보 판매자 적립", "자료가 팔릴 때 판매자가 받는 크레딧. 좋아요 보상과 더해 족보 가격을 넘을 수 없어요", 300, 0, 100_000),
   CREDIT_EXAM_LIKE_AMOUNT("credit.exam-like-amount", "크레딧 받기", "족보 좋아요 보상", "산 학생이 좋아요를 누를 때마다 판매자에게 줘요. 판매자 적립과 더해 족보 가격을 넘을 수 없어요. 0이면 주지 않아요", 5, 0, 100_000),
   CREDIT_MISSION_PROFILE_AMOUNT("credit.mission-profile-amount", "크레딧 미션", "미션: 프로필 채우기", "학생마다 한 번만 줘요. 0이면 미션을 숨겨요", 10, 0, 100_000),
