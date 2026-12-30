@@ -6,7 +6,7 @@ import '../../../../core/settings/app_settings.dart';
 import '../../../app_status/presentation/providers/app_block_provider.dart';
 import '../../../intro/presentation/widgets/gate_zoom.dart';
 import '../providers/popup_notices_provider.dart';
-import 'popup_notice_dialog.dart';
+import 'popup_notice_sheet.dart';
 
 /// 홈이 보일 때 공지를 하나씩 띄운다. 첫 소개에서 넘어오는 중이거나 점검, 업데이트 화면이 있으면 끝난 뒤에 띄운다.
 class PopupNoticeHost extends ConsumerStatefulWidget {
@@ -43,13 +43,8 @@ class _PopupNoticeHostState extends ConsumerState<PopupNoticeHost> {
     final choice = await showPopupNotice(context, notice);
     if (!mounted) return;
     setState(() => _open = false);
-    switch (choice) {
-      case PopupChoice.hide:
-        await ref.read(appSettingsProvider).hidePopup(notice.id);
-      case PopupChoice.detail:
-        await openLink(context, notice.url!);
-      case null:
-    }
+    if (choice.hide) await ref.read(appSettingsProvider).hidePopup(notice.id);
+    if (choice.detail && mounted) await openLink(context, notice.url!);
   }
 
   @override

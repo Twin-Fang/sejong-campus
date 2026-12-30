@@ -69,7 +69,7 @@ export default function PopupNoticesPage() {
   }
   return (
     <Stack>
-      <p>앱을 켜면 창으로 뜨는 공지예요. 푸시는 보내지 않아요. 다시 보지 않기를 누른 사람에게는 고쳐도 다시 뜨지 않으니, 새 소식은 새로 만들어 주세요.</p>
+      <p>앱을 켜면 아래에서 올라오는 공지예요. 푸시는 보내지 않아요. 다시 보지 않기에 체크한 사람에게는 고쳐도 다시 뜨지 않으니, 새 소식은 새로 만들어 주세요.</p>
       <Group><Button onClick={() => setEditing({ id: null, input: EMPTY })}>팝업 공지 만들기</Button></Group>
       {error ? (
         <div role="alert"><p>{error}</p><Button variant="default" onClick={() => void reload()}>다시 시도하기</Button></div>
