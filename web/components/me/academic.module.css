@@ -1,7 +1,6 @@
 /* 내 성적과 시간표. 숫자와 줄의 모양은 내 정보의 다른 덩어리와 같다 */
 .receive { margin: 20px 0 0; }
 .receive > button { margin-top: 24px; }
-.note { margin: 10px 0 0; font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
 .title { margin: 32px 0 0; font-size: var(--font-16); font-weight: 700; }
 
 .next { margin: 24px 0 0; }

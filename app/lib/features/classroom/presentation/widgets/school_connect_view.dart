@@ -50,14 +50,7 @@ class _SchoolConnectViewState extends ConsumerState<SchoolConnectView> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return AuthLayout(
-      footer: [
-        AppButton(label: _busy ? '연결하고 있어요' : '연결하고 계속하기', onPressed: _busy ? null : _submit),
-        Text(
-          keepWords('비밀번호는 암호화해서 보관하고, 학교에서 내 정보를 받을 때만 써요.'),
-          textAlign: TextAlign.center,
-          style: textTheme.bodyMedium,
-        ),
-      ],
+      footer: [AppButton(label: _busy ? '연결하고 있어요' : '연결하고 계속하기', onPressed: _busy ? null : _submit)],
       children: [
         Text(keepWords('학교 계정을 한 번 더 확인할게요'), style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.s8),

@@ -4,11 +4,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthPanel, authStyles as s } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
+import { Sheet } from "@/components/community/Sheet";
 import { Icon } from "@/components/Icon";
 import { StepBar } from "@/components/StepBar";
 import { ApiError, getMe, saveProfile, signup, type Profile } from "@/lib/api";
 import { INTERESTS, interestLabel } from "@/lib/interests";
-import { AI_USE, consentUses } from "@/lib/profileItems";
+import { BENEFITS, CONSENT_NOTES, consentUses } from "@/lib/profileItems";
 import { getReturnPath } from "@/lib/returnPath";
 import { getSignupDraft, setSignupDraft } from "@/lib/signupDraft";
 import { drawn, revealFrom } from "@/lib/reveal";
@@ -34,6 +35,7 @@ export default function OnboardingPage() {
   const [draft] = useState(getSignupDraft);
   const [step, setStep] = useState<Step>("consent");
   const [picked, setPicked] = useState<string[]>([]);
+  const [reading, setReading] = useState(false); // 동의 내용을 펼쳤는지
   const [showAll, setShowAll] = useState(false);
   const [more, setMore] = useState<Partial<Profile>>({}); // 평점, 어학 점수, 복수전공·부전공. 넣은 것만 들어 있다
   const [goal, setGoal] = useState("");
@@ -80,15 +82,22 @@ export default function OnboardingPage() {
     return (
       <AuthPanel screen="step">
         <div className={s.steps}><StepBar step={1} total={4} /></div>
-        <h1>반가워요.<br />이 정보를 저장해도 될까요?</h1>
+        <h1>반가워요.<br />세종캠퍼스를 시작해 볼까요?</h1>
         <ul className={s.uses}>
-          {consentUses(items).map((use) => (
-            <li key={use.title}><Icon name={use.icon} /><div><b>{use.title}</b><span>{use.detail}</span></div></li>
+          {BENEFITS.map((it) => (
+            <li key={it.title}><Icon name={it.icon} /><div><b>{it.title}</b><span>{it.about}</span></div></li>
           ))}
-          <li><Icon name="arrow" /><div><b>{AI_USE.title}</b><span>{AI_USE.detail}</span></div></li>
         </ul>
-        {/* 가입 정보가 메모리에만 있어 새 창으로 연다 */}
-        <p className={s.sub}><a href="/privacy" target="_blank" rel="noopener">개인정보처리방침 보기</a></p>
+        <p className={s.consent}><span>개인정보 수집·이용 동의 <small>(필수)</small></span><Button variant="link" onClick={() => setReading(true)}>자세히</Button></p>
+        {reading ? (
+          <Sheet className={s.detail} title="개인정보 수집·이용 동의" onClose={() => setReading(false)} form={<>
+            <h3>쓰는 곳과 정보</h3>
+            <dl>{consentUses(items).map((use) => <div key={use.title}><dt>{use.title}</dt><dd>{use.detail}</dd></div>)}</dl>
+            {CONSENT_NOTES.map((it) => <section key={it.title}><h3>{it.title}</h3><p>{it.about}</p></section>)}
+            {/* 가입 정보가 메모리에만 있어 새 창으로 연다 */}
+            <a href="/privacy" target="_blank" rel="noopener">개인정보처리방침 보기</a>
+          </>} />
+        ) : null}
         <div className={s.foot}>
           <Button variant="main" onClick={() => setStep("pick")}>동의하고 계속하기</Button>
           <Button variant="link" onClick={decline}>동의하지 않고 나가기</Button>
