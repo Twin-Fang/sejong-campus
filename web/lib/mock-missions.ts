@@ -7,15 +7,13 @@ const mission = (id: string, title: string, description: string, amount: number,
   ({ id, title, description, amount, state, method: null, url: null, endsAt: null });
 
 let daily = [
-  mission("visit", "오늘 들어오기", "들어오면 저절로 받아요", 10, "CLAIMED"),
-  mission("ask", "AI에게 질문하기", "한 번 물어보면 돼요", 5, "READY"),
-  mission("save", "공지 하나 저장하기", "마음에 드는 공지를 골라요", 5, "TODO"),
+  mission("visit", "오늘 들어오기", "들어오면 저절로 받아요", 5, "CLAIMED"),
 ];
 let once = [
-  mission("profile", "프로필 채우기", "한 줄 소개나 자기소개를 적어요", 20, "READY"),
-  mission("timetable", "시간표 만들기", "이번 학기 수업을 넣어요", 20, "CLAIMED"),
-  mission("review", "첫 강의평 쓰기", "들은 수업을 알려 줘요", 20, "TODO"),
-  mission("courses", "내 과목 연결하기", "과제와 영상 마감을 모아 봐요", 20, "TODO"),
+  mission("profile", "프로필 채우기", "한 줄 소개나 자기소개를 적어요", 10, "READY"),
+  mission("timetable", "시간표 만들기", "이번 학기 수업을 넣어요", 10, "CLAIMED"),
+  mission("review", "첫 강의평 쓰기", "들은 수업을 알려 줘요", 10, "TODO"),
+  mission("courses", "내 과목 연결하기", "과제와 영상 마감을 모아 봐요", 10, "TODO"),
   mission("friend", "첫 친구 만들기", "QR이나 이름으로 추가해요", 10, "TODO"),
   mission("feed", "피드에 첫 소식 올리기", "사진이나 스토리를 올려요", 10, "TODO"),
   mission("board", "게시판에서 첫인사하기", "글이나 댓글을 하나 남겨요", 10, "TODO"),
@@ -27,8 +25,7 @@ let events: Mission[] = [
   { ...mission("e2", "해커톤 부스에서 코드 받기", "선착순 100명", 30, "TODO"), method: "CODE", endsAt: "2026-12-31T14:59:00Z" },
 ];
 let milestones: MissionBoard["streak"]["milestones"] = [
-  { id: "streak-3", day: 3, amount: 10, state: "CLAIMED" }, { id: "streak-7", day: 7, amount: 30, state: "TODO" },
-  { id: "streak-14", day: 14, amount: 50, state: "TODO" }, { id: "streak-30", day: 30, amount: 100, state: "TODO" },
+  ...[7, 14, 21, 28].map((day) => ({ id: `streak-${day}`, day, amount: 10, state: "TODO" as const })), { id: "streak-30", day: 30, amount: 50, state: "TODO" },
 ];
 
 const ready = () => [...daily, ...once, ...events, ...milestones.map((m) => ({ ...m, title: `${m.day}일 연속 출석` }))].filter((m) => m.state === "READY");

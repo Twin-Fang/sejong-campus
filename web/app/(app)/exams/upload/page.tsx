@@ -38,10 +38,10 @@ export default function UploadExamPage() {
   useEffect(() => { getCreditRewards().then(setRewards, () => setRewards(null)); }, []);
   useEffect(() => { getWritableCourses().then(setFound, (err) => setError(err instanceof ApiError ? err.message : "잠시 뒤 다시 시도해 주세요.")); }, []);
 
-  const reward = rewards && (rewards.examUpload || rewards.examLike) ? (
+  const reward = rewards && (rewards.examSale || rewards.examLike) ? (
     <p className={s.about}>{[
-      rewards.examUpload ? `올리면 ${rewards.examUpload.toLocaleString("ko-KR")}크레딧을 받아요. 과목마다 한 번 받을 수 있어요.` : "",
-      rewards.examLike ? `산 학생이 좋아요를 누를 때마다 ${rewards.examLike.toLocaleString("ko-KR")}크레딧을 더 받아요.` : "",
+      rewards.examSale ? `팔릴 때마다 ${rewards.examSale.toLocaleString("ko-KR")}크레딧을 받아요.` : "",
+      rewards.examLike ? `산 학생이 좋아요를 누르면 ${rewards.examLike.toLocaleString("ko-KR")}크레딧을 더 받아요.` : "",
     ].filter(Boolean).join(" ")}</p>
   ) : null;
 
@@ -90,7 +90,7 @@ export default function UploadExamPage() {
         <InstructorField courseNumber={picked.courseNumber} value={instructor} onChange={setInstructor} />
         <label className={s.text}>어떤 자료예요?<textarea rows={4} maxLength={500} placeholder="중간고사인지 기말고사인지, 풀이가 있는지 적어 주세요" value={description} onChange={(ev) => setDescription(ev.target.value)} /><small>{description.length} / 500</small></label>
         <AttachmentField purpose="EXAM_MATERIAL" accept={ACCEPT} files={files} onChange={setFiles} onBusy={setUploading} />
-        <p className={e.notice}>PDF와 사진을 올릴 수 있어요. 첫 파일의 첫 장은 흐리게 미리 보여요. 저작권자가 삭제를 요청하면 바로 숨기고, 삭제가 확정되면 올리기 보상과 번 크레딧을 회수해요.</p>
+        <p className={e.notice}>PDF와 사진을 올릴 수 있어요. 첫 파일의 첫 장은 흐리게 미리 보여요. 저작권자가 삭제를 요청하면 바로 숨기고, 삭제가 확정되면 번 크레딧을 회수해요.</p>
         <Button variant="main" type="submit" disabled={!ready || busy}>자료 올리기</Button>
         <Button variant="link" onClick={() => setPicked(null)}>다른 과목 고르기</Button>
       </form>

@@ -17,6 +17,7 @@ class Me {
     required this.sessionExpiresAt,
     required this.remainingToday,
     required this.credit,
+    this.freeQuestions = 0,
     required this.profile,
     required this.communityConsented,
     required this.admissionYear,
@@ -40,11 +41,14 @@ class Me {
   final String careerGoal;
   final DateTime sessionExpiresAt;
 
-  /// 남은 크레딧으로 할 수 있는 질문 수.
+  /// 무료 질문과 남은 크레딧으로 할 수 있는 질문 수.
   final int remainingToday;
 
   /// 남은 크레딧. 크레딧이 생기기 전 버전의 서버는 주지 않아 null이다.
   final int? credit;
+
+  /// [remainingToday] 가운데 오늘 남은 무료 질문 수.
+  final int freeQuestions;
 
   /// 지원 자격을 확인할 때 쓰는 값. 없는 항목은 들어 있지 않다.
   final Map<ProfileField, ProfileEntry> profile;

@@ -9,6 +9,7 @@ import { useFail } from "../useLoad";
 import { AllHistories } from "./AllHistories";
 import s from "./credits.module.css";
 import { MemberCredit } from "./MemberCredit";
+import { Stats } from "./Stats";
 import { Summary } from "./Summary";
 
 export default function CreditsPage() {
@@ -39,6 +40,7 @@ export default function CreditsPage() {
     <>
       <p className={s.lead}>학생의 크레딧을 확인하고 지급하거나 회수해요. 주고 쓰는 금액은 <Link href="/admin/settings">설정</Link>의 크레딧 받기, 크레딧 미션, 크레딧 쓰기에서 바꾸고, 저장하면 학생 화면과 챗봇 안내에도 바로 반영돼요.</p>
       <Summary onGranted={() => setGrants((n) => n + 1)} />
+      <Stats key={`stats-${grants}`} />
       <form className={s.find} onSubmit={(e) => void find(e)}>
         <TextInput label="학번이나 이름" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
         <Button type="submit" loading={busy}>찾기</Button>

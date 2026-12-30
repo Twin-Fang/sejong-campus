@@ -198,8 +198,6 @@ class _MissionRow extends ConsumerWidget {
       if (context.mounted) ref.invalidate(missionsProvider);
     };
     return switch (mission.id) {
-      'ask' => open('/search'),
-      'save' => open('/notices'),
       'timetable' => open('/timetable'),
       'review' => open('/reviews/write'),
       'courses' => open('/courses'),
