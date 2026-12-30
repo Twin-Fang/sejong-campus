@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.appadmin.application.service;
 
 import com.twinfang.sejongcampus.admin.core.AdminActionType;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.appadmin.application.dto.response.AppAdminCandidateResponse;
@@ -42,13 +42,13 @@ public class AppAdminService {
   }
 
   @Transactional
-  public void register(UUID memberId, Set<AdminArea> areas, String adminName) {
+  public void register(UUID memberId, Set<AdminPermission> permissions, String adminName) {
     Member member = memberRepository.findById(memberId).filter(it -> it.getConsentedAt() != null)
         .orElseThrow(() -> new CustomException(ErrorCode.APP_ADMIN_NOT_MEMBER));
-    if (!appAdminRepository.insert(memberId, adminName, areas)) {
+    if (!appAdminRepository.insert(memberId, adminName, permissions)) {
       throw new CustomException(ErrorCode.APP_ADMIN_EXISTS);
     }
-    adminActionRepository.insert(adminName, AdminActionType.APP_ADMIN_ADD, member.getStudentId(), describe(areas));
+    adminActionRepository.insert(adminName, AdminActionType.APP_ADMIN_ADD, member.getStudentId(), describe(permissions));
   }
 
   @Transactional
@@ -59,10 +59,10 @@ public class AppAdminService {
   }
 
   @Transactional
-  public void updateAreas(UUID memberId, Set<AdminArea> areas, String adminName) {
+  public void updatePermissions(UUID memberId, Set<AdminPermission> permissions, String adminName) {
     Member member = findChangeable(memberId);
-    appAdminRepository.updateAreas(memberId, areas);
-    adminActionRepository.insert(adminName, AdminActionType.APP_ADMIN_AREAS_CHANGE, member.getStudentId(), describe(areas));
+    appAdminRepository.updatePermissions(memberId, permissions);
+    adminActionRepository.insert(adminName, AdminActionType.APP_ADMIN_PERMISSIONS_CHANGE, member.getStudentId(), describe(permissions));
   }
 
   /** 최고 관리자가 스스로 넘기거나 빼앗기지 않게 비상용 계정만 정한다 */
@@ -89,8 +89,8 @@ public class AppAdminService {
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
   }
 
-  private String describe(Set<AdminArea> areas) {
-    return areas.isEmpty() ? "권한 없음" : areas.stream().sorted().map(AdminArea::getLabel).collect(Collectors.joining(", "));
+  private String describe(Set<AdminPermission> permissions) {
+    return permissions.isEmpty() ? "권한 없음" : permissions.stream().sorted().map(AdminPermission::getLabel).collect(Collectors.joining(", "));
   }
 
   public boolean isAdmin(UUID memberId) {

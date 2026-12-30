@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.mission.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.mission.application.dto.AdminMissionEventResponse;
 import com.twinfang.sejongcampus.mission.application.dto.MissionEventRequest;
@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/missions/events")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.CREDIT)
+@AdminAccess(AdminPermission.MISSION)
 public class AdminMissionController {
 
   private final AdminMissionService missionService;

@@ -11,12 +11,11 @@ import com.twinfang.sejongcampus.admin.application.dto.response.AdminQuestionRes
 import com.twinfang.sejongcampus.admin.application.dto.response.MemberActivityResponse;
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
 import com.twinfang.sejongcampus.admin.application.service.AdminMemberService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
 import com.twinfang.sejongcampus.admin.core.MemberActivityKind;
 import com.twinfang.sejongcampus.admin.core.MemberSeen;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
-import com.twinfang.sejongcampus.admin.infrastructure.config.OwnerOnly;
 import com.twinfang.sejongcampus.member.application.dto.response.SuspensionResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -41,7 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.MEMBER)
+@AdminAccess(AdminPermission.MEMBER_VIEW)
 public class AdminMemberController {
 
   private final AdminMemberService adminMemberService;
@@ -61,12 +60,13 @@ public class AdminMemberController {
   }
 
   @GetMapping("/members/{id}")
-  public AdminMemberResponse getMember(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
-    return adminMemberService.getMember(id, adminName(jwt));
+  public AdminMemberResponse getMember(@PathVariable UUID id, @RequestAttribute(CurrentAdmin.ATTRIBUTE) CurrentAdmin admin) {
+    AdminMemberResponse member = adminMemberService.getMember(id, admin.name());
+    return admin.has(AdminPermission.MEMBER_GRADE) ? member : member.withoutGrades();
   }
 
   @GetMapping("/members/{id}/questions")
-  @AdminAccess(AdminArea.PRIVATE_CONTENT)
+  @AdminAccess(AdminPermission.QUESTION_VIEW)
   public PagedModel<AdminQuestionResponse> getMemberQuestions(@PathVariable UUID id,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
@@ -74,6 +74,7 @@ public class AdminMemberController {
   }
 
   @GetMapping("/members/{id}/activities")
+  @AdminAccess(AdminPermission.MEMBER_ACTIVITY)
   public PagedModel<MemberActivityResponse> getMemberActivities(@PathVariable UUID id,
       @RequestAttribute(CurrentAdmin.ATTRIBUTE) CurrentAdmin admin,
       @RequestParam(required = false) MemberActivityKind kind,
@@ -84,19 +85,21 @@ public class AdminMemberController {
   }
 
   @PostMapping("/members/{id}/suspensions")
+  @AdminAccess(AdminPermission.MEMBER_SUSPEND)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void suspend(@PathVariable UUID id, @Valid @RequestBody SuspendRequest request, @AuthenticationPrincipal Jwt jwt) {
     adminMemberService.suspend(id, request, adminName(jwt));
   }
 
   @DeleteMapping("/members/{id}/photo")
+  @AdminAccess({AdminPermission.MEMBER_PHOTO, AdminPermission.PROFILE_REPORT})
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void deletePhoto(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
     adminMemberService.deletePhoto(id, adminName(jwt));
   }
 
   @PostMapping("/members/{id}/withdraw")
-  @OwnerOnly
+  @AdminAccess(AdminPermission.MEMBER_WITHDRAW)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void withdraw(@PathVariable UUID id, @Valid @RequestBody WithdrawMemberRequest request,
       @AuthenticationPrincipal Jwt jwt) {
@@ -111,13 +114,14 @@ public class AdminMemberController {
   }
 
   @PostMapping("/suspensions/{id}/lift")
+  @AdminAccess(AdminPermission.MEMBER_SUSPEND)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void lift(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
     adminMemberService.lift(id, adminName(jwt));
   }
 
   @GetMapping("/questions")
-  @AdminAccess(AdminArea.PRIVATE_CONTENT)
+  @AdminAccess(AdminPermission.QUESTION_VIEW)
   public PagedModel<AdminQuestionResponse> getQuestions(
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
@@ -125,6 +129,7 @@ public class AdminMemberController {
   }
 
   @GetMapping("/activities")
+  @AdminAccess(AdminPermission.MEMBER_ACTIVITY)
   public PagedModel<MemberActivityResponse> getActivities(
       @RequestAttribute(CurrentAdmin.ATTRIBUTE) CurrentAdmin admin,
       @RequestParam(required = false) MemberActivityKind kind,
@@ -135,12 +140,13 @@ public class AdminMemberController {
   }
 
   @GetMapping("/activity")
+  @AdminAccess(AdminPermission.MEMBER_ACTIVITY)
   public AdminActivityResponse getActivity() {
     return adminMemberService.getActivity();
   }
 
   @GetMapping("/actions")
-  @OwnerOnly
+  @AdminAccess(AdminPermission.ACTION_LOG)
   public PagedModel<AdminActionResponse> getActions(
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {

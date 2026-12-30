@@ -1,7 +1,8 @@
 import { Badge, Button, Table, TextInput } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { clubLeaderApi } from "@/lib/api";
+import { useAdmin } from "../adminMe";
+import { AdminLink as Link } from "../AdminLink";
 import { Conversation } from "../chats/Conversation";
 import { Form, Panel, Waiting } from "../clubs/[id]/parts";
 import { useAct } from "../clubs/useAct";
@@ -28,6 +29,7 @@ function RoomForm({ onDone, onClose }: { onDone: (id: string) => void; onClose: 
 }
 
 function RoomDetail({ id, onBack }: { id: string; onBack: () => void }) {
+  const { can } = useAdmin();
   const { data: room, error, reload } = useLoad(useCallback(() => clubLeaderApi.getRoom(id), [id])), { busy, act, ask, dialog } = useAct();
   if (!room) return <Waiting error={error} onBack={onBack} />;
   const close = () => ask({ title: "채팅방을 닫을까요?", desc: "아무도 더 보낼 수 없고 다시 열 수 없어요. 지난 대화는 볼 수 있어요.", label: "채팅방 닫기", run: async () => { if (await act(() => clubLeaderApi.closeRoom(id), "채팅방을 닫았어요")) await reload(); } });
@@ -36,7 +38,7 @@ function RoomDetail({ id, onBack }: { id: string; onBack: () => void }) {
       <Button variant="default" onClick={onBack}>목록으로</Button>
       <Panel title={room.name}>
         <p className={s.meta}>{audienceLabel(room)} · 지금 {room.memberCount}명</p>
-        <div className={s.buttons}><Button component={Link} href={`/admin/chats/${room.chatRoomId}`} variant="default">들어 있는 사람 보기</Button>{room.closed ? null : <Button variant="default" disabled={busy} onClick={close}>채팅방 닫기</Button>}</div>
+        <div className={s.buttons}>{can("CHAT_VIEW") ? <Button component={Link} href={`/admin/chats/${room.chatRoomId}`} variant="default">들어 있는 사람 보기</Button> : null}{room.closed ? null : <Button variant="default" disabled={busy} onClick={close}>채팅방 닫기</Button>}</div>
       </Panel>
       <Panel title="대화"><Conversation key={String(room.closed)} id={id} chatRoomId={room.chatRoomId} closed={room.closed} named api={clubLeaderApi} /></Panel>
       {dialog}

@@ -1,6 +1,6 @@
 package com.twinfang.sejongcampus.search.application.controller;
 
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.search.application.dto.response.AnswerFeedbackResponse;
 import com.twinfang.sejongcampus.search.application.dto.response.AnswerFeedbackSummaryResponse;
@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/answer-feedbacks")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.PRIVATE_CONTENT)
+@AdminAccess(AdminPermission.ANSWER_FEEDBACK)
 public class AdminAnswerFeedbackController {
 
   private final AnswerFeedbackService answerFeedbackService;

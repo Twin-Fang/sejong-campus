@@ -1,11 +1,11 @@
 "use client";
 
 import { Button, SegmentedControl, Table } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getReportedReviews, moderateReview } from "@/lib/api";
 import { detailLabels } from "@/lib/courseReview";
 import { toast, toastError } from "@/lib/toast";
+import { AdminLink as Link } from "../AdminLink";
 import { Deleted } from "../members/Deleted";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";

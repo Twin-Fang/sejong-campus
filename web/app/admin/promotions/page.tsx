@@ -1,11 +1,12 @@
 "use client";
 
 import { Badge, Button, Group, SegmentedControl, Stack, Table } from "@mantine/core";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { getAdminPromotions, saveAdminMissionEvent, stopPromotion, type AdminPromotionSummary, type PromotionKind } from "@/lib/api";
 import { KIND_LABEL } from "@/lib/promotion";
+import { useAdmin } from "../adminMe";
+import { AdminLink as Link } from "../AdminLink";
 import { useAct } from "../clubs/useAct";
 import { when } from "../kstInput";
 import { useLoad } from "../useLoad";
@@ -20,14 +21,15 @@ const joined = (it: AdminPromotionSummary) =>
 
 /** 세종캠퍼스가 여는 이벤트를 만들고 멈춘다. 크레딧 이벤트도 여기에 있다 */
 export default function AdminPromotionsPage() {
-  const router = useRouter(), { data, error, reload } = useLoad(getAdminPromotions), { busy, act, ask, dialog } = useAct();
+  const router = useRouter(), { can } = useAdmin(), allowed = (kind: PromotionKind) => can(kind === "CREDIT" ? "MISSION" : "PROMOTION"), kinds = KINDS.filter(allowed);
+  const { data: all, error, reload } = useLoad(getAdminPromotions), data = all?.filter((it) => allowed(it.kind)), { busy, act, ask, dialog } = useAct();
   const [editing, setEditing] = useState<{ kind: PromotionKind; credit: AdminPromotionSummary["credit"] } | null>(null);
 
   if (editing) {
     const close = () => setEditing(null);
     return (
       <Stack>
-        {editing.credit ? null : <SegmentedControl aria-label="주는 방법" style={{ alignSelf: "start" }} value={editing.kind} onChange={(kind) => setEditing({ kind: kind as PromotionKind, credit: null })} data={KINDS.map((value) => ({ value, label: KIND_LABEL[value] }))} />}
+        {editing.credit ? null : <SegmentedControl aria-label="주는 방법" style={{ alignSelf: "start" }} value={editing.kind} onChange={(kind) => setEditing({ kind: kind as PromotionKind, credit: null })} data={kinds.map((value) => ({ value, label: KIND_LABEL[value] }))} />}
         {editing.kind === "CREDIT" ? <CreditForm event={editing.credit} onClose={close} onDone={() => { close(); void reload(); }} />
           : <PromotionForm key={editing.kind} kind={editing.kind} saved={null} onClose={close} onDone={(id) => router.push(`/admin/promotions/${id}`)} />}
       </Stack>
@@ -40,7 +42,7 @@ export default function AdminPromotionsPage() {
   return (
     <Stack>
       <p>세종캠퍼스가 여는 이벤트예요. 학생회와 동아리의 행사는 행사 신청에서 봐요.</p>
-      <Group><Button onClick={() => setEditing({ kind: "RAFFLE", credit: null })}>이벤트 만들기</Button></Group>
+      <Group><Button onClick={() => setEditing({ kind: kinds[0], credit: null })}>이벤트 만들기</Button></Group>
       {error ? <div role="alert"><p>{error}</p><Button variant="default" onClick={() => void reload()}>다시 시도하기</Button></div>
         : !data ? <p role="status">불러오고 있어요</p>
         : !data.length ? <p>첫 이벤트를 만들어 보세요</p>

@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.coursereview.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.coursereview.application.dto.request.ReviewModerationRequest;
 import com.twinfang.sejongcampus.coursereview.application.dto.response.ReportedReviewResponse;
@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/course-reviews")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.REPORT)
+@AdminAccess(AdminPermission.COURSE_REVIEW)
 public class AdminCourseReviewController {
 
   private final CourseReviewService reviewService;

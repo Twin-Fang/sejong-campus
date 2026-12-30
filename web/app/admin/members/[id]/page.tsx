@@ -1,11 +1,12 @@
 "use client";
 
 import { Badge, Button, Paper, Tabs } from "@mantine/core";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, type ReactNode } from "react";
 import { Avatar } from "@/components/Avatar";
 import { adminPhotoUrl, getAdminMember, getAdminQuestions, type AdminMemberNotice } from "@/lib/api";
+import { useAdmin } from "../../adminMe";
+import { AdminLink as Link } from "../../AdminLink";
 import { useLoad } from "../../useLoad";
 import { MemberCredit } from "../../credits/MemberCredit";
 import { ActivityList } from "../ActivityList";
@@ -34,12 +35,12 @@ function Notices({ items, verb, empty }: { items: AdminMemberNotice[]; verb: str
 }
 
 export default function MemberPage() {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams<{ id: string }>(), { can } = useAdmin();
   const { data: m, error, reload } = useLoad(useCallback(() => getAdminMember(id), [id]));
   const loadQuestions = useCallback((page: number) => getAdminQuestions(page, id), [id]);
   if (error) return <div role="alert"><p>{error}</p><Button component={Link} href="/admin/members" variant="default">회원 목록으로</Button></div>;
   if (!m) return <p role="status">불러오고 있어요</p>;
-  const { scores, total, fetchedAt } = m.competency.result ?? {};
+  const { scores, total, fetchedAt } = m.competency?.result ?? {};
 
   return (
     <>
@@ -51,28 +52,29 @@ export default function MemberPage() {
       </div>
       <Tabs defaultValue="info" keepMounted={false}>
         <Tabs.List>
-          <Tabs.Tab value="info">기본 정보</Tabs.Tab><Tabs.Tab value="activity">활동</Tabs.Tab><Tabs.Tab value="chats">채팅</Tabs.Tab><Tabs.Tab value="academic">성적과 시간표</Tabs.Tab><Tabs.Tab value="questions">AI 질문</Tabs.Tab><Tabs.Tab value="credit">크레딧</Tabs.Tab>
-          <Tabs.Tab value="notices">공지</Tabs.Tab><Tabs.Tab value="push">알림</Tabs.Tab><Tabs.Tab value="suspensions">제재</Tabs.Tab>
+          <Tabs.Tab value="info">기본 정보</Tabs.Tab>{can("MEMBER_ACTIVITY") ? <Tabs.Tab value="activity">활동</Tabs.Tab> : null}{can("CHAT_VIEW") ? <Tabs.Tab value="chats">채팅</Tabs.Tab> : null}
+          {m.academic ? <Tabs.Tab value="academic">성적과 시간표</Tabs.Tab> : null}{can("QUESTION_VIEW") ? <Tabs.Tab value="questions">AI 질문</Tabs.Tab> : null}{can("CREDIT_VIEW") ? <Tabs.Tab value="credit">크레딧</Tabs.Tab> : null}
+          <Tabs.Tab value="notices">공지</Tabs.Tab>{can("MEMBER_PUSH") ? <Tabs.Tab value="push">알림</Tabs.Tab> : null}<Tabs.Tab value="suspensions">제재</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="credit"><MemberCredit member={m} /></Tabs.Panel>
         <Tabs.Panel value="info">
           <Panel title="학교 정보">
             <Facts items={[["학번", m.studentId], ["이름", m.name], ["학과", m.major], ["학년", m.grade], ["학적", m.enrollmentStatus], ["가입", fullTime(m.joinedAt)]]} />
           </Panel>
-          <Panel title="소속 동아리"><MemberClubs member={m} /></Panel>
+          {can("CLUB_RUN") ? <Panel title="소속 동아리"><MemberClubs member={m} /></Panel> : null}
           <Panel title="학생이 적은 정보">
             <Facts items={[
-              ["관심 분야", m.interests.join(", ")], ["하고 싶은 일", m.careerGoal], ["평점", m.gpa],
-              ["어학 점수", m.language && `${m.language.test} ${m.language.score}`],
+              ["관심 분야", m.interests.join(", ")], ["하고 싶은 일", m.careerGoal],
+              ...(m.academic ? [["평점", m.gpa], ["어학 점수", m.language && `${m.language.test} ${m.language.score}`]] satisfies [string, ReactNode][] : []),
               ["복수전공·부전공", m.secondMajor && `${m.secondMajor.kind === "DOUBLE" ? "복수전공" : "부전공"} ${m.secondMajor.department}`],
             ]} />
           </Panel>
-          <Panel title="역량 점수">
+          {m.competency ? <Panel title="역량 점수">
             {scores ? <><Facts items={[["총점", total], ...scores.map((x): [string, number] => [x.name, x.mine])]} /><p className={s.meta}>{fullTime(fetchedAt!)}에 받았어요</p></>
               : <p className={s.empty}>{m.competency.consented ? "동의했고 아직 점수를 받기 전이에요" : "학생이 동의하면 보여요"}</p>}
-          </Panel>
+          </Panel> : null}
         </Tabs.Panel>
-        <Tabs.Panel value="academic"><AcademicPanel academic={m.academic} /></Tabs.Panel>
+        {m.academic ? <Tabs.Panel value="academic"><AcademicPanel academic={m.academic} /></Tabs.Panel> : null}
         <Tabs.Panel value="questions" pt="md">
           <PagedList load={loadQuestions} unit="건" empty="학생이 AI에 질문하면 여기에 보여요">{(rows) => <QuestionList items={rows} />}</PagedList>
         </Tabs.Panel>

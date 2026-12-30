@@ -1,13 +1,13 @@
 "use client";
 
 import { Button, Group, Paper, Select, Stack, Textarea, TextInput } from "@mantine/core";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { linkError, periodError, toInput, type Draft } from "@/components/studentNews/draft";
 import { PosterPicker } from "@/components/studentNews/PosterPicker";
 import { createAdminStudentNews, getAdminOfficials, getClubs, putAdminStudentNews, uploadAdminStudentNewsPoster, type StudentNewsHost, type StudentNewsKind } from "@/lib/api";
 import { KINDS } from "@/lib/studentNews";
+import { AdminLink as Link } from "../AdminLink";
 import { useAct } from "../clubs/useAct";
 import m from "../members/members.module.css";
 import { useLoad } from "../useLoad";

@@ -1,5 +1,5 @@
-import Link from "next/link";
 import type { AdminQuestion } from "@/lib/api";
+import { AdminLink as Link } from "../AdminLink";
 import { fullTime } from "./format";
 import s from "./members.module.css";
 

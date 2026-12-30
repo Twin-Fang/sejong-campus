@@ -1,10 +1,10 @@
 "use client";
 
 import { Badge, Button, Modal, Paper, Textarea } from "@mantine/core";
-import Link from "next/link";
 import { use, useCallback, useState } from "react";
 import { getAdminEmoticonPack, putAdminEmoticonPack, putAdminEmoticonStatus, type AdminEmoticonPack, type EmoticonStatus } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
+import { AdminLink as Link } from "../../AdminLink";
 import { refreshPending } from "../../AdminNav";
 import { fullTime } from "../../members/format";
 import s from "../../members/members.module.css";

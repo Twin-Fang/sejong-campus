@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.notification.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.notification.application.dto.request.PushTestRequest;
 import com.twinfang.sejongcampus.notification.application.dto.response.DeviceDeliveryResponse;
@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/members/{memberId}")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.MEMBER)
+@AdminAccess(AdminPermission.MEMBER_PUSH)
 public class AdminPushController {
 
   private final AdminPushService adminPushService;

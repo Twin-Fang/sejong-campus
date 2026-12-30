@@ -1,11 +1,11 @@
 "use client";
 
 import { Badge, Button, Group, Stack, Table } from "@mantine/core";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { OfficialLogo } from "@/components/official/OfficialLogo";
 import { getAdminOfficials } from "@/lib/api";
+import { AdminLink as Link } from "../AdminLink";
 import s from "../members/members.module.css";
 import { useLoad } from "../useLoad";
 import { AccountForm } from "./AccountForm";

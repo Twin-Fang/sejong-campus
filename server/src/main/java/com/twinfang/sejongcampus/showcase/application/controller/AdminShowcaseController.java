@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.showcase.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.showcase.application.dto.request.ShowcaseAdRequest;
 import com.twinfang.sejongcampus.showcase.application.dto.request.ShowcaseStatusRequest;
@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/showcases")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.REPORT)
+@AdminAccess(AdminPermission.SHOWCASE)
 public class AdminShowcaseController {
 
   private final AdminShowcaseService adminShowcaseService;

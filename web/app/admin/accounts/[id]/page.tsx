@@ -1,11 +1,12 @@
 "use client";
 
 import { Badge, Button, SimpleGrid, Table, Textarea, TextInput, Select } from "@mantine/core";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { OfficialLogo } from "@/components/official/OfficialLogo";
 import { adminOfficialApi, type AdminOfficial, type OfficialKind } from "@/lib/api";
+import { useAdmin } from "../../adminMe";
+import { AdminLink as Link } from "../../AdminLink";
 import { ActionTable } from "../../actions/ActionTable";
 import { refreshPending } from "../../AdminNav";
 import { Panel, Waiting } from "../../clubs/[id]/parts";
@@ -35,6 +36,7 @@ function Basics({ account, busy, change }: { account: AdminOfficial; busy: boole
 }
 
 function Account({ account, actions, reload }: { account: AdminOfficial; actions: Awaited<ReturnType<typeof adminOfficialApi.getActions>>; reload: () => Promise<void> }) {
+  const { can } = useAdmin();
   const { id, name } = account, club = account.kind === "CLUB", state = stateOf(account), { busy, act, ask, dialog } = useAct(), [asked, setAsked] = useState<Asked | null>(null);
   // 동아리의 학생 소식은 계정과 함께 숨기지만 완전히 지우지는 않는다
   const kept = club ? " 동아리와 동아리의 학생 소식은 지우지 않아요. 학생 소식은 계정을 다시 열면 보여요." : "", news = club ? "" : ", 학생 소식";
@@ -92,7 +94,7 @@ function Account({ account, actions, reload }: { account: AdminOfficial; actions
               </Table>
             </div>
           ) : <p className={s.empty}>{club ? "동아리에서 회장을 정하면 여기에 보여요" : "대표를 정하면 단체 이름으로 올릴 수 있어요"}</p>}
-          <div className={s.buttons}>{club ? <Button component={Link} href={`/admin/clubs/${id}?tab=managers`} variant="default">동아리에서 바꾸기</Button> : <><Button disabled={busy} onClick={askOperator}>운영자 넣기</Button><Button variant="default" disabled={busy} onClick={askLeader}>{leader ? "대표 바꾸기" : "대표 정하기"}</Button></>}</div>
+          <div className={s.buttons}>{club ? can("CLUB_RUN") ? <Button component={Link} href={`/admin/clubs/${id}?tab=managers`} variant="default">동아리에서 바꾸기</Button> : null : <><Button disabled={busy} onClick={askOperator}>운영자 넣기</Button><Button variant="default" disabled={busy} onClick={askLeader}>{leader ? "대표 바꾸기" : "대표 정하기"}</Button></>}</div>
         </Panel>
       </SimpleGrid>
       <Panel title="올린 것"><Contents key={`${account.deletedAt} ${account.purgedAt}`} id={id} busy={busy} change={change} ask={setAsked} /></Panel>

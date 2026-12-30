@@ -1,10 +1,10 @@
 "use client";
 
 import { Badge, Button, Paper, Table } from "@mantine/core";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback } from "react";
 import { getAdminChatRoom } from "@/lib/api";
+import { AdminLink as Link } from "../../AdminLink";
 import { Deleted } from "../../members/Deleted";
 import { fullTime } from "../../members/format";
 import s from "../../members/members.module.css";

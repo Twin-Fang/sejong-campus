@@ -1,13 +1,13 @@
 "use client";
 
 import { Badge, Button, Paper } from "@mantine/core";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useState, type ReactNode } from "react";
 import { Poster } from "@/components/studentNews/Poster";
 import { adminStudentNewsPosterUrl, getAdminStudentNews, getAdminStudentNewsList, handleStudentNews, type StudentNewsAction, type StudentNewsContent } from "@/lib/api";
 import { hostName, kindLabel, periodText, REASONS } from "@/lib/studentNews";
 import { toast } from "@/lib/toast";
+import { AdminLink as Link } from "../../AdminLink";
 import { refreshPending } from "../../AdminNav";
 import { useAct } from "../../clubs/useAct";
 import { fullTime } from "../../members/format";

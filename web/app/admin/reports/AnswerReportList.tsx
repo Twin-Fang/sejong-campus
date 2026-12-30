@@ -1,11 +1,11 @@
 "use client";
 
 import { Button } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { ANSWER_REASONS } from "@/lib/answerReport";
 import { getAnswerReports, putAnswerReportStatus, type AnswerReport, type AnswerReportStatus } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
+import { AdminLink as Link } from "../AdminLink";
 import { refreshPending } from "../AdminNav";
 import { fullTime } from "../members/format";
 import m from "../members/members.module.css";

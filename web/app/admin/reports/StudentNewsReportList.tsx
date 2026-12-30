@@ -1,10 +1,10 @@
 "use client";
 
 import { Badge } from "@mantine/core";
-import Link from "next/link";
 import { useCallback } from "react";
 import { getReportedStudentNews } from "@/lib/api";
 import { REASONS } from "@/lib/studentNews";
+import { AdminLink as Link } from "../AdminLink";
 import { fullTime } from "../members/format";
 import m from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";

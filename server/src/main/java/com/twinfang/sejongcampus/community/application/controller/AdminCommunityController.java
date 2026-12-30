@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.community.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.community.application.dto.request.BoardHiddenRequest;
 import com.twinfang.sejongcampus.community.application.dto.request.BoardOrderRequest;
@@ -40,7 +40,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/community")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.REPORT)
+@AdminAccess(AdminPermission.COMMUNITY_REPORT)
 public class AdminCommunityController {
 
   private final AdminCommunityService adminCommunityService;
@@ -48,35 +48,41 @@ public class AdminCommunityController {
   private final AdminAuthService adminAuthService;
 
   @GetMapping("/boards")
+  @AdminAccess(AdminPermission.BOARD)
   public List<AdminBoardResponse> getBoards() {
     return adminCommunityService.getBoards();
   }
 
   @PostMapping("/boards")
+  @AdminAccess(AdminPermission.BOARD)
   @ResponseStatus(HttpStatus.CREATED)
   public CreatedResponse createBoard(@Valid @RequestBody BoardRequest request, @AuthenticationPrincipal Jwt jwt) {
     return new CreatedResponse(adminCommunityService.createBoard(request, adminName(jwt)));
   }
 
   @PutMapping("/boards/order")
+  @AdminAccess(AdminPermission.BOARD)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void reorderBoards(@Valid @RequestBody BoardOrderRequest request, @AuthenticationPrincipal Jwt jwt) {
     adminCommunityService.reorderBoards(request.boardIds(), adminName(jwt));
   }
 
   @PutMapping("/boards/{id}")
+  @AdminAccess(AdminPermission.BOARD)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void updateBoard(@PathVariable UUID id, @Valid @RequestBody BoardRequest request, @AuthenticationPrincipal Jwt jwt) {
     adminCommunityService.updateBoard(id, request, adminName(jwt));
   }
 
   @PutMapping("/boards/{id}/hidden")
+  @AdminAccess(AdminPermission.BOARD)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void setBoardHidden(@PathVariable UUID id, @Valid @RequestBody BoardHiddenRequest request, @AuthenticationPrincipal Jwt jwt) {
     adminCommunityService.setBoardHidden(id, request.hidden(), adminName(jwt));
   }
 
   @DeleteMapping("/boards/{id}")
+  @AdminAccess(AdminPermission.BOARD)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void deleteBoard(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
     adminCommunityService.deleteBoard(id, adminName(jwt));

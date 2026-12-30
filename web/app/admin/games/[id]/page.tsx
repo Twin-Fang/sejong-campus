@@ -1,11 +1,11 @@
 "use client";
 
 import { Badge, Button, Modal, Paper, Table, TextInput } from "@mantine/core";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { closeGameRoom, dismissGameReports, getAdminGameRoom } from "@/lib/api";
 import { GAME_INFO, resultLine } from "@/lib/game";
+import { AdminLink as Link } from "../../AdminLink";
 import { refreshPending } from "../../AdminNav";
 import { useAct } from "../../clubs/useAct";
 import { Facts } from "../../members/[id]/Facts";

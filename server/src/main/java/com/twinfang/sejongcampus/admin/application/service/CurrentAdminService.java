@@ -1,6 +1,6 @@
 package com.twinfang.sejongcampus.admin.application.service;
 
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
 import com.twinfang.sejongcampus.appadmin.infrastructure.repository.AppAdminRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
@@ -29,7 +29,7 @@ public class CurrentAdminService {
 
   private Optional<CurrentAdmin> find(String subject) {
     if (adminAuthService.isEmergency(subject)) {
-      return Optional.of(new CurrentAdmin(adminAuthService.displayName(subject), false, true, EnumSet.allOf(AdminArea.class)));
+      return Optional.of(new CurrentAdmin(adminAuthService.displayName(subject), false, true, EnumSet.allOf(AdminPermission.class)));
     }
     return AdminAuthService.memberId(subject)
         .filter(suspensionRepository::canUseService)

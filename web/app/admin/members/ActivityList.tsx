@@ -1,8 +1,9 @@
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Chip } from "@/components/Chip";
 import { Attachments } from "@/components/community/Attachments";
 import { adminFileUrl, getMemberActivities, type MemberActivityKind } from "@/lib/api";
+import { useAdmin } from "../adminMe";
+import { AdminLink as Link } from "../AdminLink";
 import { Deleted } from "./Deleted";
 import { fullTime } from "./format";
 import s from "./members.module.css";
@@ -15,12 +16,14 @@ const KINDS: [MemberActivityKind | null, string][] = [
 
 /** 학생이 한 일을 최근 것부터 보인다. memberId가 없으면 모든 학생의 것이고 누가 했는지도 보인다. */
 export function ActivityList({ memberId }: { memberId?: string }) {
+  const { can } = useAdmin();
+  const kinds = KINDS.filter(([key]) => key === "CHAT" ? can("CHAT_VIEW") : key === "REPORT" ? can("CHAT_VIEW") && can("QUESTION_VIEW") : key === "CREDIT" ? can("CREDIT_VIEW") : key === "PAYMENT" ? can("PAYMENT_VIEW") : key === "QUESTION" ? can("QUESTION_VIEW") : true);
   const [kind, setKind] = useState<MemberActivityKind | null>(null), [deletedOnly, setDeletedOnly] = useState(false);
   const load = useCallback((page: number) => getMemberActivities(kind, deletedOnly, page, memberId), [kind, deletedOnly, memberId]);
   return (
     <>
       <div className={s.chips} role="group" aria-label="활동 종류">
-        {KINDS.map(([key, label]) => <Chip key={label} selected={kind === key} onClick={() => setKind(key)}>{label}</Chip>)}
+        {kinds.map(([key, label]) => <Chip key={label} selected={kind === key} onClick={() => setKind(key)}>{label}</Chip>)}
       </div>
       <div className={s.chips}><Chip selected={deletedOnly} onClick={() => setDeletedOnly(!deletedOnly)}>학생이 지운 것만</Chip></div>
       {/* 찾는 조건이 바뀌면 새로 만들어 첫 쪽부터 보인다 */}

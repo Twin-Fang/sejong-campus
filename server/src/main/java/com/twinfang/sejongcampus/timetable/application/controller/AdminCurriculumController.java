@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.timetable.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.timetable.application.dto.request.CurriculumUploadRequest;
 import com.twinfang.sejongcampus.timetable.application.dto.response.CurriculumResponse;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/curriculum")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.REPORT)
+@AdminAccess(AdminPermission.CURRICULUM)
 public class AdminCurriculumController {
 
   private final CurriculumService curriculumService;

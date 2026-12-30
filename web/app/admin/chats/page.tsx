@@ -1,10 +1,10 @@
 "use client";
 
 import { Button, Table, TextInput } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Chip } from "@/components/Chip";
 import { getAdminChatRooms, type ChatRoomKind } from "@/lib/api";
+import { AdminLink as Link } from "../AdminLink";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";

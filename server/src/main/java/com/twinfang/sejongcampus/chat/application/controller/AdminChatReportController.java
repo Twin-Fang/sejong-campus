@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.chat.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.chat.application.dto.response.ReportedMessageContextResponse;
 import com.twinfang.sejongcampus.chat.application.dto.response.ReportedMessageResponse;
@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/chat/reports")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.REPORT)
+@AdminAccess(AdminPermission.CHAT_REPORT)
 public class AdminChatReportController {
 
   private final AdminChatReportService reportService;

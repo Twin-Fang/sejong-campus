@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.payment.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.payment.application.dto.response.AdminPaymentResponse;
 import com.twinfang.sejongcampus.payment.application.dto.response.ProductSalesResponse;
@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/payments")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.CREDIT)
+@AdminAccess(AdminPermission.PAYMENT_VIEW)
 public class AdminPaymentController {
 
   private final PaymentService paymentService;
@@ -42,6 +42,7 @@ public class AdminPaymentController {
   }
 
   @PostMapping("/{id}/refund")
+  @AdminAccess(AdminPermission.PAYMENT_REFUND)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void refund(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
     paymentService.refund(id, adminAuthService.displayName(jwt.getSubject()));

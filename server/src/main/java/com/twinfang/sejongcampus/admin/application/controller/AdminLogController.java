@@ -3,7 +3,9 @@ package com.twinfang.sejongcampus.admin.application.controller;
 import com.twinfang.sejongcampus.admin.application.dto.response.LogContentResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.LogFileResponse;
 import com.twinfang.sejongcampus.admin.application.service.LogService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.core.LogSource;
+import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/logs/{source}")
 @RequiredArgsConstructor
+@AdminAccess(AdminPermission.LOG)
 public class AdminLogController {
 
   private final LogService logService;

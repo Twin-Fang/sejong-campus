@@ -10,6 +10,7 @@ import com.twinfang.sejongcampus.admin.application.dto.response.AdminMemberSumma
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminQuestionResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.MemberActivityResponse;
 import com.twinfang.sejongcampus.admin.core.AdminActionType;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
 import com.twinfang.sejongcampus.admin.core.MemberActivityKind;
 import com.twinfang.sejongcampus.admin.core.MemberSeen;
@@ -113,7 +114,11 @@ public class AdminMemberService {
   @Transactional(readOnly = true)
   public Page<MemberActivityResponse> getMemberActivities(UUID memberId, CurrentAdmin admin, MemberActivityKind kind, boolean deletedOnly, int page, int size) {
     Set<MemberActivityKind> visible = EnumSet.allOf(MemberActivityKind.class);
-    visible.removeIf(it -> it.getArea() != null && !admin.has(it.getArea()));
+    visible.removeIf(it -> it.getPermission() != null && !admin.has(it.getPermission()));
+    // 신고에는 신고한 AI 질문의 내용도 들어 있다
+    if (!admin.has(AdminPermission.QUESTION_VIEW)) {
+      visible.remove(MemberActivityKind.REPORT);
+    }
     if (kind != null && !visible.contains(kind)) {
       throw new CustomException(ErrorCode.ADMIN_NO_PERMISSION);
     }

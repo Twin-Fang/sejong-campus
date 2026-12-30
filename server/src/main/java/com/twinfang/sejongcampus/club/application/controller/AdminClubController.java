@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.club.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubApplicationStatusRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubBasicsRequest;
@@ -32,13 +32,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/clubs")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.CLUB)
+@AdminAccess(AdminPermission.CLUB)
 public class AdminClubController {
 
   private final AdminClubService adminClubService;
   private final AdminAuthService adminAuthService;
 
   @GetMapping("/{id}")
+  @AdminAccess({AdminPermission.CLUB, AdminPermission.CLUB_RUN})
   public AdminClubResponse getClub(@PathVariable UUID id) {
     return adminClubService.getClub(id);
   }
@@ -56,18 +57,21 @@ public class AdminClubController {
   }
 
   @DeleteMapping("/{id}/managers/{memberId}")
+  @AdminAccess(AdminPermission.CLUB_RUN)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void removeManager(@PathVariable UUID id, @PathVariable UUID memberId, @AuthenticationPrincipal Jwt jwt) {
     adminClubService.removeManager(id, memberId, adminAuthService.displayName(jwt.getSubject()));
   }
 
   @PostMapping("/{id}/members")
+  @AdminAccess(AdminPermission.CLUB_RUN)
   public ClubMemberAddedResponse addMembers(@PathVariable UUID id, @Valid @RequestBody ClubMembersRequest request,
       @AuthenticationPrincipal Jwt jwt) {
     return adminClubService.addMembers(id, request.studentIds(), adminAuthService.displayName(jwt.getSubject()));
   }
 
   @DeleteMapping("/{id}/members/{memberId}")
+  @AdminAccess(AdminPermission.CLUB_RUN)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void removeMember(@PathVariable UUID id, @PathVariable UUID memberId, @AuthenticationPrincipal Jwt jwt) {
     adminClubService.removeMember(id, memberId, adminAuthService.displayName(jwt.getSubject()));
@@ -75,6 +79,7 @@ public class AdminClubController {
 
   /** 한 학생의 소속 동아리 */
   @GetMapping("/members/{memberId}")
+  @AdminAccess(AdminPermission.CLUB_RUN)
   public MemberClubsResponse getClubsOf(@PathVariable UUID memberId) {
     return adminClubService.getClubsOf(memberId);
   }
@@ -92,6 +97,7 @@ public class AdminClubController {
   }
 
   @PutMapping("/posts/{postId}/hidden")
+  @AdminAccess(AdminPermission.CLUB_RUN)
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void changeHidden(@PathVariable UUID postId, @RequestBody ClubPostHiddenRequest request, @AuthenticationPrincipal Jwt jwt) {
     adminClubService.changeHidden(postId, request.hidden(), adminAuthService.displayName(jwt.getSubject()));

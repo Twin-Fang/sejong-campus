@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.banner.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.banner.application.dto.request.BannerRequest;
 import com.twinfang.sejongcampus.banner.application.dto.response.AdminBannerResponse;
@@ -26,7 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/admin/banners")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.PROMOTION)
+@AdminAccess(AdminPermission.BANNER)
 public class AdminBannerController {
 
   private final BannerService bannerService;

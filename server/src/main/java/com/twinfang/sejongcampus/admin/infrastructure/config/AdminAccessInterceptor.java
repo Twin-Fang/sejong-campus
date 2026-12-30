@@ -32,7 +32,7 @@ public class AdminAccessInterceptor implements HandlerInterceptor {
       access = AnnotatedElementUtils.findMergedAnnotation(method.getBeanType(), AdminAccess.class);
     }
     boolean allowed = admin.canDoEverything()
-        || !method.hasMethodAnnotation(OwnerOnly.class) && access != null && (access.value().length == 0 || Arrays.stream(access.value()).anyMatch(admin::has));
+        || access != null && (access.value().length == 0 || Arrays.stream(access.value()).anyMatch(admin::has));
     if (!allowed) {
       throw new CustomException(ErrorCode.ADMIN_NO_PERMISSION);
     }

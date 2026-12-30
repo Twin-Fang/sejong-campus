@@ -82,7 +82,7 @@ public enum ErrorCode {
   TICKET_EXPIRED(HttpStatus.GONE, "시간이 지나 처음부터 다시 해야 해요. 다시 로그인해 주세요."),
   INVALID_SIGNUP(HttpStatus.BAD_REQUEST, "고른 내용을 다시 확인해 주세요."),
   ADMIN_TOO_MANY_ATTEMPTS(HttpStatus.TOO_MANY_REQUESTS, "너무 많이 시도했어요. 10분 뒤에 다시 시도해 주세요."),
-  ADMIN_NO_PERMISSION(HttpStatus.FORBIDDEN, "이 일을 할 권한이 없어요. 최고 관리자에게 요청해 주세요."),
+  ADMIN_NO_PERMISSION(HttpStatus.FORBIDDEN, "찾지 못했어요."),
   APP_ADMIN_OWNER(HttpStatus.CONFLICT, "최고 관리자는 빼거나 정지할 수 없고, 권한도 바꿀 수 없어요."),
   APP_ADMIN_EMERGENCY_ONLY(HttpStatus.FORBIDDEN, "최고 관리자는 비상용 계정으로 로그인해야 정할 수 있어요."),
   APP_ADMIN_ONLY(HttpStatus.FORBIDDEN, "등록한 관리자만 쓸 수 있어요. 웹 관리자 페이지에서 등록해 주세요."),

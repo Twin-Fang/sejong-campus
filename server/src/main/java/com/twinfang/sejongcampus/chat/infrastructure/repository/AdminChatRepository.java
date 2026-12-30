@@ -61,6 +61,17 @@ public class AdminChatRepository {
     return jdbcClient.sql(SELECT_ROOM + "WHERE r.id = :roomId").param("roomId", roomId).query(AdminChatRoomResponse.class).optional();
   }
 
+  public Optional<ChatRoomKind> findKind(UUID roomId) {
+    return jdbcClient.sql("SELECT kind FROM chat_room WHERE id = :roomId").param("roomId", roomId).query(ChatRoomKind.class).optional();
+  }
+
+  public Optional<ChatRoomKind> findKindOfMessage(UUID messageId) {
+    return jdbcClient.sql("SELECT r.kind FROM chat_message s JOIN chat_room r ON r.id = s.room_id WHERE s.id = :messageId")
+        .param("messageId", messageId)
+        .query(ChatRoomKind.class)
+        .optional();
+  }
+
   /** 글 하나에 딸린 모든 방 */
   public List<AdminChatRoomResponse> findByTarget(UUID targetId) {
     return jdbcClient.sql(SELECT_ROOM + "WHERE r.target_id = :targetId ORDER BY r.last_message_at DESC, r.id")

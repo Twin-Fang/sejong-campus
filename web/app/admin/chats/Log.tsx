@@ -1,13 +1,13 @@
 "use client";
 
 import { Badge, Button } from "@mantine/core";
-import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Attachments } from "@/components/community/Attachments";
 import { ReactionIcon } from "@/components/chat/Reactions";
 import { Sent } from "@/components/emoticon/Sent";
 import { adminChatPhotoUrl, getAdminChatMessages, type AdminChatMessage, type AdminChatMessages, REACTIONS } from "@/lib/api";
 import { toastError } from "@/lib/toast";
+import { AdminLink as Link } from "../AdminLink";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { useFail } from "../useLoad";

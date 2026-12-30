@@ -1,11 +1,11 @@
 import { Badge } from "@mantine/core";
-import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { Attachments } from "@/components/community/Attachments";
 import { Dialog } from "@/components/Dialog";
 import { deleteReportedFeed, handleReport, reportedFileUrl, type AdminShared } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
+import { AdminLink as Link } from "../AdminLink";
 import { Deleted } from "../members/Deleted";
 import s from "../members/members.module.css";
 import { useFail } from "../useLoad";

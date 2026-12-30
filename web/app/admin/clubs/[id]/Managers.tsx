@@ -1,9 +1,9 @@
 import { Button, Modal, Select, Switch, Table } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { copyInvite } from "@/components/meet/copyInvite";
 import { adminClubApi, deleteClubManager, type AdminClub, type ClubGrade } from "@/lib/api";
 import { acceptingAbout, acceptingDone, DROP_ASK, GRADE_ABOUT, GRADE_LABELS, GRADES, INVITE_ABOUT, RENEW_ASK } from "@/lib/club";
+import { AdminLink as Link } from "../../AdminLink";
 import s from "../../members/members.module.css";
 import { useLoad } from "../../useLoad";
 import { useAct } from "../useAct";

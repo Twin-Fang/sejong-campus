@@ -26,4 +26,10 @@ public record AdminMemberResponse(UUID id, String studentId, String name, String
         member.getInterests().stream().map(Interest::getLabel).toList(), member.getCareerGoal(), member.getGpa(),
         member.getLanguage(), member.getSecondMajor(), academic, competency, saves, views, suspensions, member.getPhotoUrl());
   }
+
+  /** 성적과 역량을 볼 권한이 없는 관리자에게는 비워서 준다 */
+  public AdminMemberResponse withoutGrades() {
+    return new AdminMemberResponse(id, studentId, name, major, grade, enrollmentStatus, joinedAt, interests, careerGoal, null,
+        null, secondMajor, null, null, saves, views, suspensions, photoUrl);
+  }
 }

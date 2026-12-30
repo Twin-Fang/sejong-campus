@@ -2,7 +2,7 @@ package com.twinfang.sejongcampus.appadmin.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
 import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
-import com.twinfang.sejongcampus.appadmin.application.dto.request.AdminAreasRequest;
+import com.twinfang.sejongcampus.appadmin.application.dto.request.AdminPermissionsRequest;
 import com.twinfang.sejongcampus.appadmin.application.dto.request.AppAdminCandidateRequest;
 import com.twinfang.sejongcampus.appadmin.application.dto.response.AppAdminCandidateResponse;
 import com.twinfang.sejongcampus.appadmin.application.dto.response.AppAdminResponse;
@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-// 영역을 정하지 않아 최고 관리자만 쓴다. 앱에서 관리자를 늘릴 수 없게 웹에만 둔다
+// 권한을 정하지 않아 최고 관리자만 쓴다. 앱에서 관리자를 늘릴 수 없게 웹에만 둔다
 @RestController
 @RequestMapping("/api/admin/app-admins")
 @RequiredArgsConstructor
@@ -47,16 +47,16 @@ public class AdminAppAdminController {
 
   @PutMapping("/{memberId}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void register(@PathVariable UUID memberId, @Valid @RequestBody AdminAreasRequest request,
+  public void register(@PathVariable UUID memberId, @Valid @RequestBody AdminPermissionsRequest request,
       @AuthenticationPrincipal Jwt jwt) {
-    appAdminService.register(memberId, request.areas(), adminAuthService.displayName(jwt.getSubject()));
+    appAdminService.register(memberId, request.permissions(), adminAuthService.displayName(jwt.getSubject()));
   }
 
-  @PutMapping("/{memberId}/areas")
+  @PutMapping("/{memberId}/permissions")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void updateAreas(@PathVariable UUID memberId, @Valid @RequestBody AdminAreasRequest request,
+  public void updatePermissions(@PathVariable UUID memberId, @Valid @RequestBody AdminPermissionsRequest request,
       @AuthenticationPrincipal Jwt jwt) {
-    appAdminService.updateAreas(memberId, request.areas(), adminAuthService.displayName(jwt.getSubject()));
+    appAdminService.updatePermissions(memberId, request.permissions(), adminAuthService.displayName(jwt.getSubject()));
   }
 
   @PutMapping("/{memberId}/owner")
