@@ -33,6 +33,7 @@ const _tools = {
     (AppFeature.reviews, '먼저 들은 학생의 평가를 봐요'),
   ],
   '공부': [
+    (AppFeature.studyTimer, '공부한 시간을 재고 순위를 봐요'),
     (AppFeature.exams, '시험 자료를 보고 올려요'),
     (AppFeature.quiz, '문제를 만들고 다 함께 풀어요'),
     (AppFeature.classroom, '빈 강의실과 스터디룸을 찾아 예약해요'),

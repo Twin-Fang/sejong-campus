@@ -13,6 +13,7 @@ class AvatarImage extends StatelessWidget {
     required this.size,
     this.radius = AppSize.avatarRadius,
     this.inset = AppSize.avatarInset,
+    this.hasBorder = true,
   });
 
   final ProfileFace face;
@@ -21,6 +22,9 @@ class AvatarImage extends StatelessWidget {
   /// 모서리와 안쪽 여백(크기에 대한 비율). 채팅은 더 둥글다. 사진은 여백 없이 채운다.
   final double radius;
   final double inset;
+
+  /// 끄면 테두리 없이 캐릭터만 보인다.
+  final bool hasBorder;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +39,7 @@ class AvatarImage extends StatelessWidget {
       // 테두리는 그림 위에 그려야 흰 바탕에 가리지 않는다
       foregroundDecoration: BoxDecoration(
         borderRadius: BorderRadius.circular(size * radius),
-        border: Border.all(color: context.colors.strokeWeak),
+        border: hasBorder ? Border.all(color: context.colors.strokeWeak) : null,
       ),
       decoration: BoxDecoration(color: AppColors.onSolid, borderRadius: BorderRadius.circular(size * radius)),
       child: switch (face.photo) {

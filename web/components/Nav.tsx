@@ -11,7 +11,7 @@ import { useNewChat } from "@/lib/chat";
 import { drawn, revealFrom } from "@/lib/reveal";
 import s from "./Nav.module.css";
 
-const STUDY: Tab = { href: "/study", label: "수업", icon: "study", also: ["/courses", "/timetable", "/registration", "/reviews", "/exams", "/quizzes", "/classrooms"] };
+const STUDY: Tab = { href: "/study", label: "수업", icon: "study", also: ["/courses", "/timetable", "/registration", "/reviews", "/study-timer", "/exams", "/quizzes", "/classrooms"] };
 
 /** 넓은 화면의 위쪽 메뉴와 바닥 메뉴 */
 export const PLACES: Tab[] = [

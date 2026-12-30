@@ -33,6 +33,9 @@ final _sharedPath = RegExp(
   '|/reviews/[^/]+/[^/]+'
   r'|/(?:cafeteria|classrooms(?:/(?:study|lounge|reading))?|map|freshman|games(?:/(?:lunch|ladder|wheel))?))$',
 );
+
+/// 공유하지 않지만 웹의 "앱에서 열기"로 여는 화면. 앱 전용 주소로만 와서 위의 다른 목록에는 넣지 않는다.
+const _openedPaths = {'/study-timer', '/study-timer/records'};
 final _feedPath = RegExp('^/community/(feed|stories)/');
 
 /// QR과 초대 링크에 담는 우리 서비스의 주소. [path]는 서버가 준 화면의 주소다.
@@ -120,7 +123,8 @@ Uri? _readShared(Uri uri) {
 /// 다른 앱에서 받은 링크가 여는 화면의 주소. 앱 전용 주소(sejongcampus://open/웹 주소)도 같이 읽는다. 열지 않는 링크면 null이다.
 Uri? readLink(Uri uri) {
   final web = uri.scheme == 'sejongcampus' && uri.host == 'open' ? uri.replace(scheme: 'https', host: _ourHost) : uri;
-  return web.host == _ourHost ? readInvite(web) ?? _readShared(web) : null;
+  if (web.host != _ourHost) return null;
+  return _openedPaths.contains(web.path) ? Uri(path: web.path) : readInvite(web) ?? _readShared(web);
 }
 
 /// 앱에서 보는 화면을 다른 사람에게 보낼 주소. 본인만 보는 화면처럼 공유하지 않는 화면이면 null이다.
