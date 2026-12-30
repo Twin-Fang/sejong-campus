@@ -31,7 +31,7 @@ export const MENU: { group: string; items: MenuItem[] }[] = [
     { href: "/admin/support", label: "학생 메시지", icon: "talk", pending: ["supportReplies"] },
     { href: "/admin/reports", label: "신고", icon: "flag", pending: ["communityReports", "chatReports", "feedReports", "answerReports", "studentNewsReports"] },
     { href: "/admin/course-reviews", label: "강의평 신고", icon: "flag", pending: ["courseReviewReports"] },
-    { href: "/admin/exams", label: "족보 신고", icon: "flag", pending: ["examReports"] },
+    { href: "/admin/exams", label: "족보 신고와 환불", icon: "flag", pending: ["examReports", "examRefunds"] },
     { href: "/admin/profiles", label: "프로필 신고", icon: "person", pending: ["profileReports"] },
     { href: "/admin/notices", label: "의심 공지", icon: "alert", pending: ["noticeReviews"] },
     { href: "/admin/student-news", label: "학생 소식", icon: "tack", pending: ["studentNewsApplications"] },

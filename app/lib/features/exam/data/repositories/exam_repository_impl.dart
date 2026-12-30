@@ -81,6 +81,10 @@ class ExamRepositoryImpl implements ExamRepository {
   Future<void> report(String id, String reason) => guardRequest(() => _remote.report(id, reason));
 
   @override
+  Future<void> requestRefund(String id, ExamRefundReason reason, String detail) =>
+      guardRequest(() => _remote.requestRefund(id, reason.code, detail));
+
+  @override
   Future<List<Exam>> findTakedownTargets(String query) => guardRequest(
     () async => [for (final row in await _remote.findTakedownTargets(query)) examFromJson(row as Map<String, dynamic>)],
   );

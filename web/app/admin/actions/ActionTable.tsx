@@ -6,6 +6,7 @@ import s from "../members/members.module.css";
 const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPEND: "정지했어요", LIFT: "정지를 풀었어요", WITHDRAW: "탈퇴시켰어요", RESET_QUESTIONS: "질문 횟수를 초기화했어요", LOGIN_UNLOCK: "로그인 제한을 풀었어요", PUSH_TEST: "테스트 푸시를 보냈어요", ALERT_CONTACT_UPDATE: "관리자 알림 받는 사람을 바꿨어요",
   APP_ADMIN_ADD: "앱 관리자로 등록했어요", APP_ADMIN_REMOVE: "앱 관리자에서 뺐어요",
   EXAM_REMOVE: "족보를 삭제했어요", EXAM_HIDE: "족보를 숨겼어요", EXAM_RESTORE: "족보를 문제없음으로 뒀어요",
+  EXAM_REFUND_APPROVE: "족보 환불 요청을 승인했어요", EXAM_REFUND_REJECT: "족보 환불 요청을 거절했어요",
   EXAM_BLOCK_KEEP: "다시 올린 족보를 막은 대로 뒀어요", EXAM_BLOCK_ALLOW: "막은 족보를 올릴 수 있게 했어요", EXAM_SIMILAR_DISMISS: "비슷한 족보를 문제없음으로 뒀어요",
   CHAT_VIEW: "채팅 대화를 봤어요", CHAT_HIDE: "채팅 메시지를 숨겼어요", CHAT_RESTORE: "채팅 메시지를 다시 보이게 했어요", CHAT_DISMISS: "채팅 신고를 문제없음으로 뒀어요",
   POST_HIDE: "커뮤니티 글을 숨겼어요", POST_RESTORE: "커뮤니티 글을 다시 보이게 했어요", POST_DISMISS: "커뮤니티 글 신고를 문제없음으로 뒀어요",

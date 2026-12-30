@@ -67,10 +67,11 @@ public class ExamRepository {
       case PURCHASED -> """
           EXISTS (SELECT 1 FROM exam_purchase p WHERE p.material_id = e.id AND p.buyer_id = :memberId AND p.refunded_at IS NULL)""";
       case MINE -> "e.seller_id = :memberId";
+      case REFUND -> ExamRefundRepository.STATUS + " IS NOT NULL";
     } + " AND (CAST(:memberId AS uuid) IS NOT NULL) AND (CAST(:kind AS text) IS NULL OR e.kind = :kind) AND" + MATCHES;
     String kindName = kind == null ? null : kind.name();
     List<ExamSummaryResponse> found = jdbcClient.sql(
-            "SELECT " + SUMMARY + where + " ORDER BY e.created_at DESC, e.id LIMIT :limit OFFSET :offset")
+            "SELECT " + SUMMARY + ", " + ExamRefundRepository.STATUS + " AS refund_status" + where + " ORDER BY e.created_at DESC, e.id LIMIT :limit OFFSET :offset")
         .param("memberId", memberId)
         .param("kind", kindName)
         .param("patterns", query.patternArray())
@@ -88,7 +89,7 @@ public class ExamRepository {
   }
 
   public ExamSummaryResponse getSummary(UUID id) {
-    return jdbcClient.sql("SELECT " + SUMMARY + " FROM exam_material e WHERE e.id = :id")
+    return jdbcClient.sql("SELECT " + SUMMARY + ", NULL AS refund_status FROM exam_material e WHERE e.id = :id")
         .param("id", id)
         .query(ExamSummaryResponse.class)
         .single();
@@ -155,6 +156,16 @@ public class ExamRepository {
         .param("earned", payment.earned())
         .param("sellerAmount", payment.sellerAmount())
         .update();
+  }
+
+  // 이미 환불했으면 비어 있다
+  public Optional<ExamPayment> markRefunded(UUID purchaseId) {
+    return jdbcClient.sql("""
+            UPDATE exam_purchase SET refunded_at = now() WHERE id = :purchaseId AND refunded_at IS NULL
+            RETURNING buyer_id, paid_amount AS paid, earned_amount AS earned, seller_amount""")
+        .param("purchaseId", purchaseId)
+        .query(ExamPayment.class)
+        .optional();
   }
 
   // since 뒤에 산 것을 환불한 것으로 바꾸고 돌려줄 금액을 준다

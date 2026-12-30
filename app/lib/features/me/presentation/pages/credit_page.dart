@@ -179,6 +179,7 @@ class _CreditPageState extends ConsumerState<CreditPage> {
         ),
         const SizedBox(height: AppSpace.s8),
         if (credit.paid != 0) MutedText('받은 크레딧 ${commaText(credit.earned)} · 산 크레딧 ${commaText(credit.paid)}'),
+        if (credit.examDebt != 0) MutedText('환불한 족보에서 회수하지 못한 ${commaText(credit.examDebt)}크레딧은 다음 판매 크레딧에서 빼요.'),
         const MutedText('AI에게 질문하거나 족보를 살 때 써요. 내 족보가 팔리거나 좋아요를 받으면 더 받아요.'),
         _missions(),
         Semantics(header: true, child: Text('받고 쓴 내역', style: textTheme.titleLarge)),

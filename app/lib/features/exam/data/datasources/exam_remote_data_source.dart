@@ -44,6 +44,9 @@ class ExamRemoteDataSource {
 
   Future<void> report(String id, String reason) => _dio.post<void>('${_path(id)}/reports', data: {'reason': reason});
 
+  Future<void> requestRefund(String id, String reason, String detail) =>
+      _dio.post<void>('${_path(id)}/refund', data: {'reason': reason, 'detail': detail});
+
   Future<List<dynamic>> findTakedownTargets(String query) async =>
       (await _dio.get<List<dynamic>>('/api/exam-takedowns/materials', queryParameters: {'query': query})).data!;
 

@@ -2,10 +2,12 @@ package com.twinfang.sejongcampus.exam.application.controller;
 
 import com.twinfang.sejongcampus.community.application.dto.response.CreatedResponse;
 import com.twinfang.sejongcampus.exam.application.dto.request.ExamCreateRequest;
+import com.twinfang.sejongcampus.exam.application.dto.request.ExamRefundRequest;
 import com.twinfang.sejongcampus.exam.application.dto.request.ExamReportRequest;
 import com.twinfang.sejongcampus.exam.application.dto.request.ExamSaleRequest;
 import com.twinfang.sejongcampus.exam.application.dto.response.ExamDetailResponse;
 import com.twinfang.sejongcampus.exam.application.dto.response.ExamSummaryResponse;
+import com.twinfang.sejongcampus.exam.application.service.ExamRefundService;
 import com.twinfang.sejongcampus.exam.application.service.ExamService;
 import com.twinfang.sejongcampus.exam.core.ExamKind;
 import com.twinfang.sejongcampus.exam.core.ExamView;
@@ -41,6 +43,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ExamController {
 
   private final ExamService examService;
+  private final ExamRefundService examRefundService;
   private final FileDownload fileDownload;
 
   @GetMapping
@@ -108,6 +111,12 @@ public class ExamController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void undislike(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
     examService.undislike(id, memberId(jwt));
+  }
+
+  @PostMapping("/{id}/refund")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void requestRefund(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ExamRefundRequest request) {
+    examRefundService.request(id, memberId(jwt), request);
   }
 
   @PostMapping("/{id}/reports")
