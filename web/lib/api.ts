@@ -441,8 +441,8 @@ export type RecruitQuestionInput = { content: string; kind: RecruitQuestionKind;
 export type RecruitQuestion = RecruitQuestionInput & { id: string };
 type ClubPostFields = { type: ClubPostType; title: string; content: string; startsOn: string | null; endsOn: string | null; /** 시각은 모집 글에만 있다 */ startsTime: string | null; endsTime: string | null; target: string | null; applyMethod: string | null; linkUrl: string | null };
 /** hidden은 관리자가 숨긴 글이고 운영진과 관리자에게만 온다. applyType은 모집 글에만, questions는 세종캠퍼스로 받는 글에만 있다 */
-export type ClubPost = ClubPostFields & { applyType: ClubApplyType | null; questions: RecruitQuestion[] | null; id: string; recruitStatus: RecruitStatus | null; image: UploadedImage | null; hidden: boolean; createdAt: string };
-export type ClubPostInput = ClubPostFields & { imageFileId: string | null; applyType: ClubApplyType | null; questions: RecruitQuestionInput[] };
+export type ClubPost = ClubPostFields & { applyType: ClubApplyType | null; questions: RecruitQuestion[] | null; /** 세종캠퍼스로 받는 모집 글에만 있다 */ recruitProcess: RecruitProcess | null; id: string; recruitStatus: RecruitStatus | null; image: UploadedImage | null; hidden: boolean; createdAt: string };
+export type ClubPostInput = ClubPostFields & { imageFileId: string | null; applyType: ClubApplyType | null; questions: RecruitQuestionInput[]; recruitProcess: RecruitProcess | null };
 type ClubIntroduction = { description: string | null; meeting: string | null; fee: string | null; channelUrl: string | null };
 export type Club = Omit<ClubSummary, "recruit"> & ClubIntroduction & { sourceUrl: string | null; checkedOn: string | null; posts: ClubPost[] };
 export type ClubIntroductionInput = ClubIntroduction & { summary: string; logoFileId: string | null };
@@ -538,10 +538,18 @@ export type ClubRosterEntry = { id: string; studentId: string; name: string; tra
 /** excluded는 확인한 뒤 휴학, 졸업, 수료로 빠진 사람이다 */
 export type ClubRoster = { summary: { listed: number; unconfirmed: number; corrections: number; excluded: number }; entries: ClubRosterEntry[]; excluded: ClubRosterEntry[]; askedOn: string | null };
 export type RecruitDecision = "ACCEPTED" | "REJECTED";
+/** 부원을 뽑는 방식: 서류만, 서류에 합격한 학생만 면접, 지원한 학생 모두 면접 */
+export type RecruitProcess = "DOCUMENT" | "DOCUMENT_INTERVIEW" | "INTERVIEW";
+export type InterviewWindow = { day: string; startsTime: string; endsTime: string };
+export type RecruitInterviewInput = { windows: InterviewWindow[]; minutes: number; capacity: number; place: string; answerUntil: string };
+/** 운영진이 연 면접. slots는 하나하나의 시작 시간이다 */
+export type RecruitInterview = RecruitInterviewInput & { answerOpen: boolean; slots: string[] };
+/** 한 명의 면접. available은 답하기 전이면 null, 맞는 시간이 없으면 빈 목록이다. at은 지원자에게는 알린 뒤에만 온다 */
+export type InterviewState = { available: string[] | null; note: string | null; at: string | null; sent: boolean; changeReason: string | null; changeKept: boolean };
 /** 운영진이 보는 지원서. answers는 하나를 열 때만 있고 답하지 않은 질문은 values가 비어 있다 */
-export type RecruitApplication = { id: string; studentId: string; name: string; major: string | null; grade: string | null; avatar: AvatarCode; photoUrl: string | null; submittedAt: string; decision: RecruitDecision | null; memo: string | null; resultSentAt: string | null; answers: { question: RecruitQuestion; values: string[] }[] | null };
+export type RecruitApplication = { id: string; studentId: string; name: string; major: string | null; grade: string | null; avatar: AvatarCode; photoUrl: string | null; submittedAt: string; decision: RecruitDecision | null; memo: string | null; resultSentAt: string | null; answers: { question: RecruitQuestion; values: string[] }[] | null; /** decision은 이것이 참이면 최종 결과다 */ documentPassed: boolean; withdrawn: boolean; interview: InterviewState };
 /** readyAccepted와 readyRejected는 정했지만 결과를 보내지 않은 수다 */
-export type RecruitApplications = { postId: string; title: string; startsOn: string; startsTime: string | null; endsOn: string | null; endsTime: string | null; summary: { total: number; undecided: number; readyAccepted: number; readyRejected: number; sent: number }; applications: RecruitApplication[] };
+export type RecruitApplications = { postId: string; title: string; startsOn: string; startsTime: string | null; endsOn: string | null; endsTime: string | null; summary: { total: number; undecided: number; readyAccepted: number; readyRejected: number; sent: number }; applications: RecruitApplication[]; process: RecruitProcess; /** 면접 시간을 열기 전이면 null */ interview: RecruitInterview | null };
 
 /** 초대 링크가 없으면 path가 null이다. closedBy는 가입 신청 받기를 끈 까닭(사람이 껐거나 열린 모집이 없어서)이고, 받고 있으면 null이다. changesAt은 모집에 맞춰 저절로 켜지거나 꺼질 때다 */
 export type ClubInvite = { path: string | null; closedBy: "MANUAL" | "RECRUIT_END" | null; changesAt: string | null };
@@ -611,7 +619,17 @@ const clubApiOf = (root: string) => {
     /** null이면 정한 것을 되돌린다 */
     decide: (club: string, post: string, id: string, decision: RecruitDecision | null) => request("PUT", at(club, "recruits", post, "applications", id, "decision"), { decision }),
     changeMemo: (club: string, post: string, id: string, memo: string) => request("PUT", at(club, "recruits", post, "applications", id, "memo"), { memo }),
-    sendResults: (club: string, post: string) => request<{ accepted: number; rejected: number }>("POST", at(club, "recruits", post, "applications", "send")),
+    /** message는 합격한 학생에게만 보인다 */
+    sendResults: (club: string, post: string, message: string) => request<{ accepted: number; rejected: number }>("POST", at(club, "recruits", post, "applications", "send"), { message }),
+    /** 면접 시간을 열거나 고친다 */
+    saveInterview: (club: string, post: string, body: RecruitInterviewInput) => request("PUT", at(club, "recruits", post, "interview"), body),
+    /** 아직 답하지 않은 학생에게 하루 한 번 다시 묻는다 */
+    remindInterview: (club: string, post: string) => request("POST", at(club, "recruits", post, "interview", "remind")),
+    planInterview: (club: string, post: string) => request("POST", at(club, "recruits", post, "interview", "plan")),
+    confirmInterview: (club: string, post: string) => request("POST", at(club, "recruits", post, "interview", "confirm")),
+    /** 이미 알린 학생이면 바로 다시 알린다 */
+    moveInterview: (club: string, post: string, id: string, time: string) => request("PUT", at(club, "recruits", post, "applications", id, "interview"), { at: time }),
+    keepInterview: (club: string, post: string, id: string) => request("POST", at(club, "recruits", post, "applications", id, "interview", "keep")),
   };
 };
 export const clubApi = clubApiOf(MY_CLUBS);
@@ -685,13 +703,18 @@ export type RecruitAnswer = { questionId: string; values: string[] };
 export type RecruitForm = {
   clubId: string; clubName: string; postId: string; title: string; startsOn: string; startsTime: string | null; endsOn: string | null; endsTime: string | null; recruitStatus: RecruitStatus; questions: RecruitQuestion[];
   applicant: { studentId: string; name: string; major: string | null; grade: string | null }; joined: boolean; canApply: boolean;
-  application: { id: string; answers: RecruitAnswer[]; submittedAt: string; result: RecruitDecision | null; resultSentAt: string | null; canEdit: boolean; canCancel: boolean } | null;
+  application: { id: string; answers: RecruitAnswer[]; submittedAt: string; result: RecruitDecision | null; resultSentAt: string | null; canEdit: boolean; canCancel: boolean;
+    documentPassed: boolean; withdrawn: boolean; canWithdraw: boolean; /** 합격과 함께 받은 말 */ message: string | null; interview: InterviewState; /** 면접할 차례이고 시간이 열렸을 때만 있다 */ schedule: RecruitInterview | null } | null;
+  process: RecruitProcess;
 };
-export type MyRecruit = { id: string; clubId: string; clubName: string; postId: string; title: string; endsOn: string | null; endsTime: string | null; recruitStatus: RecruitStatus; submittedAt: string; result: RecruitDecision | null; resultSentAt: string | null };
+export type MyRecruit = { id: string; clubId: string; clubName: string; postId: string; title: string; endsOn: string | null; endsTime: string | null; recruitStatus: RecruitStatus; submittedAt: string; result: RecruitDecision | null; resultSentAt: string | null; documentPassed: boolean; withdrawn: boolean; /** 면접할 수 있는 시간을 골라야 한다 */ answerNeeded: boolean; interviewAt: string | null };
 export const getMyRecruits = () => request<MyRecruit[]>("GET", `${MY_CLUBS}/recruits`);
 export const getRecruitForm = (club: string, post: string) => request<RecruitForm>("GET", `${MY_CLUBS}/${encodeURIComponent(club)}/recruits/${encodeURIComponent(post)}`);
 /** edit이면 낸 지원서를 고친다 */
 export const sendRecruitForm = (club: string, post: string, answers: RecruitAnswer[], edit: boolean) => request(edit ? "PUT" : "POST", `${MY_CLUBS}/${club}/recruits/${post}/application`, { answers });
+export const answerInterview = (club: string, post: string, slots: string[], note: string | null) => request("PUT", `${MY_CLUBS}/${club}/recruits/${post}/application/availability`, { slots, note });
+export const askInterviewChange = (club: string, post: string, reason: string) => request("POST", `${MY_CLUBS}/${club}/recruits/${post}/application/interview-change`, { reason });
+export const withdrawRecruit = (club: string, post: string) => request("POST", `${MY_CLUBS}/${club}/recruits/${post}/application/withdrawal`);
 export const cancelRecruitForm = (club: string, post: string) => request("DELETE", `${MY_CLUBS}/${club}/recruits/${post}/application`);
 export type AdminClub = { club: Club; managers: { id: string; memberId: string; studentId: string; name: string; grade: ClubGrade }[]; members: { id: string; memberId: string; studentId: string; name: string; major: string | null; joinedAt: string }[]; deletedPosts: { post: Club["posts"][number]; deletedAt: string }[] };
 /** grade가 null이면 권한을 고르기 전에 낸 신청이고 role이 직접 적은 글이다. presidentName은 지금 회장이다 */
@@ -724,7 +747,7 @@ export const getAdminPayments = (page: number) => request<Paged<AdminPayment>>("
 export const getProductSales = () => request<ProductSales[]>("GET", "/api/admin/payments/sales");
 export const refundPaymentByAdmin = (id: string) => request("POST", `/api/admin/payments/${id}/refund`);
 
-async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
   let response: Response;
   // 파일을 올릴 때의 Content-Type은 브라우저가 정한다
   const json = body !== undefined && !(body instanceof FormData);
@@ -744,7 +767,10 @@ async function request<T = void>(method: string, path: string, body?: unknown): 
     if (isSignedOut(path, failure)) dispatchEvent(new Event(SIGNED_OUT));
     throw failure;
   }
-  const text = await response.text();
+  return response;
+}
+async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
+  const text = await (await send(method, path, body)).text();
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
@@ -1863,6 +1889,8 @@ export const findClassrooms = ({ date, start, end, people }: ClassroomSlot): Pro
   MOCK ? mockClassrooms.findClassrooms(people) : request<Classroom[]>("GET", `/api/me/classrooms?${new URLSearchParams({ date, start, end, people: String(people) })}`);
 export const getReservations = (): Promise<Reservation[]> =>
   MOCK ? mockClassrooms.getReservations() : request<Reservation[]>("GET", "/api/me/classrooms/reservations").then((rows) => rows.map(shapeReservation));
+/** 예약으로 채운 사용허가서 PDF. 확정된 예약만 된다. 고정 응답이 없어 항상 서버에 묻는다. */
+export const getPermit = (number: string): Promise<Blob> => send("GET", `/api/me/classrooms/reservations/${encodeURIComponent(number)}/permit`).then((it) => it.blob());
 export const reserveClassroom = (classroomId: string, slot: ClassroomSlot, form: ReservationForm): Promise<Reservation> =>
   MOCK ? mockClassrooms.reserveClassroom(classroomId, slot, form) : request<Reservation>("POST", "/api/me/classrooms/reservations", { classroomId, ...slot, ...form, noticeRead: true }).then(shapeReservation);
 // 학술정보원 스터디룸과 S-Lounge (#583). 빈 방은 로그인하지 않아도 본다.

@@ -53,6 +53,7 @@ const SITE_TYPE: Record<string, string> = {
   // 관리자가 쓴 글은 학생이 없다
   CLUB_POST_HIDE: "동아리 글을 숨겼어요", CLUB_POST_RESTORE: "동아리 글을 다시 보이게 했어요",
   CLUB_POST_CREATE: "동아리 글을 올렸어요", CLUB_POST_UPDATE: "동아리 글을 고쳤어요", CLUB_POST_DELETE: "동아리 글을 지웠어요", CLUB_RECRUIT_SEND: "동아리 지원 결과를 보냈어요", CLUB_RECRUIT_DOWNLOAD: "동아리 지원서를 내려받았어요",
+  CLUB_INTERVIEW_OPEN: "동아리 면접 시간을 열거나 고쳤어요", CLUB_INTERVIEW_REMIND: "면접 시간을 고르지 않은 학생에게 다시 알렸어요", CLUB_INTERVIEW_PLAN: "동아리 면접 시간표를 짰어요", CLUB_INTERVIEW_MOVE: "동아리 면접 시간을 옮겼어요", CLUB_INTERVIEW_KEEP: "동아리 면접 시간을 그대로 뒀어요", CLUB_INTERVIEW_CONFIRM: "동아리 면접 시간을 알렸어요",
   NOTICE_CORRECT: "공지의 분야나 신청 기간을 고쳤어요", NOTICE_REVIEW_FIXED: "의심 공지를 수정함으로 뒀어요", NOTICE_REVIEW_DISMISSED: "의심 공지를 문제없음으로 뒀어요",
   ENTRY_GROUP_CREATE: "행사 단체를 등록했어요", ENTRY_GROUP_UPDATE: "행사 단체 이름을 바꿨어요", ENTRY_EVENT_CANCEL: "행사를 취소했어요",
   CAMPUS_EVENT_UPDATE: "행사의 건물이나 표시를 바꿨어요", CURRICULUM_UPLOAD: "수강편람을 올렸어요", COURSE_ALIAS_UPDATE: "과목 별칭을 고쳤어요", SERVICE_MESSAGE_SEND: "서비스 공지를 보냈어요",

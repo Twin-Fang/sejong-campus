@@ -4,9 +4,10 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 /// 로그인해야 받는 파일의 내용.
-Future<Uint8List> getBytes(Dio dio, String path) async {
+Future<Uint8List> getBytes(Dio dio, String path, {Duration? receiveTimeout}) async {
   try {
-    return (await dio.get<Uint8List>(path, options: Options(responseType: ResponseType.bytes))).data!;
+    final options = Options(responseType: ResponseType.bytes, receiveTimeout: receiveTimeout);
+    return (await dio.get<Uint8List>(path, options: options)).data!;
   } on DioException catch (error) {
     // 바이트로 받으면 오류 안내({reason, message})도 바이트로 온다. 풀어야 서버의 문구가 보인다
     final response = error.response;

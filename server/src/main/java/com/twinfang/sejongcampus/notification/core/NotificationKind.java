@@ -60,6 +60,7 @@ public enum NotificationKind {
   CLUB_RECRUIT_3_DAYS(NotificationDomain.CLUB, "저장한 동아리의 마감 3일 전", true),
   CLUB_RECRUIT_TODAY(NotificationDomain.CLUB, "저장한 동아리의 마감 당일", true),
   CLUB_RECRUIT_RESULT(NotificationDomain.CLUB, "지원 결과", true),
+  CLUB_INTERVIEW(NotificationDomain.CLUB, "면접 시간 안내", true),
   CLUB_RECRUIT_APPLIED(NotificationDomain.CLUB, "새 지원서", true),
   CLUB_MEMBER(NotificationDomain.CLUB, "동아리 부원이 됐을 때", true),
   CLUB_JOIN_REQUESTED(NotificationDomain.CLUB, "새 가입 신청", true),

@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.club.application.dto.request;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.twinfang.sejongcampus.club.core.ClubApplyType;
 import com.twinfang.sejongcampus.club.core.ClubPostType;
+import com.twinfang.sejongcampus.club.core.RecruitProcess;
 import com.twinfang.sejongcampus.club.core.RecruitQuestion;
 import com.twinfang.sejongcampus.club.core.RecruitQuestionKind;
 import com.twinfang.sejongcampus.club.core.RecruitStatus;
@@ -18,7 +19,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
-/** 시각은 모집 글에만 쓰고, 비우면 하루 전체다. applyType과 questions는 모집 글에만 쓴다. 옛 앱은 둘 다 보내지 않고, 그때는 링크가 있으면 LINK, 없으면 TEXT다 */
+/** 시각은 모집 글에만 쓰고, 비우면 하루 전체다. applyType과 questions는 모집 글에만 쓴다. recruitProcess가 null이면 지금 방식을 그대로 둔다. 옛 앱은 셋 다 보내지 않고, 그때는 링크가 있으면 LINK, 없으면 TEXT다 */
 public record ClubPostRequest(
     @NotNull(message = "모집 글인지 소식인지 골라 주세요.") ClubPostType type,
     @NotBlank(message = "제목을 적어 주세요.") @Size(max = 60, message = "제목은 60자까지 쓸 수 있어요.") String title,
@@ -32,7 +33,8 @@ public record ClubPostRequest(
     @Pattern(regexp = WebLink.PATTERN, message = WebLink.MESSAGE) @Size(max = 500, message = "주소는 500자까지 쓸 수 있어요.") String linkUrl,
     UUID imageFileId,
     ClubApplyType applyType,
-    @Size(max = 10, message = "질문은 10개까지 만들 수 있어요.") List<@NotNull(message = "질문을 적어 주세요.") @Valid RecruitQuestionRequest> questions) {
+    @Size(max = 10, message = "질문은 10개까지 만들 수 있어요.") List<@NotNull(message = "질문을 적어 주세요.") @Valid RecruitQuestionRequest> questions,
+    RecruitProcess recruitProcess) {
 
   public ClubPostRequest {
     startsTime = type == ClubPostType.RECRUIT && startsOn != null ? startsTime : null;
