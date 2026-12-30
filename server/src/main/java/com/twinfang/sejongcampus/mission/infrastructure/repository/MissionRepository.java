@@ -1,6 +1,5 @@
 package com.twinfang.sejongcampus.mission.infrastructure.repository;
 
-import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -32,14 +31,6 @@ public class MissionRepository {
         .param("amount", amount)
         .param("eventId", eventId == null ? null : eventId.toString())
         .update() == 1;
-  }
-
-  public boolean askedSince(UUID memberId, OffsetDateTime since) {
-    return exists("SELECT 1 FROM question_history WHERE member_id = :memberId AND created_at >= :since", memberId, since);
-  }
-
-  public boolean savedSince(UUID memberId, OffsetDateTime since) {
-    return exists("SELECT 1 FROM saved_notice WHERE member_id = :memberId AND saved_at >= :since", memberId, since);
   }
 
   public boolean hasTimetable(UUID memberId) {
@@ -86,13 +77,5 @@ public class MissionRepository {
 
   private boolean exists(String query, UUID memberId) {
     return jdbcClient.sql("SELECT EXISTS (" + query + ")").param("memberId", memberId).query(Boolean.class).single();
-  }
-
-  private boolean exists(String query, UUID memberId, OffsetDateTime since) {
-    return jdbcClient.sql("SELECT EXISTS (" + query + ")")
-        .param("memberId", memberId)
-        .param("since", since)
-        .query(Boolean.class)
-        .single();
   }
 }

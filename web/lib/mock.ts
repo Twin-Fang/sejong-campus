@@ -28,7 +28,7 @@ function semesterEnd(now = new Date()): string {
 function student(name: string, enrollmentStatus: string, interests: string[], careerGoal: string, profile: Partial<Profile> = {}): Me {
   return {
     id: "00000000-0000-4000-8000-000000000001", name, major: "소프트웨어학과", grade: "3", enrollmentStatus, role: "STUDENT",
-    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null, avatar: "GATE", photoUrl: null, profileHidden: false, searchable: true, gpaFromSchool: false,
+    interests: interests.map((code) => ({ code, label: interestLabel(code) })), careerGoal, sessionExpiresAt: semesterEnd(), remainingToday: remaining, freeQuestions: 0, credit: remaining, dailyReward: 0, admissionYear: "20", communityConsented: false, introduction: null, avatar: "GATE", photoUrl: null, profileHidden: false, searchable: true, gpaFromSchool: false,
     ...NO_PROFILE, ...profile,
   };
 }
@@ -82,7 +82,7 @@ const withSchoolGpa = (me: Me): Me =>
   me.gpa !== null || academicWithdrawn || (me.name === "테스트학생1" && !academicReceived) ? me : { ...me, gpa: 4, gpaFromSchool: true };
 export function getMe(): Promise<Me | null> {
   const me = readMe();
-  return wait(me ? withSchoolGpa({ ...me, remainingToday: remaining, credit: remaining }) : null);
+  return wait(me ? withSchoolGpa({ ...me, remainingToday: remaining, freeQuestions: 0, credit: remaining }) : null);
 }
 export function saveProfile({ careerGoal, ...patch }: Partial<Profile & { careerGoal: string | null }>): Promise<Me> {
   const me = readMe();
@@ -90,14 +90,14 @@ export function saveProfile({ careerGoal, ...patch }: Partial<Profile & { career
   if (!validProfile(patch)) return fail(400, "INVALID_PROFILE", "적은 값을 다시 확인해 주세요.");
   const next = { ...me, ...patch, careerGoal: careerGoal === undefined ? me.careerGoal : careerGoal ?? "" };
   store(next);
-  return wait(withSchoolGpa({ ...next, remainingToday: remaining, credit: remaining }));
+  return wait(withSchoolGpa({ ...next, remainingToday: remaining, freeQuestions: 0, credit: remaining }));
 }
 export function saveIntroduction(introduction: Introduction): Promise<Me> {
   const me = readMe();
   if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
   const next = { ...me, introduction };
   store(next);
-  return wait({ ...next, remainingToday: remaining, credit: remaining });
+  return wait({ ...next, remainingToday: remaining, freeQuestions: 0, credit: remaining });
 }
 export function consentCommunity(): Promise<void> {
   const me = readMe();
@@ -109,7 +109,7 @@ export function saveAvatar(avatar: AvatarCode): Promise<Me> {
   if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
   const next = { ...me, avatar };
   store(next);
-  return wait({ ...next, remainingToday: remaining, credit: remaining });
+  return wait({ ...next, remainingToday: remaining, freeQuestions: 0, credit: remaining });
 }
 export function getPublicProfile(memberId: string): Promise<PublicProfile> {
   const me = readMe();
@@ -122,14 +122,14 @@ export function addInterest(code: string): Promise<Me> {
   if (!INTERESTS.some((i) => i.code === code)) return fail(400, "INVALID_INTEREST", "고른 내용을 다시 확인해 주세요.");
   const next = me.interests.some((i) => i.code === code) ? me : { ...me, interests: [...me.interests, { code, label: interestLabel(code) }] };
   store(next);
-  return wait({ ...next, remainingToday: remaining, credit: remaining });
+  return wait({ ...next, remainingToday: remaining, freeQuestions: 0, credit: remaining });
 }
 export function removeInterest(code: string): Promise<Me> {
   const me = readMe();
   if (!me) return fail(401, "LOGIN_REQUIRED", "로그인한 뒤에 다시 시도해 주세요.");
   const next = { ...me, interests: me.interests.filter((i) => i.code !== code) };
   store(next);
-  return wait({ ...next, remainingToday: remaining, credit: remaining });
+  return wait({ ...next, remainingToday: remaining, freeQuestions: 0, credit: remaining });
 }
 // 방금 가입한 학생은 동의 전의 화면을, 다른 학생은 점수가 있는 화면을 본다
 let competencyConsented = false;
@@ -508,11 +508,11 @@ export function search(question: string): Promise<SearchResponse> {
   const list = SCRIPTS["이번 주에 마감하는 장학금 알려줘"].sources;
   // 크레딧이 모자라거나 예산이 떨어지면 답 없이 공지 목록만 준다. 크레딧은 쓰지 않는다
   if (q.includes("크레딧") || remaining <= 0) return slow({ ...none, status: "LIST_ONLY", listReason: "DAILY_LIMIT", sources: q.includes("없음") ? [] : list, remainingToday: 0, credit: 0 });
-  if (q.includes("예산")) return slow({ ...none, status: "LIST_ONLY", listReason: "BUDGET", sources: list, remainingToday: remaining, credit: remaining });
+  if (q.includes("예산")) return slow({ ...none, status: "LIST_ONLY", listReason: "BUDGET", sources: list, remainingToday: remaining, freeQuestions: 0, credit: remaining });
   remaining -= 1;
-  if (q.includes("못찾음")) return slow({ ...none, status: "NOT_FOUND", searched: ["뜻으로 찾기", "글자로 찾기"], remainingToday: remaining, credit: remaining });
+  if (q.includes("못찾음")) return slow({ ...none, status: "NOT_FOUND", searched: ["뜻으로 찾기", "글자로 찾기"], remainingToday: remaining, freeQuestions: 0, credit: remaining });
   const script = SCRIPTS[q] ?? (q.includes("만료") ? one("지난 학기 마감 안내", "EXPIRED") : q.includes("꺾쇠") ? one("<b>공지</b>") : one("마감 안내"));
-  return slow({ ...script, status: "ANSWERED", searched: [], remainingToday: remaining, credit: remaining });
+  return slow({ ...script, status: "ANSWERED", searched: [], remainingToday: remaining, freeQuestions: 0, credit: remaining });
 }
 
 export * from "./mock-admin";

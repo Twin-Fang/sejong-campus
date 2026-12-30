@@ -40,7 +40,7 @@ export default function SearchPage() {
     try {
       const response = await answer;
       // 함수형으로 바꿔야 wait가 me에 기대지 않는다. 기대면 ask가 바뀌어 지난 질문을 다시 불러온다
-      setMe((now) => now && { ...now, remainingToday: response.remainingToday, credit: response.credit ?? now.credit });
+      setMe((now) => now && { ...now, remainingToday: response.remainingToday, freeQuestions: response.freeQuestions ?? now.freeQuestions, credit: response.credit ?? now.credit });
       put({ id, question: text, state: "done", response, historyId: response.historyId });
     } catch (err) {
       // 400은 서버 문구를 그대로, 그 밖(503, 연결 실패)은 다시 시도할 수 있다
@@ -103,7 +103,7 @@ export default function SearchPage() {
         {rows.map((t) => <Turn key={t.id} turn={t} saved={saved} onRetry={() => run(t.id, t.question)} />)}
       </div>
       <Composer variant="thread" value={question} onChange={setQuestion} onAsk={(q) => { setUsed([...used, q]); ask(q); }} busy={busy} examples={EXAMPLES.filter((it) => !used.includes(it))} inputRef={input}>
-        <p className={composerNote}><span>질문마다 따로 답해요</span><span className={s.credit}><Icon name="coin" size={16} />남은 크레딧 <b>{me.credit.toLocaleString("ko-KR")}</b> · 질문 {me.remainingToday.toLocaleString("ko-KR")}번</span></p>
+        <p className={composerNote}><span>질문마다 따로 답해요</span><span className={s.credit}><Icon name="coin" size={16} />{me.freeQuestions ? <>오늘 무료 질문 <b>{me.freeQuestions.toLocaleString("ko-KR")}번</b> · </> : null}남은 크레딧 <b>{me.credit.toLocaleString("ko-KR")}</b>{me.freeQuestions ? null : <> · 질문 {me.remainingToday.toLocaleString("ko-KR")}번</>}</span></p>
       </Composer>
     </div>
   );

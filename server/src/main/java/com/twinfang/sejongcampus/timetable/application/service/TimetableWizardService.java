@@ -108,7 +108,7 @@ public class TimetableWizardService {
     moveOverLimit(required, suggested);
     long scheduled = all.stream().filter(lecture -> !lecture.slots().isEmpty()).count();
     return new WizardResponse(target.grade(), !handbook.isEmpty(), student.verified(), scheduled * 2 > all.size(),
-        settingService.getInt(SettingDefinition.CREDIT_QUESTION_PRICE), List.copyOf(required.values()),
+        settingService.getInt(SettingDefinition.CREDIT_WIZARD_PRICE), List.copyOf(required.values()),
         suggested.entrySet().stream().filter(entry -> !required.containsKey(entry.getKey())).map(Map.Entry::getValue)
             .limit(SUGGESTION_LIMIT).toList());
   }
@@ -117,8 +117,7 @@ public class TimetableWizardService {
   public WizardConditionResponse readCondition(UUID memberId, WizardConditionRequest request) {
     List<Lecture> all = timetableService.getLectures(timetableService.getTerm(request.year(), request.termCode()));
     String text = workerClient.maskQuestion(request.text());
-    CreditHistory payment = creditService.payForQuestion(memberId, request.price())
-        .orElseThrow(() -> new CustomException(ErrorCode.INSUFFICIENT_CREDIT));
+    CreditHistory payment = creditService.payForWizard(memberId, request.price());
     try {
       TimetableWish wish = workerClient.readTimetableWish(text, request.condition());
       List<String> unsupported = new ArrayList<>(wish.unsupported());
@@ -129,7 +128,7 @@ public class TimetableWizardService {
           .map(Lecture::courseNumber).toList();
       return new WizardConditionResponse(wish.condition(), add, remove, unsupported, creditService.getStatus(memberId));
     } catch (RuntimeException e) {
-      creditService.refundQuestion(payment);
+      creditService.refund(payment);
       throw e;
     }
   }

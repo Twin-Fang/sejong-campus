@@ -25,6 +25,7 @@ Me meFromJson(Map<String, dynamic> json) {
     sessionExpiresAt: DateTime.parse(json['sessionExpiresAt'] as String),
     remainingToday: json['remainingToday'] as int,
     credit: json['credit'] as int?,
+    freeQuestions: json['freeQuestions'] as int? ?? 0,
     profile: {
       if (gpa != null) ProfileField.gpa: ProfileEntry(_number(gpa)),
       if (language != null)

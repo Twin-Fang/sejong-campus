@@ -39,7 +39,7 @@ public class CommunityPostService {
 
   private final CommunityPostRepository postRepository;
   private final CommunityRestrictionService restrictionService;
-  private final CommunityLikeReward likeReward;
+  private final CommunityLikeGuard likeGuard;
   private final FileService fileService;
   private final SearchQueryService searchQueryService;
   private final SimilarSearch similarSearch;
@@ -135,7 +135,7 @@ public class CommunityPostService {
 
   public void like(UUID postId, UUID memberId) {
     requirePost(postId, memberId);
-    likeReward.give(CommunityTarget.POST, postId, memberId);
+    likeGuard.requireOthers(CommunityTarget.POST, postId, memberId);
     postRepository.like(postId, memberId);
   }
 

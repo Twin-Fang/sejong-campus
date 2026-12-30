@@ -59,7 +59,7 @@ class _ReviewItemState extends ConsumerState<ReviewItem> {
     final confirmed = await showConfirmDialog(
       context,
       title: '강의평을 지울까요?',
-      message: '쓰면서 받은 크레딧도 돌려줘야 해요. 다시 써도 작성 보상은 받지 못해요.',
+      message: '지우면 되돌릴 수 없어요. 이 강의평으로 받은 크레딧이 있으면 함께 회수해요.',
       confirmLabel: '지우기',
     );
     if (!confirmed || !mounted) return;

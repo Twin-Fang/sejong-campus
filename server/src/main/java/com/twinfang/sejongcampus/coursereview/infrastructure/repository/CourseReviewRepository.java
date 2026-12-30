@@ -168,10 +168,6 @@ public class CourseReviewRepository {
         .optional();
   }
 
-  public UUID findAuthorId(UUID id) {
-    return jdbcClient.sql("SELECT member_id FROM course_review WHERE id = :id").param("id", id).query(UUID.class).single();
-  }
-
   public Set<String> findReviewedCourseNumbers(UUID memberId) {
     return jdbcClient.sql("SELECT course_number FROM course_review WHERE member_id = :memberId AND deleted_at IS NULL")
         .param("memberId", memberId)
@@ -223,12 +219,11 @@ public class CourseReviewRepository {
             WHERE id = :id AND deleted_at IS NULL""").param("id", id).update() == 1;
   }
 
-  // 새로 눌렀으면 true다
-  public boolean like(UUID id, UUID memberId) {
-    return jdbcClient.sql("INSERT INTO course_review_like (review_id, member_id) VALUES (:id, :memberId) ON CONFLICT DO NOTHING")
+  public void like(UUID id, UUID memberId) {
+    jdbcClient.sql("INSERT INTO course_review_like (review_id, member_id) VALUES (:id, :memberId) ON CONFLICT DO NOTHING")
         .param("id", id)
         .param("memberId", memberId)
-        .update() == 1;
+        .update();
   }
 
   public void unlike(UUID id, UUID memberId) {

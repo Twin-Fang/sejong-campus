@@ -9,7 +9,7 @@ import com.twinfang.sejongcampus.campus.application.service.CampusScheduleServic
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
 import com.twinfang.sejongcampus.credit.core.CreditStatus;
-import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditHistory;
+import com.twinfang.sejongcampus.credit.core.QuestionPayment;
 import com.twinfang.sejongcampus.notice.core.ApplyPeriod;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository.MatchedProfessor;
 import com.twinfang.sejongcampus.professor.infrastructure.repository.ProfessorRepository;
@@ -120,7 +120,7 @@ public class SearchService {
     if (isOverDailyAnswers()) {
       return listOnly(ListReason.BUDGET, sources, memberId);
     }
-    Optional<CreditHistory> payment = creditService.payForQuestion(memberId);
+    Optional<QuestionPayment> payment = creditService.payForQuestion(memberId);
     if (payment.isEmpty()) {
       return listOnly(ListReason.DAILY_LIMIT, sources, memberId);
     }
@@ -158,12 +158,12 @@ public class SearchService {
       SearchResponse response = toResponse(answer, sources, featureSids, credit);
       UUID historyId = questionHistoryRepository.save(new QuestionHistory(memberId, question, response)).getId();
       if (other == null) {
-        return response.withHistory(historyId, null);
+        return response.withHistory(historyId, null, credit.freeQuestions());
       }
       SearchResponse alternative = toResponse(other, sources, featureSids, credit);
       answerComparisonRepository.save(
           new AnswerComparison(historyId, currentPrompt, candidatePrompt.orElseThrow(), response, alternative));
-      return response.withHistory(historyId, alternative);
+      return response.withHistory(historyId, alternative, credit.freeQuestions());
     } catch (RuntimeException e) {
       if (charged) {
         creditService.refundQuestion(payment.get());

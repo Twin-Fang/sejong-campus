@@ -15,9 +15,9 @@ import c from "./missions.module.css";
 
 const number = (n: number) => n.toLocaleString("ko-KR");
 
-const ICONS: Record<string, IconName> = { visit: "door", ask: "search", save: "bookmark", profile: "person", timetable: "calendar", review: "star", courses: "book", friend: "people", feed: "photo", board: "board", chat: "talk", club: "flag" };
+const ICONS: Record<string, IconName> = { visit: "door", profile: "person", timetable: "calendar", review: "star", courses: "book", friend: "people", feed: "photo", board: "board", chat: "talk", club: "flag" };
 // 아직 하지 않은 미션을 하러 갈 곳. #으로 시작하면 내 정보의 탭이다
-const GO: Record<string, string> = { ask: "/search", save: "/#open", profile: "#profile", timetable: "#time", review: "/reviews/write", courses: "/courses", friend: "/friends", feed: "/community", board: "/community/boards", chat: "/chat", club: "/clubs" };
+const GO: Record<string, string> = { profile: "#profile", timetable: "#time", review: "/reviews/write", courses: "/courses", friend: "/friends", feed: "/community", board: "/community/boards", chat: "/chat", club: "/clubs" };
 
 type Actions = { busy: boolean; claim: (id: string | null, from: DOMRect) => void };
 

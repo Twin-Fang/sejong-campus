@@ -4,9 +4,12 @@ import { Button, Select, Table, Tabs } from "@mantine/core";
 import { useState } from "react";
 import { getSettings, type Setting } from "@/lib/api";
 import { toast } from "@/lib/toast";
+import { number } from "../credits/HistoryTable";
 import { useLoad } from "../useLoad";
 import { SettingRow } from "./SettingRow";
 import s from "./settings.module.css";
+
+const EXAM_AMOUNTS = ["credit.exam-price", "credit.exam-seller-amount", "credit.exam-like-amount"];
 
 export default function SettingsPage() {
   const { data: settings, setData, error, reload } = useLoad(getSettings);
@@ -21,6 +24,11 @@ export default function SettingsPage() {
     const find = (it: string) => settings!.find((x) => x.key === it);
     if (key === "charge.enabled" && next === "true" && !(find("charge.client-key")?.value && find("charge.secret-key")?.configured)) return "토스페이먼츠 키 두 개를 먼저 저장하면 충전을 켤 수 있어요.";
     if (key === "charge.client-key" && !next.trim() && find("charge.enabled")?.value === "true") return "충전을 먼저 끄면 키를 지울 수 있어요.";
+    const examAmount = (it: string) => Number(key === it ? next : find(it)?.value ?? 0);
+    const price = examAmount("credit.exam-price"), sale = examAmount("credit.exam-seller-amount"), like = examAmount("credit.exam-like-amount");
+    if (EXAM_AMOUNTS.includes(key) && next && sale + like > price) {
+      return `판매자 적립 ${number(sale)}과 좋아요 보상 ${number(like)}을 더하면 족보 가격 ${number(price)}보다 커요. ${key === "credit.exam-price" ? "두 보상을 먼저 낮춰 주세요." : "가격을 먼저 올려 주세요."}`;
+    }
     return "";
   }
   function saved(changed: Setting, done: string) {

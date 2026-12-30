@@ -11,17 +11,20 @@ import com.twinfang.sejongcampus.credit.application.dto.request.CreditGrantReque
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditMemberResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditRewardResponse;
+import com.twinfang.sejongcampus.credit.application.dto.response.CreditStatsResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditSummaryResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.MemberCreditHistoryResponse;
 import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
 import com.twinfang.sejongcampus.credit.core.ExamPayment;
 import com.twinfang.sejongcampus.credit.core.CreditStatus;
+import com.twinfang.sejongcampus.credit.core.QuestionPayment;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditHistory;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditWallet;
 import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditHistoryRepository.Total;
 import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditHistoryRepository;
 import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditRewardRepository;
 import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditWalletRepository;
+import com.twinfang.sejongcampus.credit.infrastructure.repository.FreeQuestionRepository;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
 import com.twinfang.sejongcampus.search.infrastructure.repository.QuestionHistoryRepository;
@@ -56,10 +59,13 @@ public class CreditService {
 
   private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
   private static final int PAGE_SIZE = 20;
+  // 통계에서 AI 질문과 나눠 센다
+  private static final String WIZARD_REASON = "시간표 마법사";
 
   private final CreditWalletRepository creditWalletRepository;
   private final CreditHistoryRepository creditHistoryRepository;
   private final CreditRewardRepository creditRewardRepository;
+  private final FreeQuestionRepository freeQuestionRepository;
   private final MemberRepository memberRepository;
   private final SettingService settingService;
   private final SecretKey jwtSecretKey;
@@ -76,10 +82,7 @@ public class CreditService {
 
   public CreditRewardResponse getRewards() {
     return new CreditRewardResponse(settingService.getInt(SettingDefinition.CREDIT_DAILY_AMOUNT),
-        settingService.getInt(SettingDefinition.CREDIT_REVIEW_AMOUNT),
-        settingService.getInt(SettingDefinition.CREDIT_LIKE_AMOUNT),
-        settingService.getInt(SettingDefinition.CREDIT_LIKE_DAILY_LIMIT),
-        settingService.getInt(SettingDefinition.CREDIT_EXAM_UPLOAD_AMOUNT),
+        0, 0, 0, 0,
         settingService.getInt(SettingDefinition.CREDIT_EXAM_LIKE_AMOUNT),
         Math.min(settingService.getInt(SettingDefinition.CREDIT_EXAM_SELLER_AMOUNT),
             settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE)));
@@ -95,51 +98,71 @@ public class CreditService {
   public CreditStatus visit(Member member) {
     CreditWallet wallet = open(member);
     int reward = giveDailyReward(wallet, member);
-    return toStatus(wallet, reward);
+    return toStatus(wallet, member, reward);
   }
 
-  // 답을 만들기 전에 먼저 뺀다. 그래야 동시에 물어도 잔액보다 많이 쓰지 못한다. 모자라면 비어 있다
+  // 답을 만들기 전에 먼저 뺀다. 그래야 동시에 물어도 잔액보다 많이 쓰지 못한다. 무료 질문부터 쓰고, 크레딧도 모자라면 비어 있다
   @Transactional
-  public Optional<CreditHistory> payForQuestion(UUID memberId) {
-    return payForQuestion(memberId, null);
-  }
-
-  // shownPrice는 화면에서 안내한 가격이다. 안내하지 않았으면 null이다
-  @Transactional
-  public Optional<CreditHistory> payForQuestion(UUID memberId, Integer shownPrice) {
+  public Optional<QuestionPayment> payForQuestion(UUID memberId) {
     Member member = memberRepository.findById(memberId)
         .orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED));
     CreditWallet wallet = open(member);
     // 앱을 켜 둔 채 자정을 넘긴 학생도 보상을 받고 물을 수 있게 한다
     giveDailyReward(wallet, member);
-    int price = getPrice(SettingDefinition.CREDIT_QUESTION_PRICE, shownPrice);
+    String studentHash = freeQuestionHash(member);
+    LocalDate today = LocalDate.now(SEOUL);
+    if (freeQuestionRepository.use(studentHash, today, settingService.getInt(SettingDefinition.CREDIT_FREE_QUESTIONS))) {
+      return Optional.of(new QuestionPayment(studentHash, today, null));
+    }
+    int price = settingService.getInt(SettingDefinition.CREDIT_QUESTION_PRICE);
     if (wallet.balance() < price) {
       return Optional.empty();
     }
-    return Optional.of(spend(wallet, CreditHistoryType.QUESTION, price, null, null));
+    return Optional.of(new QuestionPayment(null, null, spend(wallet, CreditHistoryType.QUESTION, price, null, null)));
+  }
+
+  @Transactional
+  public void refundQuestion(QuestionPayment payment) {
+    if (payment.credit() == null) {
+      freeQuestionRepository.giveBack(payment.studentHash(), payment.usedOn());
+    } else {
+      refund(payment.credit());
+    }
+  }
+
+  // 시간표 마법사는 무료 질문을 쓰지 않는다. shownPrice는 화면에서 안내한 가격이다
+  @Transactional
+  public CreditHistory payForWizard(UUID memberId, Integer shownPrice) {
+    Member member = memberRepository.findById(memberId)
+        .orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED));
+    CreditWallet wallet = open(member);
+    giveDailyReward(wallet, member);
+    return spend(wallet, CreditHistoryType.QUESTION, getPrice(SettingDefinition.CREDIT_WIZARD_PRICE, shownPrice), WIZARD_REASON, null);
   }
 
   // 그사이 탈퇴했으면 돌려줄 지갑이 없다
   @Transactional
-  public void refundQuestion(CreditHistory payment) {
+  public void refund(CreditHistory payment) {
     creditWalletRepository.findForUpdate(payment.getMemberId()).ifPresent(wallet -> change(wallet,
-        CreditHistoryType.QUESTION_REFUND, -payment.getPaidAmount(), -payment.getEarnedAmount(), null, null));
+        CreditHistoryType.QUESTION_REFUND, -payment.getPaidAmount(), -payment.getEarnedAmount(), payment.getReason(), null));
   }
 
   // 챗봇이 답할 때 쓰는 지금 금액. 관리자가 바꾸면 다음 답부터 바뀐다
   public String describeAmounts() {
     CreditRewardResponse rewards = getRewards();
     return """
-        AI 질문 한 번 %d, 시간표 마법사에서 글을 조건으로 바꾸기 한 번 %1$d, 족보 하나 사기 %d 크레딧을 쓴다. \
-        받는 크레딧은 매일 처음 들어오기 %d, 강의평 쓰기 %d, 족보 올리기 %d, 내 족보가 팔릴 때 %d, 내 족보가 좋아요를 받을 때 %d, \
-        글이나 강의평이 좋아요를 받을 때 %d(하루 %d까지)이다. 0이면 지금은 주지 않는다. 미션마다 받는 금액은 크레딧 화면에 나온다."""
-        .formatted(settingService.getInt(SettingDefinition.CREDIT_QUESTION_PRICE), settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE),
-            rewards.daily(), rewards.review(), rewards.examUpload(), rewards.examSale(), rewards.examLike(), rewards.like(), rewards.likeDailyLimit());
+        AI 질문은 날마다 %d번 무료이고(쌓이지 않고 밤 12시에 다시 채움) 그다음부터 한 번에 %d, 시간표 마법사에서 글을 조건으로 바꾸기 한 번 %d, \
+        족보 하나 사기 %d 크레딧을 쓴다. 받는 크레딧은 매일 처음 들어오기 %d, 연속 출석 7, 14, 21, 28일마다 %d와 30일에 %d, \
+        내 족보가 팔릴 때 %d, 내 족보가 좋아요를 받을 때 %d이다. 0이면 지금은 주지 않는다. 미션마다 받는 금액은 크레딧 화면에 나온다."""
+        .formatted(settingService.getInt(SettingDefinition.CREDIT_FREE_QUESTIONS), settingService.getInt(SettingDefinition.CREDIT_QUESTION_PRICE),
+            settingService.getInt(SettingDefinition.CREDIT_WIZARD_PRICE), settingService.getInt(SettingDefinition.CREDIT_EXAM_PRICE),
+            rewards.daily(), settingService.getInt(SettingDefinition.CREDIT_STREAK_7_AMOUNT),
+            settingService.getInt(SettingDefinition.CREDIT_STREAK_30_AMOUNT), rewards.examSale(), rewards.examLike());
   }
 
   @Transactional(readOnly = true)
   public CreditStatus getStatus(UUID memberId) {
-    return toStatus(creditWalletRepository.findById(memberId).orElseThrow(), 0);
+    return toStatus(creditWalletRepository.findById(memberId).orElseThrow(), findMember(memberId), 0);
   }
 
   @Transactional(readOnly = true)
@@ -168,6 +191,20 @@ public class CreditService {
     return new CreditSummaryResponse(creditWalletRepository.sumBalance(), total.getGiven(), total.getUsed(),
         questionHistoryRepository.countByCreatedAtGreaterThanEqual(today),
         settingService.getInt(SettingDefinition.CHAT_DAILY_ANSWERS), memberRepository.countByConsentedAtIsNotNull());
+  }
+
+  // from과 to는 한국 날짜이고 둘 다 들어간다
+  @Transactional(readOnly = true)
+  public CreditStatsResponse getStats(LocalDate from, LocalDate to) {
+    if (to.isBefore(from)) {
+      throw new CustomException(ErrorCode.INVALID_REQUEST);
+    }
+    List<CreditStatsResponse.Row> rows = creditHistoryRepository.sumByType(from.atStartOfDay(SEOUL).toInstant(),
+            to.plusDays(1).atStartOfDay(SEOUL).toInstant(), WIZARD_REASON).stream()
+        .map(sum -> new CreditStatsResponse.Row(
+            sum.getWizard() ? WIZARD_REASON : CreditHistoryType.valueOf(sum.getType()).getLabel(), sum.getGiven(), sum.getUsed()))
+        .toList();
+    return new CreditStatsResponse(rows, freeQuestionRepository.countBetween(from, to));
   }
 
   // 지갑을 여러 개 잠그므로, 다른 작업과 서로 기다리지 않게 회원 번호 순서로 잠근다
@@ -199,17 +236,11 @@ public class CreditService {
   @Transactional
   public void reward(UUID memberId, CreditHistoryType type, String key, String reason) {
     int amount = settingService.getInt(switch (type) {
-      case LIKE -> SettingDefinition.CREDIT_LIKE_AMOUNT;
-      case REVIEW -> SettingDefinition.CREDIT_REVIEW_AMOUNT;
-      case EXAM_UPLOAD -> SettingDefinition.CREDIT_EXAM_UPLOAD_AMOUNT;
       case EXAM_LIKE -> SettingDefinition.CREDIT_EXAM_LIKE_AMOUNT;
       default -> throw new IllegalArgumentException(type.name());
     });
     CreditWallet wallet = open(findMember(memberId));
-    if (amount == 0 || type == CreditHistoryType.LIKE && isOverLikeLimit(memberId, amount)) {
-      return;
-    }
-    if (creditRewardRepository.record(memberId, type, key, amount)) {
+    if (amount > 0 && creditRewardRepository.record(memberId, type, key, amount)) {
       earn(wallet, type, amount, reason, null);
     }
   }
@@ -313,12 +344,6 @@ public class CreditService {
     return price;
   }
 
-  private boolean isOverLikeLimit(UUID memberId, int amount) {
-    int given = creditRewardRepository.sumSince(memberId, CreditHistoryType.LIKE,
-        LocalDate.now(SEOUL).atStartOfDay(SEOUL).toOffsetDateTime());
-    return given + amount > settingService.getInt(SettingDefinition.CREDIT_LIKE_DAILY_LIMIT);
-  }
-
   private void earn(CreditWallet wallet, CreditHistoryType type, int amount, String reason, String handledBy) {
     change(wallet, type, 0, amount, reason, handledBy);
   }
@@ -359,9 +384,15 @@ public class CreditService {
     return amount;
   }
 
-  private CreditStatus toStatus(CreditWallet wallet, int dailyReward) {
+  private CreditStatus toStatus(CreditWallet wallet, Member member, int dailyReward) {
+    int freeQuestions = Math.max(0, settingService.getInt(SettingDefinition.CREDIT_FREE_QUESTIONS)
+        - freeQuestionRepository.countUsed(freeQuestionHash(member), LocalDate.now(SEOUL)));
     return new CreditStatus(wallet.balance(),
-        wallet.balance() / settingService.getInt(SettingDefinition.CREDIT_QUESTION_PRICE), dailyReward);
+        freeQuestions + wallet.balance() / settingService.getInt(SettingDefinition.CREDIT_QUESTION_PRICE), dailyReward, freeQuestions);
+  }
+
+  private String freeQuestionHash(Member member) {
+    return hash("free-question:", member);
   }
 
   private Member findMember(UUID memberId) {
