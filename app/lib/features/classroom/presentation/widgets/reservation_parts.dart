@@ -65,14 +65,10 @@ class VisitGuide extends StatelessWidget {
       spacing: AppSpace.s16,
       children: [
         Text(keepWords('강의실을 쓰기 전까지 수업과에 들러 주세요'), style: textTheme.titleLarge),
-        const GuideStep(1, '학생회관 2층 수업과로 가요'),
-        const GuideStep(2, '사용허가서를 작성해요', detail: '적을 내용을 미리 채워 뒀어요. 보고 옮겨 적으면 돼요.'),
-        const GuideStep(3, '사용하는 날 작성한 사용허가서를 꼭 가져가요'),
-        AppButton(
-          label: '사용허가서에 적을 내용 보기',
-          neutral: true,
-          onPressed: () => context.push('/classrooms/reservations/$number'),
-        ),
+        const GuideStep(1, '사용허가서를 준비해요', detail: '내용을 미리 채워 뒀어요. 출력하거나 보고 옮겨 적으면 돼요.'),
+        const GuideStep(2, '학생회관 2층 수업과로 가요', detail: '출력한 허가서를 받지 않으면 수업과에 있는 종이에 옮겨 적어 주세요.'),
+        const GuideStep(3, '사용하는 날 사용허가서를 꼭 가져가요'),
+        AppButton(label: '사용허가서 보기', neutral: true, onPressed: () => context.push('/classrooms/reservations/$number')),
       ],
     );
   }

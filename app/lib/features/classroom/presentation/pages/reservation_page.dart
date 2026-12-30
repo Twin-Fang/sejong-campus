@@ -11,6 +11,7 @@ import '../../../auth/presentation/widgets/auth_layout.dart';
 import '../../../me/presentation/widgets/detail_layout.dart';
 import '../../domain/entities/classroom.dart';
 import '../classroom_labels.dart';
+import '../widgets/permit_actions.dart';
 import '../widgets/reservation_parts.dart';
 import 'reservations_page.dart';
 
@@ -72,7 +73,7 @@ class _Done extends StatelessWidget {
   }
 }
 
-/// 종이 사용허가서와 같은 칸에 내 예약을 채운 표.
+/// 채운 사용허가서를 출력하거나, 종이와 같은 칸의 표를 보고 옮겨 적는다.
 class _Permit extends StatelessWidget {
   const _Permit(this.reservation);
 
@@ -86,8 +87,14 @@ class _Permit extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s32),
       children: [
-        Text(keepWords('이대로 옮겨 적으면 돼요'), style: textTheme.headlineMedium),
+        Text(keepWords('사용허가서를 채워 뒀어요'), style: textTheme.headlineMedium),
         const SizedBox(height: AppSpace.s8),
+        const MutedText('출력해서 수업과에 가져가 보세요. 수업과에서 받지 않으면 아래 내용을 옮겨 적어 주세요.'),
+        const SizedBox(height: AppSpace.s20),
+        PermitActions(reservation),
+        const SizedBox(height: AppSpace.s32),
+        Text(keepWords('이대로 옮겨 적어도 돼요'), style: textTheme.titleLarge),
+        const SizedBox(height: AppSpace.s4),
         const MutedText('수업과에 있는 사용허가서와 칸 순서가 같아요.'),
         const SizedBox(height: AppSpace.s20),
         DecoratedBox(

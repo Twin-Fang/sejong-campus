@@ -31,6 +31,7 @@ public class ClassroomService {
   private final ClassroomClient classroomClient;
   private final SchoolSessionService schoolSessionService;
   private final ClassroomReservationRepository reservationRepository;
+  private final PermitPdfMaker permitPdfMaker;
 
   public List<Classroom> findFree(UUID memberId, ClassroomSlot slot) {
     checkBookable(slot);
@@ -42,6 +43,16 @@ public class ClassroomService {
     List<Reservation> reservations = schoolSessionService.call(memberId, this::readReservations);
     forgetCanceled(memberId, reservations, askedAt);
     return reservations;
+  }
+
+  /** 학번과 연락처가 들어 있어 저장하지 않고 부를 때마다 만든다 */
+  public byte[] makePermit(UUID memberId, String number) {
+    Reservation reservation = getReservations(memberId).stream().filter(it -> it.number().equals(number)).findFirst()
+        .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
+    if (!reservation.confirmed()) {
+      throw new CustomException(ErrorCode.RESERVATION_NOT_CONFIRMED);
+    }
+    return permitPdfMaker.make(reservation, LocalDate.now(SEOUL));
   }
 
   // 학생이 부른 일이 아니라, 이어 둔 학교 접속이 있을 때만 본다. 확인하지 못하면 예약이 남아 있는 것으로 둔다
