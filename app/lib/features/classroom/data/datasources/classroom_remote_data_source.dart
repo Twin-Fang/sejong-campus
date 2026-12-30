@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
+
+import '../../../../core/network/get_bytes.dart';
 
 class ClassroomRemoteDataSource {
   const ClassroomRemoteDataSource(this._dio);
@@ -18,6 +22,9 @@ class ClassroomRemoteDataSource {
 
   Future<List<dynamic>> getReservations() async =>
       (await _dio.get<List<dynamic>>('$_path/reservations', options: _schoolOptions)).data!;
+
+  Future<Uint8List> getPermit(String number) =>
+      getBytes(_dio, '$_path/reservations/$number/permit', receiveTimeout: _schoolOptions.receiveTimeout);
 
   Future<Map<String, dynamic>> reserve(Map<String, dynamic> body) async =>
       (await _dio.post<Map<String, dynamic>>('$_path/reservations', data: body, options: _schoolOptions)).data!;

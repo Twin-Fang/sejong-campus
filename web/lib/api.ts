@@ -712,7 +712,7 @@ export const getAdminPayments = (page: number) => request<Paged<AdminPayment>>("
 export const getProductSales = () => request<ProductSales[]>("GET", "/api/admin/payments/sales");
 export const refundPaymentByAdmin = (id: string) => request("POST", `/api/admin/payments/${id}/refund`);
 
-async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
+async function send(method: string, path: string, body?: unknown): Promise<Response> {
   let response: Response;
   // 파일을 올릴 때의 Content-Type은 브라우저가 정한다
   const json = body !== undefined && !(body instanceof FormData);
@@ -732,7 +732,10 @@ async function request<T = void>(method: string, path: string, body?: unknown): 
     if (isSignedOut(path, failure)) dispatchEvent(new Event(SIGNED_OUT));
     throw failure;
   }
-  const text = await response.text();
+  return response;
+}
+async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
+  const text = await (await send(method, path, body)).text();
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
@@ -1851,6 +1854,8 @@ export const findClassrooms = ({ date, start, end, people }: ClassroomSlot): Pro
   MOCK ? mockClassrooms.findClassrooms(people) : request<Classroom[]>("GET", `/api/me/classrooms?${new URLSearchParams({ date, start, end, people: String(people) })}`);
 export const getReservations = (): Promise<Reservation[]> =>
   MOCK ? mockClassrooms.getReservations() : request<Reservation[]>("GET", "/api/me/classrooms/reservations").then((rows) => rows.map(shapeReservation));
+/** 예약으로 채운 사용허가서 PDF. 확정된 예약만 된다. 고정 응답이 없어 항상 서버에 묻는다. */
+export const getPermit = (number: string): Promise<Blob> => send("GET", `/api/me/classrooms/reservations/${encodeURIComponent(number)}/permit`).then((it) => it.blob());
 export const reserveClassroom = (classroomId: string, slot: ClassroomSlot, form: ReservationForm): Promise<Reservation> =>
   MOCK ? mockClassrooms.reserveClassroom(classroomId, slot, form) : request<Reservation>("POST", "/api/me/classrooms/reservations", { classroomId, ...slot, ...form, noticeRead: true }).then(shapeReservation);
 // 학술정보원 스터디룸과 S-Lounge (#583). 빈 방은 로그인하지 않아도 본다.

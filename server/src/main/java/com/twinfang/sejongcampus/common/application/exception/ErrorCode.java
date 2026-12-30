@@ -39,6 +39,7 @@ public enum ErrorCode {
   INVALID_CLASSROOM_TIME(HttpStatus.BAD_REQUEST, "내일부터 30분 단위로 고를 수 있어요. 날짜와 시간을 다시 확인해 주세요."),
   CLASSROOM_TAKEN(HttpStatus.CONFLICT, "방금 다른 사람이 이 시간을 예약했어요. 다른 강의실을 골라 주세요."),
   RESERVATION_UNCONFIRMED(HttpStatus.BAD_GATEWAY, "예약이 됐는지 확인하지 못했어요. 다시 신청하기 전에 내 예약을 먼저 확인해 주세요."),
+  RESERVATION_NOT_CONFIRMED(HttpStatus.CONFLICT, "학교가 예약을 확인하면 사용허가서를 출력할 수 있어요."),
   INVALID_SPACE_REQUEST(HttpStatus.BAD_REQUEST, "고른 방과 시간, 인원을 다시 확인해 주세요."),
   SPACE_TAKEN(HttpStatus.CONFLICT, "방금 다른 사람이 이 시간을 예약했어요. 다른 시간을 골라 주세요."),
   SPACE_REJECTED(HttpStatus.CONFLICT, "학교가 요청을 받아 주지 않았어요. 학술정보원 홈페이지에서 확인해 주세요."),

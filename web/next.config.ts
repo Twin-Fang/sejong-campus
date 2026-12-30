@@ -21,7 +21,8 @@ const CSP = [
   `connect-src 'self' ${API} ${API.replace(/^http/, "ws")} ${TOSS} ${GA}${KAKAO && " dapi.kakao.com"}${isDev ? " ws:" : ""}`,
   // 채팅이 연결을 지키는 신호를 blob으로 만든 워커에서 보낸다
   "worker-src 'self' blob:",
-  `frame-src ${TOSS}`,
+  // 강의실 사용허가서를 인쇄할 때 PDF를 blob으로 띄운다
+  `frame-src blob: ${TOSS}`,
   `form-action 'self' ${TOSS}`,
   "frame-ancestors 'none'",
   "object-src 'none'",

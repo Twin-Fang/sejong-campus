@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.ClipData
 import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
@@ -16,15 +17,19 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.provider.Settings
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
 import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+import androidx.core.content.FileProvider
 import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import kotlin.concurrent.thread
 
@@ -128,6 +133,26 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(null)
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/document")
+            .setMethodCallHandler { call, result ->
+                val name = call.argument<String>("name")
+                val pdf = call.argument<ByteArray>("pdf")
+                if (name == null || pdf == null) return@setMethodCallHandler result.notImplemented()
+                when (call.method) {
+                    "print" -> {
+                        val paper = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build()
+                        getSystemService(PrintManager::class.java).print(name, PdfPrintAdapter(name, pdf), paper)
+                        result.success(null)
+                    }
+                    "share" -> try {
+                        sharePdf(name, pdf)
+                        result.success(null)
+                    } catch (error: IOException) {
+                        result.error("SHARE_FAILED", error.message, null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/photo")
             .setMethodCallHandler { call, result ->
                 val png = call.arguments as? ByteArray
@@ -158,6 +183,18 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(null)
                 }
             }
+    }
+
+    // 받는 앱이 나중에 읽을 수 있어 바로 지우지 않고, 다음에 공유할 때 지운다
+    private fun sharePdf(name: String, pdf: ByteArray) {
+        val folder = File(cacheDir, "shared").apply { deleteRecursively(); mkdirs() }
+        val file = File(folder, name).apply { writeBytes(pdf) }
+        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+        val send = Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // 공유 창의 미리 보기도 파일을 읽는다
+        send.clipData = ClipData.newRawUri(name, uri)
+        startActivity(Intent.createChooser(send, null))
     }
 
     // 이 창에만 걸려서 휴대폰의 밝기 설정은 바뀌지 않는다
