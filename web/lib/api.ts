@@ -2579,3 +2579,40 @@ export const putAdminStudentNews = (id: string, body: StudentNewsInput) => reque
 export const handleStudentNews = (id: string, body: { action: StudentNewsAction; reason: string | null; version: number }) => request("PUT", `${adminStudentNews(id)}/status`, body);
 export const uploadAdminStudentNewsPoster = (file: File) => request<{ id: string }>("POST", `${ADMIN_STUDENT_NEWS}/posters`, fileForm(file));
 export const adminStudentNewsPosterUrl = (id: string, posterId: string) => `${BASE_URL}${adminStudentNews(id)}/posters/${posterId}`;
+
+// 공부 타이머(#1262). 타이머는 앱에서만 켜고 웹은 기록과 순위를 본다. 시간은 모두 초다
+export type StudyPeriod = "DAY" | "WEEK" | "MONTH";
+export type StudyScope = "FRIEND" | "MAJOR" | "GRADE" | "ALL";
+export type StudyGroupBy = "MAJOR" | "GRADE";
+/** admissionYear는 빈 글자일 수 있다 */
+export type StudyRank = { rank: number; name: string; admissionYear: string; major: string | null; avatar: AvatarCode; photoUrl: string | null; mine: boolean; seconds: number };
+type StudyJoin = { joined: boolean; /** 관리자가 나를 순위에서 뺐다 */ excluded: boolean };
+/** myMajor와 myGrade는 학교가 알려 주지 않았으면 null이다. me는 100위 밖이어도 오고, 아직 0초이거나 순위에서 빠졌으면 null이다 */
+export type StudyRanking = StudyJoin & { myMajor: string | null; myGrade: string | null; entries: StudyRank[]; me: StudyRank | null };
+/** rank는 사람이 모자라 순위에 들지 못했으면 null이다 */
+export type StudyGroup = { rank: number | null; name: string; averageSeconds: number; studentCount: number; mine: boolean };
+/** entries는 requiredCount명 이상이 공부한 학과나 학년, mine은 내 학과나 학년(모르면 null)이다 */
+export type StudyGroupRanking = StudyJoin & { requiredCount: number; entries: StudyGroup[]; mine: StudyGroup | null };
+export type StudySession = { id: string; startedAt: string; /** 재고 있으면 null */ endedAt: string | null; seconds: number };
+/** days는 공부한 날만 있고, 새벽 5시를 넘긴 기록은 두 날에 나눠 센다 */
+export type StudyRecords = { days: { date: string; seconds: number }[]; sessions: StudySession[] };
+const STUDY = "/api/me/study";
+/** 새벽 5시에 바뀌는 오늘 날짜 */
+export const getStudyToday = () => request<{ today: string }>("GET", STUDY).then((it) => it.today);
+export const getStudyRecords = (month: string) => request<StudyRecords>("GET", `${STUDY}/records?month=${month}`);
+export const getStudyRanking = (period: StudyPeriod, scope: StudyScope) => request<StudyRanking>("GET", `${STUDY}/ranking?period=${period}&scope=${scope}`);
+export const getStudyGroupRanking = (period: StudyPeriod, by: StudyGroupBy) => request<StudyGroupRanking>("GET", `${STUDY}/ranking/groups?period=${period}&by=${by}`);
+export const setStudyRankingJoined = (joined: boolean) => request(joined ? "PUT" : "DELETE", `${STUDY}/ranking`);
+
+export type AdminStudyMember = { memberId: string; studentId: string; name: string; major: string | null; joined: boolean; excluded: boolean; /** 순위에서 뺀 학생이 아니면 null */ excludedAt: string | null; excludedReason: string | null; running: boolean; /** 지운 기록은 빼고 센다 */ sessionCount: number; totalSeconds: number; lastStartedAt: string | null };
+export type AdminStudySession = StudySession & { removedAt: string | null };
+const ADMIN_STUDY = "/api/admin/study";
+export const getAdminStudyMembers = (query: string, excludedOnly: boolean, page: number) => request<Paged<AdminStudyMember>>("GET", `${ADMIN_STUDY}/members?query=${encodeURIComponent(query)}&excluded=${excludedOnly}&page=${page}`);
+/** 보면 관리 기록이 남는다 */
+export const getAdminStudySessions = (memberId: string, page: number) => request<Paged<AdminStudySession>>("GET", `${ADMIN_STUDY}/members/${memberId}/sessions?page=${page}`);
+export const removeStudySession = (id: string, reason: string) => request("POST", `${ADMIN_STUDY}/sessions/${id}/remove`, { reason });
+export const restoreStudySession = (id: string) => request("POST", `${ADMIN_STUDY}/sessions/${id}/restore`);
+export const excludeFromStudyRanking = (memberId: string, reason: string) => request("POST", `${ADMIN_STUDY}/members/${memberId}/exclude`, { reason });
+export const includeInStudyRanking = (memberId: string) => request("POST", `${ADMIN_STUDY}/members/${memberId}/include`);
+/** 최근에 처리한 200건 */
+export const getStudyActions = () => request<AdminAction[]>("GET", `${ADMIN_STUDY}/actions`);

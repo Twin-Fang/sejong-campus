@@ -20,6 +20,7 @@ public enum NotificationDomain {
   FRIEND("친구"),
   MEET("약속"),
   EVENT("행사"),
+  STUDY("공부 타이머"),
   APPLICATION("내 신청"),
   SERVICE("서비스 공지");
 

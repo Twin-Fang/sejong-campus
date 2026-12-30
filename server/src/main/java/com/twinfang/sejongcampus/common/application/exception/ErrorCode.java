@@ -306,6 +306,7 @@ public enum ErrorCode {
   EMOTICON_IMAGE_NOT_SQUARE(HttpStatus.BAD_REQUEST, "가로와 세로가 같은 그림을 골라 주세요."),
   EMOTICON_IMAGE_ANIMATED(HttpStatus.BAD_REQUEST, "움직이지 않는 그림을 골라 주세요."),
   TOO_MANY_INQUIRIES(HttpStatus.TOO_MANY_REQUESTS, "오늘 보낼 수 있는 문의를 모두 보냈어요. 내일 다시 보내 주세요."),
+  STUDY_ENDED(HttpStatus.CONFLICT, "타이머가 이미 끝났어요. 다시 시작해 주세요."),
   INQUIRY_CHANGED(HttpStatus.CONFLICT, "그사이 다른 관리자가 처리했어요. 화면을 새로 고친 뒤 다시 확인해 주세요.");
 
   private final HttpStatus httpStatus;
