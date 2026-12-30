@@ -13,6 +13,7 @@ import '../../../notice/presentation/notice_labels.dart';
 import '../../club_providers.dart';
 import '../../domain/entities/club.dart';
 import '../club_labels.dart';
+import '../interview_labels.dart';
 import '../providers/club_data_providers.dart';
 import '../widgets/club_fields.dart';
 import '../widgets/club_form.dart';
@@ -69,6 +70,7 @@ class ClubPostPage extends ConsumerWidget {
             type: post.type,
             initial: post,
             locked: found.total > 0,
+            selecting: isSelecting(found),
             canSetPeriod: canSetPeriod,
           );
         }
@@ -89,6 +91,7 @@ class _PostForm extends ConsumerStatefulWidget {
     required this.type,
     this.initial,
     this.locked = false,
+    this.selecting = false,
     required this.canSetPeriod,
   });
 
@@ -98,6 +101,9 @@ class _PostForm extends ConsumerStatefulWidget {
 
   /// 이미 지원한 학생이 있어 지원 방법과 질문을 바꿀 수 없다.
   final bool locked;
+
+  /// 뽑기 시작해서 뽑는 방식을 바꿀 수 없다.
+  final bool selecting;
 
   /// 모집 기간은 회장과 부회장만 바꾼다.
   final bool canSetPeriod;
@@ -123,6 +129,7 @@ class _PostFormState extends ConsumerState<_PostForm>
   late String _endsTime = widget.initial?.recruit?.endsTime ?? '23:59';
   late bool _always = _isRecruit && widget.initial != null && widget.initial!.endsOn == null;
   late ClubApplyType _applyType = widget.initial?.applyType ?? ClubApplyType.inApp;
+  late RecruitProcess _process = widget.initial?.process ?? RecruitProcess.document;
   late List<QuestionDraft> _questions = [...?widget.initial?.questions.map(QuestionDraft.of)];
 
   bool get _isRecruit => widget.type == ClubPostType.recruit;
@@ -157,6 +164,7 @@ class _PostFormState extends ConsumerState<_PostForm>
     'endsTime': _endsTime,
     'always': _always,
     'applyType': _applyType.name,
+    'process': _process.name,
     'questions': [for (final question in _questions) question.toJson()],
     'image': [_image.current?.id, _image.picked?.name],
   };
@@ -179,6 +187,7 @@ class _PostFormState extends ConsumerState<_PostForm>
     _endsTime = kept['endsTime'] as String? ?? _endsTime;
     _always = kept['always']! as bool;
     _applyType = ClubApplyType.values.byName(kept['applyType']! as String);
+    _process = RecruitProcess.values.byName(kept['process']! as String);
     _questions = [for (final json in kept['questions']! as List) QuestionDraft.fromJson(json as Map<String, Object?>)];
   }
 
@@ -239,6 +248,7 @@ class _PostFormState extends ConsumerState<_PostForm>
         linkUrl: _link,
         imageId: imageId,
         applyType: _isRecruit ? _applyType : null,
+        process: isInApp ? _process : null,
         questions: isInApp ? [for (final question in _questions) question.toQuestion()] : const [],
       ),
     );
@@ -340,12 +350,29 @@ class _PostFormState extends ConsumerState<_PostForm>
       ),
     ),
     if (widget.locked) const ClubNote('이미 지원한 학생이 있어서 지원 방법과 질문은 바꿀 수 없어요.'),
-    if (_applyType == ClubApplyType.inApp)
+    if (_applyType == ClubApplyType.inApp) ...[
+      ClubLocked(
+        locked: widget.selecting,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('어떻게 뽑을까요?', style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: AppFont.semibold)),
+            for (final process in RecruitProcess.values)
+              ClubChoice(
+                label: process.label,
+                about: process.about,
+                selected: process == _process,
+                onTap: () => setState(() => _process = process),
+              ),
+          ],
+        ),
+      ),
+      ClubNote(widget.selecting ? '이미 결과를 보냈거나 면접 시간을 열어서 뽑는 방식은 바꿀 수 없어요.' : '첫 결과를 보내거나 면접 시간을 열기 전까지 바꿀 수 있어요.'),
       ClubLocked(
         locked: widget.locked,
         child: QuestionsField(questions: _questions, isLocked: widget.locked, onChanged: redraw),
-      )
-    else
+      ),
+    ] else
       ClubTextArea(
         label: _byLink ? '지원 방법 (없어도 돼요)' : '지원 방법',
         hint: _byLink ? '구글폼을 내면 문자로 알려 드려요' : '학생회관 동아리방으로 와 주세요',

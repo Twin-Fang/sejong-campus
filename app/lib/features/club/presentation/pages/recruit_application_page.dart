@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/keep_words.dart';
 import '../../../../core/theme/app_space.dart';
@@ -10,6 +11,7 @@ import '../../club_providers.dart';
 import '../../domain/entities/club.dart';
 import '../../domain/entities/club_office.dart';
 import '../club_labels.dart';
+import '../interview_labels.dart';
 import '../providers/club_data_providers.dart';
 import '../widgets/club_fields.dart';
 import '../widgets/club_member_view.dart';
@@ -57,6 +59,27 @@ class _RecruitApplicationPageState extends ConsumerState<RecruitApplicationPage>
     _refresh();
   }
 
+  /// 같은 단계의 앞뒤 지원자. 면접 시간을 알렸으면 시간 순서다.
+  List<Widget> _neighbors(RecruitApplication application) {
+    final all = ref.watch(recruitApplicationsProvider((clubId: widget.id, id: widget.postId))).value;
+    if (all == null) return const [];
+    final document = isDocument(all.process, application);
+    final peers = all.applications.where((it) => isActive(it) && isDocument(all.process, it) == document).toList();
+    if (peers.every((it) => it.interview.sent)) {
+      peers.sort((a, b) => a.interview.at!.compareTo(b.interview.at!));
+    }
+    final index = peers.indexWhere((it) => it.id == application.id);
+    if (index < 0) return const [];
+    void open(RecruitApplication it) =>
+        context.pushReplacement('/clubs/${widget.id}/manage/recruits/${widget.postId}/${it.id}');
+    return [
+      ClubButtons([
+        if (index > 0) ('이전 ${peers[index - 1].name}', () => open(peers[index - 1])),
+        if (index < peers.length - 1) ('다음 ${peers[index + 1].name}', () => open(peers[index + 1])),
+      ]),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) =>
       ClubMemberView(title: '지원서', what: '지원서를', provider: _provider, builder: _content);
@@ -76,11 +99,16 @@ class _RecruitApplicationPageState extends ConsumerState<RecruitApplicationPage>
           '${whenText(application.submittedAt)}에 지원했어요',
         ].join(' · '),
       ),
+      if (application.interview.at case final at?)
+        ClubNote('면접 ${interviewTime(at)}${application.interview.sent ? '' : ' · 알리기 전이에요'}'),
+      ..._neighbors(application),
       const ClubHeading('답'),
       if (application.answers.isEmpty) const ClubNote('질문 없이 받은 지원서예요.'),
       RecruitAnswers(application.answers),
-      ClubHeading(decision?.label ?? '합격인지 정해 주세요'),
-      if (resultSentAt != null)
+      ClubHeading(application.withdrawn ? '지원을 포기했어요' : decision?.label ?? '합격인지 정해 주세요'),
+      if (application.withdrawn)
+        const ClubNote('학생이 지원을 포기해서 결과를 보내지 않아요.')
+      else if (resultSentAt != null)
         ClubNote('${whenText(resultSentAt)}에 결과를 보냈어요.')
       else ...[
         const ClubNote('결과를 보내기 전까지 바꿀 수 있고, 지원한 학생에게는 보이지 않아요. 고른 것을 다시 누르면 정하기 전으로 돌아가요.'),
@@ -134,7 +162,7 @@ class _MemoState extends ConsumerState<_Memo> with KeepsDraft<_Memo, String> {
         ClubTextArea(
           label: '지원한 학생에게는 보이지 않아요',
           controller: _text,
-          maxLength: 200,
+          maxLength: 1000,
           lines: 3,
           onChanged: (_) => setState(() {}),
         ),

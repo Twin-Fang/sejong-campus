@@ -4,15 +4,18 @@ import com.twinfang.sejongcampus.club.application.dto.response.RecruitApplicatio
 import com.twinfang.sejongcampus.club.application.dto.response.RecruitApplicationResponse.Answered;
 import com.twinfang.sejongcampus.club.application.dto.response.RecruitApplicationsResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.RecruitApplicationsResponse.Summary;
+import com.twinfang.sejongcampus.club.application.dto.response.RecruitInterviewResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.RecruitResultSentResponse;
 import com.twinfang.sejongcampus.club.core.RecruitAnswer;
 import com.twinfang.sejongcampus.club.core.RecruitDecision;
+import com.twinfang.sejongcampus.club.core.RecruitProcess;
 import com.twinfang.sejongcampus.club.core.RecruitQuestion;
 import com.twinfang.sejongcampus.club.infrastructure.entity.ClubPost;
 import com.twinfang.sejongcampus.club.infrastructure.entity.ClubRecruitApplication;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubMemberRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubPostRepository;
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRecruitApplicationRepository;
+import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRecruitInterviewRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
@@ -45,6 +48,7 @@ public class ClubRecruitReviewService {
   private final ClubMemberRepository clubMemberRepository;
   private final ClubPostRepository postRepository;
   private final ClubRecruitApplicationRepository applicationRepository;
+  private final ClubRecruitInterviewRepository interviewRepository;
   private final MemberRepository memberRepository;
   private final ApplicationEventPublisher eventPublisher;
 
@@ -76,9 +80,9 @@ public class ClubRecruitReviewService {
     changeMemo(clubId, postId, id, memo);
   }
 
-  public RecruitResultSentResponse sendResults(UUID clubId, UUID postId, UUID managerId) {
+  public RecruitResultSentResponse sendResults(UUID clubId, UUID postId, UUID managerId, String message) {
     clubAccess.requireManager(clubId, managerId);
-    return sendResults(clubId, postId);
+    return sendResults(clubId, postId, message);
   }
 
   // 아래는 권한을 부르는 쪽이 확인한다
@@ -87,7 +91,8 @@ public class ClubRecruitReviewService {
     List<ClubRecruitApplication> applications = applicationRepository.findByPostIdOrderByCreatedAtAscId(postId);
     Map<UUID, Member> members = findMembers(applications);
     return new RecruitApplicationsResponse(postId, post.getTitle(), post.getStartsOn(), post.getStartsTime(), post.getEndsOn(), post.getEndsTime(), summarize(applications),
-        applications.stream().map(it -> RecruitApplicationResponse.of(it, members.get(it.getMemberId()), null)).toList());
+        applications.stream().map(it -> RecruitApplicationResponse.of(it, members.get(it.getMemberId()), null)).toList(),
+        post.getProcess(), interviewRepository.findById(postId).map(RecruitInterviewResponse::from).orElse(null));
   }
 
   RecruitApplicationResponse getApplication(UUID clubId, UUID postId, UUID id) {
@@ -100,7 +105,7 @@ public class ClubRecruitReviewService {
     ClubPost post = find(clubId, postId);
     List<ClubRecruitApplication> applications = applicationRepository.findByPostIdOrderByCreatedAtAscId(postId);
     Map<UUID, Member> members = findMembers(applications);
-    List<String> header = Stream.concat(Stream.of("번호", "학번", "이름", "학과", "학년", "지원한 때", "결과", "결과를 보냈는지", "메모"),
+    List<String> header = Stream.concat(Stream.of("번호", "학번", "이름", "학과", "학년", "지원한 때", "면접 시간", "결과", "결과를 보냈는지", "메모"),
         post.getApplyQuestions().stream().map(RecruitQuestion::content)).toList();
     List<List<String>> rows = IntStream.range(0, applications.size())
         .mapToObj(index -> toRow(index + 1, post, applications.get(index), members.get(applications.get(index).getMemberId()))).toList();
@@ -113,6 +118,9 @@ public class ClubRecruitReviewService {
     if (application.isResultSent()) {
       throw new CustomException(ErrorCode.CLUB_RECRUIT_RESULT_SENT);
     }
+    if (application.getWithdrawnAt() != null) {
+      throw new CustomException(ErrorCode.CLUB_RECRUIT_WITHDRAWN);
+    }
     application.decide(decision);
     return studentIdOf(application);
   }
@@ -124,12 +132,17 @@ public class ClubRecruitReviewService {
   }
 
   /** 정했지만 아직 알리지 않은 사람에게만 보낸다. 합격한 사람은 부원이 된다. 두 번 눌러도 다시 보내지 않는다 */
-  RecruitResultSentResponse sendResults(UUID clubId, UUID postId) {
+  RecruitResultSentResponse sendResults(UUID clubId, UUID postId, String message) {
     clubMemberRepository.lock(clubId);
-    postRepository.findByIdAndClubId(postId, clubId).orElseThrow(this::notFound);
+    ClubPost post = postRepository.findByIdAndClubId(postId, clubId).orElseThrow(this::notFound);
     List<ClubRecruitApplication> ready = applicationRepository.findByPostIdOrderByCreatedAtAscId(postId).stream().filter(this::isReady).toList();
-    ready.forEach(ClubRecruitApplication::sendResult);
-    List<UUID> accepted = ready.stream().filter(it -> it.getDecision() == RecruitDecision.ACCEPTED).map(ClubRecruitApplication::getMemberId).toList();
+    // 서류 결과를 보낼 차례면 합격해도 아직 부원이 아니다
+    List<ClubRecruitApplication> passed = ready.stream().filter(it -> post.getProcess() == RecruitProcess.DOCUMENT_INTERVIEW
+        && it.getDocumentPassedAt() == null && it.getDecision() == RecruitDecision.ACCEPTED).toList();
+    List<ClubRecruitApplication> finished = ready.stream().filter(it -> !passed.contains(it)).toList();
+    List<UUID> accepted = finished.stream().filter(it -> it.getDecision() == RecruitDecision.ACCEPTED).map(ClubRecruitApplication::getMemberId).toList();
+    passed.forEach(it -> it.passDocument(message));
+    finished.forEach(it -> it.sendResult(it.getDecision() == RecruitDecision.ACCEPTED ? message : null));
     // 부원이 됐다는 알림은 결과 알림과 겹치므로 따로 보내지 않는다
     accepted.stream().filter(memberId -> !clubAccess.isMember(clubId, memberId))
         .forEach(memberId -> clubMemberRepository.addMember(clubId, memberId));
@@ -139,7 +152,8 @@ public class ClubRecruitReviewService {
           NotificationKind.CLUB_RECRUIT_RESULT, "CLUB_RECRUIT_RESULT:" + UUID.randomUUID(),
           clubMemberRepository.getClubName(clubId) + " 지원 결과가 나왔어요", "지원서를 열어 확인해 보세요.", "/clubs/" + clubId + "/recruits/" + postId));
     }
-    return new RecruitResultSentResponse(accepted.size(), ready.size() - accepted.size());
+    int acceptedCount = accepted.size() + passed.size();
+    return new RecruitResultSentResponse(acceptedCount, ready.size() - acceptedCount);
   }
 
   private ClubPost find(UUID clubId, UUID postId) {
@@ -168,7 +182,7 @@ public class ClubRecruitReviewService {
   private Summary summarize(List<ClubRecruitApplication> applications) {
     List<ClubRecruitApplication> ready = applications.stream().filter(this::isReady).toList();
     long accepted = ready.stream().filter(it -> it.getDecision() == RecruitDecision.ACCEPTED).count();
-    return new Summary(applications.size(), applications.stream().filter(it -> it.getDecision() == null).count(), accepted, ready.size() - accepted,
+    return new Summary(applications.size(), applications.stream().filter(it -> it.isActive() && it.getDecision() == null).count(), accepted, ready.size() - accepted,
         applications.stream().filter(ClubRecruitApplication::isResultSent).count());
   }
 
@@ -182,10 +196,12 @@ public class ClubRecruitReviewService {
   }
 
   private List<String> toRow(int number, ClubPost post, ClubRecruitApplication application, Member member) {
-    String decision = application.getDecision() == null ? "정하기 전" : application.getDecision().getLabel();
+    String decision = application.getWithdrawnAt() != null ? "포기" : application.getDecision() == null ? "정하기 전" : application.getDecision().getLabel();
     return Stream.concat(
         Stream.of(String.valueOf(number), member.getStudentId(), member.getName(), member.getMajor(), member.getGrade(),
-            SUBMITTED.format(application.getSubmittedAt()), decision, application.isResultSent() ? "보냄" : "보내기 전", application.getMemo()),
+            SUBMITTED.format(application.getSubmittedAt()),
+            application.getInterviewAt() == null ? "" : SUBMITTED.format(application.getInterviewAt()), decision, application.isResultSent() ? "보냄" : "보내기 전",
+            application.getMemo()),
         toAnswered(post, application).stream().map(it -> String.join(", ", it.values()))).toList();
   }
 

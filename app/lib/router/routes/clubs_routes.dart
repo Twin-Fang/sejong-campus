@@ -31,6 +31,7 @@ import '../../features/club/presentation/pages/club_rooms_page.dart';
 import '../../features/club/presentation/pages/club_roster_page.dart';
 import '../../features/club/presentation/pages/club_transfer_page.dart';
 import '../../features/club/presentation/pages/my_club_roster_page.dart';
+import '../../features/club/presentation/pages/interview_form_page.dart';
 import '../../features/club/presentation/pages/recruit_application_page.dart';
 import '../../features/club/presentation/pages/recruit_applications_page.dart';
 import '../../features/intro/presentation/widgets/guest_view.dart';
@@ -127,6 +128,11 @@ List<RouteBase> clubRoutes(SessionStore session) {
     route(
       '/manage/recruits/:postId',
       (id, state) => RecruitApplicationsPage(id: id, postId: state.pathParameters['postId']!),
+    ),
+    // 지원서의 id로 읽히지 않게 먼저 둔다
+    writing(
+      '/manage/recruits/:postId/interview',
+      (id, state) => InterviewFormPage(id: id, postId: state.pathParameters['postId']!),
     ),
     writing(
       '/manage/recruits/:postId/:applicationId',

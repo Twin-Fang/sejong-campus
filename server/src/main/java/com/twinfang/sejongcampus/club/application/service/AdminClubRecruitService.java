@@ -3,6 +3,7 @@ package com.twinfang.sejongcampus.club.application.service;
 import com.twinfang.sejongcampus.admin.core.AdminActionType;
 import com.twinfang.sejongcampus.admin.infrastructure.repository.AdminActionRepository;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubPostRequest;
+import com.twinfang.sejongcampus.club.application.dto.request.RecruitInterviewRequest;
 import com.twinfang.sejongcampus.club.application.dto.response.ClubResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.RecruitApplicationResponse;
 import com.twinfang.sejongcampus.club.application.dto.response.RecruitApplicationsResponse;
@@ -14,6 +15,7 @@ import com.twinfang.sejongcampus.club.infrastructure.repository.ClubPostReposito
 import com.twinfang.sejongcampus.club.infrastructure.repository.ClubRepository;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,6 +29,7 @@ public class AdminClubRecruitService {
 
   private final MyClubService myClubService;
   private final ClubRecruitReviewService reviewService;
+  private final ClubInterviewService interviewService;
   private final ClubPostRepository postRepository;
   private final ClubRepository clubRepository;
   private final AdminActionRepository adminActionRepository;
@@ -73,9 +76,37 @@ public class AdminClubRecruitService {
     record(adminName, AdminActionType.CLUB_RECRUIT_MEMO, reviewService.changeMemo(clubId, postId, id, memo), clubId, postId);
   }
 
-  public RecruitResultSentResponse sendResults(UUID clubId, UUID postId, String adminName) {
+  public RecruitResultSentResponse sendResults(UUID clubId, UUID postId, String message, String adminName) {
     record(adminName, AdminActionType.CLUB_RECRUIT_SEND, "", clubId, postId);
-    return reviewService.sendResults(clubId, postId);
+    return reviewService.sendResults(clubId, postId, message);
+  }
+
+  public void openInterview(UUID clubId, UUID postId, RecruitInterviewRequest request, String adminName) {
+    record(adminName, AdminActionType.CLUB_INTERVIEW_OPEN, "", clubId, postId);
+    interviewService.open(clubId, postId, request);
+  }
+
+  public void remindInterview(UUID clubId, UUID postId, String adminName) {
+    record(adminName, AdminActionType.CLUB_INTERVIEW_REMIND, "", clubId, postId);
+    interviewService.remind(clubId, postId);
+  }
+
+  public void planInterview(UUID clubId, UUID postId, String adminName) {
+    record(adminName, AdminActionType.CLUB_INTERVIEW_PLAN, "", clubId, postId);
+    interviewService.plan(clubId, postId);
+  }
+
+  public void moveInterview(UUID clubId, UUID postId, UUID id, Instant at, String adminName) {
+    record(adminName, AdminActionType.CLUB_INTERVIEW_MOVE, interviewService.move(clubId, postId, id, at), clubId, postId);
+  }
+
+  public void keepInterview(UUID clubId, UUID postId, UUID id, String adminName) {
+    record(adminName, AdminActionType.CLUB_INTERVIEW_KEEP, interviewService.keep(clubId, postId, id), clubId, postId);
+  }
+
+  public void confirmInterview(UUID clubId, UUID postId, String adminName) {
+    record(adminName, AdminActionType.CLUB_INTERVIEW_CONFIRM, "", clubId, postId);
+    interviewService.confirm(clubId, postId);
   }
 
   private void record(String adminName, AdminActionType type, String studentId, UUID clubId, UUID postId) {

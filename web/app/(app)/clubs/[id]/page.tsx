@@ -72,10 +72,10 @@ export default function ClubPage({ params }: { params: Promise<{ id: string }> }
         <BackLink className={`${c.back} hit`} />
         <SaveButton documentId={club.id} initial={!!mine?.saved.includes(club.id)} change={saveClub} />
       </div>
-      <div className={s.name}><ClubLogo name={club.name} logo={club.logo} large /><div><h1>{club.name}</h1><p>{divisionLabel(club.division)}분과 · {kindLabel(club.kind)}</p></div></div>
+      <div className={s.name}><ClubLogo name={club.name} logo={club.logo} large /><div><h1>{club.name}</h1><p>{divisionLabel(club.division)}분과 · {kindLabel(club.kind)}</p></div>{managed ? <Link href={`/clubs/${id}/manage`} className={`${ui.btn} ${s.toManage}`}>관리하기</Link> : null}</div>
       {club.summary ? <p className={s.lead}>{club.summary}</p> : null}
       {me?.communityConsented ? <p className={s.note}><Link href={`${ACCOUNTS}/${id}`}>공식 계정에서 사진 보기</Link></p> : null}
-      {member ? <MemberHome clubId={id} managed={managed} /> : null}
+      {member ? <MemberHome clubId={id} /> : null}
       {live.map((it) => (
         <section key={it.id} className={s.section}>
           <h2>{it.title}</h2>

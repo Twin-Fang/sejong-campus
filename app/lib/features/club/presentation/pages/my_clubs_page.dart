@@ -15,6 +15,7 @@ import '../../domain/entities/club.dart';
 import '../../domain/entities/club_activity.dart';
 import '../../domain/entities/club_office.dart';
 import '../club_labels.dart';
+import '../interview_labels.dart';
 import '../providers/club_data_providers.dart';
 import '../widgets/club_logo.dart';
 import '../widgets/club_parts.dart';
@@ -134,8 +135,8 @@ class MyClubsPage extends ConsumerWidget {
                   didAgo(it.submittedAt, '지원했어요'),
                   if (!it.isClosed && it.endsOn != null) '${recruitEnd(it.endsOn!, it.endsTime)}에 마감해요',
                 ].join(' · '),
-                state: resultLabel(it.result),
-                isTodo: it.result == RecruitDecision.accepted,
+                state: myRecruitState(it).label,
+                isTodo: myRecruitState(it).isTodo,
                 onTap: () => context.push('/clubs/${it.clubId}/recruits/${it.postId}'),
               ),
             ),

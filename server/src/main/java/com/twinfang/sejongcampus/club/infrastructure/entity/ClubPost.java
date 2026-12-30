@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.club.infrastructure.entity;
 
 import com.twinfang.sejongcampus.club.application.dto.request.ClubPostRequest;
 import com.twinfang.sejongcampus.club.core.ClubPostType;
+import com.twinfang.sejongcampus.club.core.RecruitProcess;
 import com.twinfang.sejongcampus.club.core.RecruitQuestion;
 import com.twinfang.sejongcampus.club.core.RecruitStatus;
 import com.twinfang.sejongcampus.common.infrastructure.persistence.BaseEntity;
@@ -73,6 +74,10 @@ public class ClubPost extends BaseEntity {
   @JdbcTypeCode(SqlTypes.JSON)
   private List<RecruitQuestion> applyQuestions;
 
+  // 세종캠퍼스로 지원서를 받는 글에만 있다. 이 칸이 생기기 전의 글은 비어 있다
+  @Enumerated(EnumType.STRING)
+  private RecruitProcess recruitProcess;
+
   private Instant hiddenAt;
 
   private String hiddenBy;
@@ -99,6 +104,7 @@ public class ClubPost extends BaseEntity {
     if (changesForm(request)) {
       this.applyQuestions = request.toQuestions();
     }
+    this.recruitProcess = nextProcess(request);
     this.applyMethod = isInApp() ? IN_APP_METHOD : request.applyMethod();
     this.linkUrl = isInApp() ? null : request.linkUrl();
   }
@@ -121,6 +127,21 @@ public class ClubPost extends BaseEntity {
   /** 모집 글의 지금 상태. 소식에는 쓰지 않는다 */
   public RecruitStatus getRecruitStatus() {
     return RecruitStatus.of(getStartsAt(), getEndsAt(), Instant.now());
+  }
+
+  /** 부원을 뽑는 방식. 세종캠퍼스로 지원서를 받을 때만 쓴다 */
+  public RecruitProcess getProcess() {
+    return Objects.requireNonNullElse(recruitProcess, RecruitProcess.DOCUMENT);
+  }
+
+  public boolean changesProcess(ClubPostRequest request) {
+    return Objects.requireNonNullElse(nextProcess(request), RecruitProcess.DOCUMENT) != getProcess();
+  }
+
+  // 옛 앱은 뽑는 방식을 보내지 않는다. 그때는 지금 방식을 그대로 둔다
+  private RecruitProcess nextProcess(ClubPostRequest request) {
+    boolean inApp = request.applyType() == null ? isInApp() : request.toQuestions() != null;
+    return inApp ? Objects.requireNonNullElse(request.recruitProcess(), getProcess()) : null;
   }
 
   public boolean isInApp() {

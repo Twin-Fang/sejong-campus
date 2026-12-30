@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.club.infrastructure.entity;
 
 import com.twinfang.sejongcampus.club.core.RecruitAnswer;
 import com.twinfang.sejongcampus.club.core.RecruitDecision;
+import com.twinfang.sejongcampus.club.core.RecruitProcess;
 import com.twinfang.sejongcampus.common.infrastructure.persistence.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -42,6 +43,28 @@ public class ClubRecruitApplication extends BaseEntity {
 
   private Instant resultSentAt;
 
+  // 합격과 함께 보낸 말. 서류 결과를 보낸 뒤 최종 결과를 보내면 최종 것으로 바뀐다
+  private String resultMessage;
+
+  // 서류에 합격했다고 알린 때. decision은 그 뒤로 최종 결과다
+  private Instant documentPassedAt;
+
+  private Instant withdrawnAt;
+
+  // 답하기 전이면 null, 맞는 시간이 없으면 빈 목록이다
+  @JdbcTypeCode(SqlTypes.JSON)
+  private List<Instant> availableSlots;
+
+  private String availabilityNote;
+
+  private Instant interviewAt;
+
+  private Instant interviewSentAt;
+
+  private String changeReason;
+
+  private Instant changeKeptAt;
+
   public ClubRecruitApplication(UUID postId, UUID memberId, List<RecruitAnswer> answers) {
     this.postId = postId;
     this.memberId = memberId;
@@ -61,8 +84,64 @@ public class ClubRecruitApplication extends BaseEntity {
     this.memo = memo;
   }
 
-  public void sendResult() {
+  public void sendResult(String message) {
     this.resultSentAt = Instant.now();
+    this.resultMessage = message;
+  }
+
+  /** 서류 합격을 알린다. 최종 결과를 다시 정하도록 비운다 */
+  public void passDocument(String message) {
+    this.documentPassedAt = Instant.now();
+    this.resultMessage = message;
+    this.decision = null;
+  }
+
+  public void withdraw() {
+    this.withdrawnAt = Instant.now();
+    this.decision = null;
+    this.interviewAt = null;
+    this.interviewSentAt = null;
+    this.changeReason = null;
+    this.changeKeptAt = null;
+  }
+
+  /** 아직 결과를 기다리는 지원서인지 */
+  public boolean isActive() {
+    return withdrawnAt == null && !isResultSent();
+  }
+
+  /** 면접을 볼 차례인지 */
+  public boolean isInterviewee(RecruitProcess process) {
+    return isActive() && (process == RecruitProcess.INTERVIEW || process == RecruitProcess.DOCUMENT_INTERVIEW && documentPassedAt != null);
+  }
+
+  public void answer(List<Instant> slots, String note) {
+    this.availableSlots = slots;
+    this.availabilityNote = note;
+  }
+
+  /** 운영진이 정한 시간. 알리기 전에는 지원자에게 보이지 않는다 */
+  public void planInterview(Instant at) {
+    this.interviewAt = at;
+  }
+
+  public void sendInterview() {
+    this.interviewSentAt = Instant.now();
+    this.changeReason = null;
+    this.changeKeptAt = null;
+  }
+
+  public void askChange(String reason) {
+    this.changeReason = reason;
+    this.changeKeptAt = null;
+  }
+
+  public void keepInterview() {
+    this.changeKeptAt = Instant.now();
+  }
+
+  public boolean isChangeWaiting() {
+    return changeReason != null && changeKeptAt == null;
   }
 
   public boolean isResultSent() {
