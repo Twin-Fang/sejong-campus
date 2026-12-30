@@ -13,8 +13,11 @@ import UserNotifications
   private var brightnessBefore: CGFloat?
   private var isBright = false, isAwake = false
 
+  /// 뒤로 간 앱이 잠금 신호를 기다린 결과. 기다리다 돌아왔거나 뒤에서 도는 시간이 끝나면 unknown이다.
+  private enum LockSign { case locked, noSign, unknown }
+
   /// 다른 앱으로 나갔는지 판단하는 일. 답하면 [leaveAnswer]를 비운다.
-  private var leaveAnswer: FlutterResult?
+  private var leaveAnswer: ((LockSign) -> Void)?
   private var leaveTask = UIBackgroundTaskIdentifier.invalid
   private var leaveTimer: Timer?
   private let calls = CXCallObserver()
@@ -31,10 +34,12 @@ import UserNotifications
   ) -> Bool {
     // Flutter가 저장된 로그인을 읽기 전에 해야 한다
     clearKeychainOnNewInstall(application)
-    // 잠기거나, 알 수 있기 전에 돌아왔으면 나간 것으로 보지 않는다
-    for name in [UIApplication.protectedDataWillBecomeUnavailableNotification, UIApplication.willEnterForegroundNotification] {
+    for (name, sign) in [
+      (UIApplication.protectedDataWillBecomeUnavailableNotification, LockSign.locked),
+      (UIApplication.willEnterForegroundNotification, .unknown),
+    ] {
       NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-        self?.answerLeave(false)
+        self?.answerLeave(sign)
       }
     }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
@@ -104,6 +109,8 @@ import UserNotifications
         result(nil)
       case "hasLeft":
         self?.hasLeft(result)
+      case "wasLocked":
+        self?.wasLocked(result)
       case "endLeave":
         self?.endLeave()
         result(nil)
@@ -202,26 +209,35 @@ import UserNotifications
       !calls.calls.contains(where: { !$0.hasEnded })
     else { return result(false) }
     endLeave()
-    leaveTask = app.beginBackgroundTask { [weak self] in
-      self?.answerLeave(false)
-      self?.endLeave()
-    }
+    leaveTask = app.beginBackgroundTask { [weak self] in self?.endLeave() }
     guard leaveTask != .invalid else { return result(false) }
-    leaveAnswer = result
-    leaveTimer = Timer.scheduledTimer(withTimeInterval: 20, repeats: false) { [weak self] _ in
-      self?.answerLeave(true)
+    waitForLock(20) { result($0 == .noSign) }
+  }
+
+  /// 나갔다고 알린 뒤에 잠금 신호가 늦게 왔는지. 화면만 껐는데 멈춘 것을 되돌릴 때 쓴다.
+  private func wasLocked(_ result: @escaping FlutterResult) {
+    guard leaveTask != .invalid, UIApplication.shared.applicationState == .background else { return result(false) }
+    waitForLock(5) { result($0 == .locked) }
+  }
+
+  private func waitForLock(_ seconds: TimeInterval, _ answer: @escaping (LockSign) -> Void) {
+    leaveAnswer = answer
+    leaveTimer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
+      self?.answerLeave(.noSign)
     }
   }
 
-  private func answerLeave(_ hasLeft: Bool) {
+  /// 신호를 놓쳤어도 지금 잠겨 있으면 잠근 것이다.
+  private func answerLeave(_ sign: LockSign) {
     leaveTimer?.invalidate()
-    leaveAnswer?(hasLeft)
+    let answer = leaveAnswer
     leaveAnswer = nil
+    answer?(UIApplication.shared.isProtectedDataAvailable ? sign : .locked)
   }
 
   /// 서버에 알렸거나 알릴 것이 없으면 뒤에서 도는 것을 끝낸다.
   private func endLeave() {
-    answerLeave(false)
+    answerLeave(.unknown)
     guard leaveTask != .invalid else { return }
     UIApplication.shared.endBackgroundTask(leaveTask)
     leaveTask = .invalid

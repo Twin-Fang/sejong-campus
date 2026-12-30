@@ -15,6 +15,7 @@ import '../../study_timer_providers.dart';
 
 const _channel = MethodChannel('sejongcampus/device');
 const _key = 'study_run';
+final _isIos = defaultTargetPlatform == TargetPlatform.iOS;
 const _allowed = Duration(seconds: 10);
 const _retryGap = Duration(seconds: 10);
 
@@ -114,11 +115,17 @@ class StudyGuard extends Notifier<StudyStatus?> {
         if (await answer) {
           leaving.isJudged = true;
           await _flush();
+          if (_isIos && (await _channel.invokeMethod<bool>('wasLocked') ?? false)) {
+            // 화면만 껐다. 나가지 않은 것으로 되돌린다
+            leaving.returnedAt = leaving.leftAt;
+            await _save();
+            await _flush();
+          }
         } else {
           _leavings.remove(leaving);
           await _save();
         }
-        if (defaultTargetPlatform == TargetPlatform.iOS) await _channel.invokeMethod<void>('endLeave');
+        if (_isIos) await _channel.invokeMethod<void>('endLeave');
       }),
     );
   }
