@@ -83,10 +83,8 @@ public class CourseReviewService {
     restrictionService.requireWritable(memberId);
     String name = takenCourseService.require(memberId, request.getCourseNumber()).name();
     takenCourseService.checkInstructor(memberId, request.getCourseNumber(), request.getInstructor());
-    UUID id = reviewRepository.create(memberId, name, request, toDetails(memberId, request, ReviewDetails.EMPTY))
+    return reviewRepository.create(memberId, name, request, toDetails(memberId, request, ReviewDetails.EMPTY))
         .orElseThrow(() -> new CustomException(ErrorCode.REVIEW_ALREADY_WRITTEN));
-    creditService.reward(memberId, CreditHistoryType.REVIEW, rewardKey(request.getCourseNumber()), name);
-    return id;
   }
 
   @Transactional
@@ -114,9 +112,7 @@ public class CourseReviewService {
   @Transactional
   public void like(UUID memberId, UUID id) {
     findOthers(memberId, id);
-    if (reviewRepository.like(id, memberId)) {
-      creditService.reward(reviewRepository.findAuthorId(id), CreditHistoryType.LIKE, "like:review:" + id + ":" + memberId, null);
-    }
+    reviewRepository.like(id, memberId);
   }
 
   public void unlike(UUID memberId, UUID id) {

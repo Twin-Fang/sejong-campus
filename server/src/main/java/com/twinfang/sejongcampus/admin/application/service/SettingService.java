@@ -24,10 +24,13 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -43,6 +46,8 @@ public class SettingService {
       DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm").withResolverStyle(ResolverStyle.STRICT);
 
   private static final DateTimeFormatter DATE = DateTimeFormatter.ISO_LOCAL_DATE;
+  private static final Set<SettingDefinition> EXAM_AMOUNTS = EnumSet.of(SettingDefinition.CREDIT_EXAM_PRICE,
+      SettingDefinition.CREDIT_EXAM_SELLER_AMOUNT, SettingDefinition.CREDIT_EXAM_LIKE_AMOUNT);
 
   private final SettingRepository settingRepository;
   private final SettingHistoryRepository settingHistoryRepository;
@@ -143,6 +148,7 @@ public class SettingService {
   // stored가 null이면 등록하지 않은 처음 상태로 돌린다
   private SettingResponse save(SettingDefinition definition, String stored, String changedBy) {
     requireChargeKeys(definition, stored);
+    requireExamPrice(definition, stored);
     String key = definition.getKey();
     Setting current = settingRepository.findById(key).orElse(null);
     // 처음 바꿀 때는 그전 값도 남겨 처음 상태로 돌아갈 수 있게 한다
@@ -182,6 +188,23 @@ public class SettingService {
     boolean isKey = definition == SettingDefinition.CHARGE_CLIENT_KEY || definition == SettingDefinition.CHARGE_SECRET_KEY;
     if (isKey && (stored == null || stored.isEmpty()) && Boolean.parseBoolean(getText(SettingDefinition.CHARGE_ENABLED))) {
       throw new CustomException(ErrorCode.INVALID_SETTING_VALUE, "충전을 먼저 끄면 키를 지울 수 있어요.");
+    }
+  }
+
+  // 판매자가 가격보다 많이 받으면 서로 사 주고 좋아요를 눌러 크레딧을 불릴 수 있다
+  private void requireExamPrice(SettingDefinition definition, String stored) {
+    if (!EXAM_AMOUNTS.contains(definition)) {
+      return;
+    }
+    ToIntFunction<SettingDefinition> amount = it ->
+        it != definition ? getInt(it) : Integer.parseInt(stored == null ? it.getDefaultValue() : stored);
+    int price = amount.applyAsInt(SettingDefinition.CREDIT_EXAM_PRICE);
+    int sale = amount.applyAsInt(SettingDefinition.CREDIT_EXAM_SELLER_AMOUNT);
+    int like = amount.applyAsInt(SettingDefinition.CREDIT_EXAM_LIKE_AMOUNT);
+    if (sale + like > price) {
+      throw new CustomException(ErrorCode.INVALID_SETTING_VALUE,
+          "판매자 적립(%,d)과 좋아요 보상(%,d)을 더하면 족보 가격(%,d)보다 커요. %s".formatted(sale, like, price,
+              definition == SettingDefinition.CREDIT_EXAM_PRICE ? "두 보상을 먼저 낮춰 주세요." : "가격을 먼저 올려 주세요."));
     }
   }
 

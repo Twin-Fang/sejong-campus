@@ -31,8 +31,8 @@ export type AvatarCode = (typeof AVATARS)[number];
 export type Me = {
   id: string; name: string; major: string; grade: string; enrollmentStatus: string; role: "STUDENT" | "OPERATOR";
   interests: Interest[]; careerGoal: string; sessionExpiresAt: string;
-  /** remainingToday는 지금 크레딧으로 할 수 있는 질문 수, dailyReward는 이번 접속으로 받은 일일 보상(이미 받았으면 0) */
-  remainingToday: number; credit: number; dailyReward: number;
+  /** remainingToday는 무료 질문과 지금 크레딧으로 할 수 있는 질문 수, freeQuestions는 그 가운데 오늘 남은 무료 질문 수, dailyReward는 이번 접속으로 받은 일일 보상(이미 받았으면 0) */
+  remainingToday: number; freeQuestions: number; credit: number; dailyReward: number;
   introduction: Introduction | null;
   /** 신고를 확인한 관리자가 프로필을 가렸다. 공개를 켜도 다른 학생에게 보이지 않는다 */
   profileHidden: boolean;
@@ -192,6 +192,8 @@ export type SearchResponse = {
   status: "ANSWERED" | "NOT_FOUND" | "LIST_ONLY"; listReason?: "DAILY_LIMIT" | "BUDGET";
   sentences: { text: string; sources: string[] }[]; nextAction: string; sources: SearchSource[];
   steps: { label: string; count: number }[]; searched: string[]; remainingToday: number; credit: number | null;
+  /** 오늘 남은 무료 질문 수. 지난 질문에는 없다 */
+  freeQuestions?: number;
   /** 방금 받은 답변을 신고할 때 쓴다. 지난 질문은 PastQuestion의 id를 쓴다 */
   historyId?: string | null;
   /** 비교할 새 지침으로 만든 두 번째 답변. 있으면 둘 중 하나를 고르게 한다(#513). 지난 질문에는 없다 */
@@ -258,7 +260,7 @@ export type MemberCreditHistoryPage = { content: { member: CreditMember; history
 export const getCredit = (page = 0) =>
   MOCK ? mockCredits.getCredit() : request<Credit>("GET", `/api/me/credit?page=${page}`);
 /** 크레딧을 받는 방법마다의 금액. 0이면 지금은 주지 않는다. */
-export type CreditRewards = { daily: number; review: number; like: number; likeDailyLimit: number; examUpload: number; examLike: number; examSale: number };
+export type CreditRewards = { daily: number; examLike: number; examSale: number };
 export const getCreditRewards = () => (MOCK ? mockCredits.getCreditRewards() : request<CreditRewards>("GET", "/api/me/credit/rewards"));
 // 미션(#585). 상태는 서버가 정한다. method, url, endsAt은 이벤트에만 있다.
 export type MissionState = "TODO" | "READY" | "CLAIMED" | "ENDED" | "SOLD_OUT";
@@ -292,6 +294,9 @@ export const saveAdminPopupNotice = (id: string | null, input: PopupNoticeInput)
   MOCK ? mockPopupNotices.saveAdminPopupNotice(id, input)
     : request(id ? "PUT" : "POST", id ? `/api/admin/popup-notices/${id}` : "/api/admin/popup-notices", { ...input, url: input.url ?? "" });
 export const getCreditSummary = () => (MOCK ? mockCredits.getCreditSummary() : request<CreditSummary>("GET", "/api/admin/credits/summary"));
+/** from과 to는 한국 날짜이고 둘 다 들어간다. used에는 회수한 크레딧도 들어 있다. */
+export type CreditStats = { rows: { label: string; given: number; used: number }[]; freeQuestions: number };
+export const getCreditStats = (from: string, to: string) => (MOCK ? mockCredits.getCreditStats() : request<CreditStats>("GET", `/api/admin/credits/stats?from=${from}&to=${to}`));
 export const grantCreditToAll = (amount: number, reason: string) =>
   MOCK ? mockCredits.grantCreditToAll(amount, reason) : request<void>("POST", "/api/admin/credits/grants", { amount, reason });
 export const searchCreditHistories = (query: string, type: CreditHistoryType | null, page: number) =>
@@ -1956,7 +1961,7 @@ export const setMainTimetable = (id: string): Promise<void> => (MOCK ? mock.setM
 export const deleteTimetable = (id: string): Promise<void> => (MOCK ? mock.deleteTimetable(id) : request("DELETE", `/api/me/timetables/${id}`));
 export const startWizard = (term: Term): Promise<WizardStart> =>
   MOCK ? mockWizard.start() : request("GET", `/api/me/timetables/wizard?${new URLSearchParams({ year: String(term.year), termCode: term.code })}`);
-/** 글을 조건으로 바꾼다. AI 질문처럼 크레딧을 쓴다. price는 화면에서 안내한 가격이고, 그사이 바뀌었으면 CREDIT_PRICE_CHANGED다. */
+/** 글을 조건으로 바꾼다. 무료 질문이 남아 있어도 크레딧을 쓴다. price는 화면에서 안내한 가격이고, 그사이 바뀌었으면 CREDIT_PRICE_CHANGED다. */
 export const readWizardWish = (term: Term, text: string, condition: WizardCondition, price: number): Promise<WizardWish> =>
   MOCK ? mockWizard.readWish(condition) : request("POST", "/api/me/timetables/wizard/condition", { year: term.year, termCode: term.code, text, condition, price });
 export const planTimetables = (term: Term, required: string[], optional: string[], condition: WizardCondition): Promise<{ plans: WizardPlan[]; problems: string[] }> =>

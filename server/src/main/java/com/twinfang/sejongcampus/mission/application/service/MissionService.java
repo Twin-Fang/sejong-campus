@@ -21,7 +21,6 @@ import com.twinfang.sejongcampus.mission.infrastructure.repository.MissionReposi
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -153,7 +152,6 @@ public class MissionService {
   private Missions load(Member member) {
     UUID memberId = member.getId();
     LocalDate today = LocalDate.now(SEOUL);
-    OffsetDateTime todayStart = today.atStartOfDay(SEOUL).toOffsetDateTime();
     Set<String> claimed = missionRepository.findClaimedKeys(creditService.missionClaimer(member));
 
     int streakDays = creditService.getStreakDays(member);
@@ -162,10 +160,10 @@ public class MissionService {
     LocalDate cycleStart = today.minusDays(cycleDay - 1L);
     List<Milestone> milestones = new ArrayList<>();
     List<Mission> streak = new ArrayList<>();
-    addMilestone(milestones, streak, 3, SettingDefinition.CREDIT_STREAK_3_AMOUNT, cycleDay, cycleStart, claimed);
-    addMilestone(milestones, streak, 7, SettingDefinition.CREDIT_STREAK_7_AMOUNT, cycleDay, cycleStart, claimed);
-    addMilestone(milestones, streak, 14, SettingDefinition.CREDIT_STREAK_14_AMOUNT, cycleDay, cycleStart, claimed);
-    addMilestone(milestones, streak, 30, SettingDefinition.CREDIT_STREAK_30_AMOUNT, cycleDay, cycleStart, claimed);
+    for (int day = 7; day < STREAK_CYCLE; day += 7) {
+      addMilestone(milestones, streak, day, SettingDefinition.CREDIT_STREAK_7_AMOUNT, cycleDay, cycleStart, claimed);
+    }
+    addMilestone(milestones, streak, STREAK_CYCLE, SettingDefinition.CREDIT_STREAK_30_AMOUNT, cycleDay, cycleStart, claimed);
 
     List<Mission> daily = new ArrayList<>();
     int visitAmount = settingService.getInt(SettingDefinition.CREDIT_DAILY_AMOUNT);
@@ -174,11 +172,6 @@ public class MissionService {
       daily.add(new Mission(new MissionResponse("visit", "오늘 들어오기", "들어오면 저절로 받아요", visitAmount,
           MissionState.CLAIMED, null, null, null), CreditHistoryType.DAILY, null, null));
     }
-    String day = ":" + today;
-    add(daily, "ask", "daily:ask" + day, "AI에게 질문하기", "한 번 물어보면 돼요",
-        SettingDefinition.CREDIT_MISSION_QUESTION_AMOUNT, claimed, () -> missionRepository.askedSince(memberId, todayStart));
-    add(daily, "save", "daily:save" + day, "공지 하나 저장하기", "마음에 드는 공지를 골라요",
-        SettingDefinition.CREDIT_MISSION_SAVE_AMOUNT, claimed, () -> missionRepository.savedSince(memberId, todayStart));
 
     List<Mission> once = new ArrayList<>();
     add(once, "profile", "once:profile", "프로필 채우기", "한 줄 소개나 자기소개를 적어요",

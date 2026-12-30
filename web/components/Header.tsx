@@ -22,7 +22,7 @@ export function Header() {
   const service = serviceOf(current), leave = useLeaveService();
   const places: Tab[] = service?.tabs ?? PLACES, chosen = service && places[serviceTab(service, current, search)];
   const id = me?.id, spent = me?.credit;
-  // 질문하거나 공지를 저장하고 옮겨 오면 받을 수 있는 보상이 바뀐다. 점은 없어도 쓰는 데 지장이 없어 실패하면 그대로 둔다
+  // 미션을 하고 옮겨 오면 받을 수 있는 보상이 바뀐다. 점은 없어도 쓰는 데 지장이 없어 실패하면 그대로 둔다
   useEffect(() => {
     if (id) loadMissions().catch(() => {});
     else setMissionBoard(null);

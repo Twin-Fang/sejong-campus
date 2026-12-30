@@ -96,6 +96,7 @@ class _CreditSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final left = me.remainingToday;
+    final free = me.freeQuestions;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(AppSpace.s20, AppSpace.s8, AppSpace.s20, AppSpace.s32),
       child: Column(
@@ -111,7 +112,7 @@ class _CreditSheet extends StatelessWidget {
           const SizedBox(height: AppSpace.s8),
           Text(
             keepWords(
-              '${left > 0 ? 'AI에게 ${commaText(left)}번 더 물어볼 수 있어요.' : '크레딧이 더 모이면 다시 물어볼 수 있어요.'}\n'
+              '${left > 0 ? 'AI에게 ${commaText(left)}번 더 물어볼 수 있어요.${free > 0 ? ' 오늘 ${commaText(free)}번은 무료예요.' : ''}' : '크레딧이 더 모이면 다시 물어볼 수 있어요.'}\n'
               '${claimable > 0 ? '받을 수 있는 ${commaText(claimable)} 크레딧이 있어요.' : '미션을 하면 크레딧을 더 받아요.'}',
             ),
             textAlign: TextAlign.center,

@@ -23,7 +23,7 @@ abstract interface class TimetableRepository {
   /// 마법사가 미리 고른 필수과목과 추천 과목.
   Future<WizardStart> startWizard(Term term);
 
-  /// 글을 조건으로 바꾼다. AI 질문처럼 크레딧을 쓴다.
+  /// 글을 조건으로 바꾼다. 무료 질문이 남아 있어도 크레딧을 쓴다.
   /// [price]는 화면에서 안내한 가격이다. 그사이 바뀌었으면 CREDIT_PRICE_CHANGED다.
   Future<WizardWish> readWish(Term term, String text, WizardCondition condition, int price);
 

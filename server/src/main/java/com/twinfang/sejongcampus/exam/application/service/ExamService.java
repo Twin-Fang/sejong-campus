@@ -114,7 +114,6 @@ public class ExamService {
     UUID id = examRepository.create(memberId, taken.name(), taken.termName(), request,
         previewMaker.make(first.getFileType(), fileService.load(first)));
     fileService.replace(FilePurpose.EXAM_MATERIAL, id, memberId, request.fileIds());
-    creditService.reward(memberId, CreditHistoryType.EXAM_UPLOAD, uploadRewardKey(request.courseNumber()), taken.name());
     return id;
   }
 

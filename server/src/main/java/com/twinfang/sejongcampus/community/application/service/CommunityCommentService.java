@@ -32,7 +32,7 @@ public class CommunityCommentService {
   private final CommunityCommentRepository commentRepository;
   private final CommunityNotificationRepository notificationRepository;
   private final CommunityRestrictionService restrictionService;
-  private final CommunityLikeReward likeReward;
+  private final CommunityLikeGuard likeGuard;
   private final ApplicationEventPublisher eventPublisher;
 
   @Transactional(readOnly = true)
@@ -79,7 +79,7 @@ public class CommunityCommentService {
 
   public void like(UUID commentId, UUID memberId) {
     requireComment(commentId, memberId);
-    likeReward.give(CommunityTarget.COMMENT, commentId, memberId);
+    likeGuard.requireOthers(CommunityTarget.COMMENT, commentId, memberId);
     commentRepository.like(commentId, memberId);
   }
 

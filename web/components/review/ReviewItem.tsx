@@ -71,7 +71,7 @@ export function ReviewItem({ review, showCourse, onChange }: { review: CourseRev
       <Dialog open={mode === "delete"} onClose={() => setMode(null)} title="강의평을 지울까요?" actions={<>
         <Button onClick={() => setMode(null)}>닫기</Button>
         <Button variant="danger" disabled={busy} onClick={async () => { if (await run(() => deleteCourseReview(review.id), "강의평을 지웠어요")) onChange(); }}>지우기</Button>
-      </>}>쓰면서 받은 크레딧도 돌려줘야 해요. 다시 써도 작성 보상은 받지 못해요.</Dialog>
+      </>}>지우면 되돌릴 수 없어요. 이 강의평으로 받은 크레딧이 있으면 함께 회수해요.</Dialog>
       <Dialog open={mode === "report"} onClose={() => setMode(null)} title="왜 신고해요?" actions={<Button onClick={() => setMode(null)}>닫기</Button>}>
         <span className={r.reasons}>{REASONS.map((reason) => <Button key={reason} disabled={busy} onClick={() => void run(() => reportCourseReview(review.id, reason), "신고했어요. 확인할게요.")}>{reason}</Button>)}</span>
       </Dialog>

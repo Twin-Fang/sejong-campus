@@ -1,7 +1,6 @@
 package com.twinfang.sejongcampus.credit.infrastructure.repository;
 
 import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
-import java.time.OffsetDateTime;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -24,17 +23,6 @@ public class CreditRewardRepository {
         .param("type", type.name())
         .param("amount", amount)
         .update() == 1;
-  }
-
-  public int sumSince(UUID memberId, CreditHistoryType type, OffsetDateTime since) {
-    return jdbcClient.sql("""
-            SELECT coalesce(sum(amount), 0) FROM credit_reward
-            WHERE member_id = :memberId AND type = :type AND created_at >= :since""")
-        .param("memberId", memberId)
-        .param("type", type.name())
-        .param("since", since)
-        .query(Integer.class)
-        .single();
   }
 
   // 회수할 양을 돌려주고 0으로 바꾼다. 줄은 남겨서 다시 받지 못하게 한다

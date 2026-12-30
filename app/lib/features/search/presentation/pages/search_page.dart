@@ -223,7 +223,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                           Text('질문마다 따로 답해요', style: note),
                           // 크레딧이 있으면 위의 동전이 알려 준다
                           if (me != null && me.credit == null)
-                            Text('남은 질문 ${commaText(me.remainingToday)}번', style: note),
+                            Text('남은 질문 ${commaText(me.remainingToday)}번', style: note)
+                          else if (me != null && me.freeQuestions > 0)
+                            Text('오늘 무료 질문 ${commaText(me.freeQuestions)}번 남았어요', style: note),
                         ],
                       ),
                     ),

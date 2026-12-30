@@ -5,6 +5,7 @@ import com.twinfang.sejongcampus.credit.application.dto.request.CreditAdjustRequ
 import com.twinfang.sejongcampus.credit.application.dto.request.CreditGrantRequest;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditMemberResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditResponse;
+import com.twinfang.sejongcampus.credit.application.dto.response.CreditStatsResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.CreditSummaryResponse;
 import com.twinfang.sejongcampus.credit.application.dto.response.MemberCreditHistoryResponse;
 import com.twinfang.sejongcampus.credit.application.service.CreditService;
@@ -12,10 +13,13 @@ import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.web.PagedModel;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -39,6 +43,12 @@ public class AdminCreditController {
   @GetMapping("/summary")
   public CreditSummaryResponse getSummary() {
     return creditService.getSummary();
+  }
+
+  @GetMapping("/stats")
+  public CreditStatsResponse getStats(@RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate from,
+      @RequestParam @DateTimeFormat(iso = ISO.DATE) LocalDate to) {
+    return creditService.getStats(from, to);
   }
 
   @PostMapping("/grants")
