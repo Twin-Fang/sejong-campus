@@ -17,7 +17,7 @@ const CHART_HEIGHT = 220;
 const CHARTS = [["visitors", "접속한 학생", "접속"], ["questions", "AI 질문", "질문"], ["members", "가입", "가입"], ["notices", "게시된 공지", "공지"]] as const;
 const TODOS: [keyof AdminPending, string, string][] = [
   ["inquiries", "문의", "/admin/inquiries"], ["supportReplies", "학생의 새 답장", "/admin/support"], ["communityReports", "커뮤니티 신고", "/admin/reports"], ["chatReports", "채팅 신고", "/admin/reports?kind=CHAT"], ["feedReports", "피드 신고", "/admin/reports?kind=FEED"], ["answerReports", "AI 답변 신고", "/admin/reports?kind=ANSWER"],
-  ["courseReviewReports", "강의평 신고", "/admin/course-reviews"], ["examReports", "족보 신고", "/admin/exams"], ["profileReports", "프로필 신고", "/admin/profiles"],
+  ["courseReviewReports", "강의평 신고", "/admin/course-reviews"], ["examReports", "족보 신고", "/admin/exams"], ["examRefunds", "족보 환불 요청", "/admin/exams?tab=refunds"], ["profileReports", "프로필 신고", "/admin/profiles"],
   ["officialReports", "공식 계정 신고", "/admin/accounts"], ["clubApplications", "동아리 운영진 신청", "/admin/clubs"], ["clubLeaderMessages", "동아리 회장단의 새 메시지", "/admin/club-leaders?tab=rooms"], ["showcaseApplications", "세종 앱 모음 신청", "/admin/services"], ["emoticonApplications", "이모티콘 신청", "/admin/emoticons"],
   ["studentNewsApplications", "학생 소식 신청", "/admin/student-news"], ["studentNewsReports", "학생 소식 신고", "/admin/reports?kind=STUDENT_NEWS"], ["gameReports", "미니게임 신고", "/admin/games"], ["quizReports", "퀴즈 신고", "/admin/quizzes"], ["shopReports", "학교 주변 신고", "/admin/shops?tab=reports"], ["noticeReviews", "의심 공지", "/admin/notices"], ["eventsWithoutBuilding", "건물이 없는 행사", "/admin/campus"],
 ];

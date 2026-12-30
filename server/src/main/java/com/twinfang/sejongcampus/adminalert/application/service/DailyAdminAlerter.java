@@ -62,7 +62,7 @@ class DailyAdminAlerter {
     return Stream.of(new Pending("문의", it.inquiries()), new Pending("커뮤니티 신고", it.communityReports()),
         new Pending("채팅 신고", it.chatReports()), new Pending("피드 신고", it.feedReports()),
         new Pending("AI 답변 신고", it.answerReports()), new Pending("강의평 신고", it.courseReviewReports()),
-        new Pending("족보 신고", it.examReports()), new Pending("프로필 신고", it.profileReports()),
+        new Pending("족보 신고", it.examReports()), new Pending("족보 환불 요청", it.examRefunds()), new Pending("프로필 신고", it.profileReports()),
         new Pending("의심 공지", it.noticeReviews()), new Pending("동아리 운영진 신청", it.clubApplications()),
         new Pending("동아리 회장단의 새 메시지", it.clubLeaderMessages()), new Pending("학생의 새 답장", it.supportReplies()),
         new Pending("세종 앱 모음 신청", it.showcaseApplications()), new Pending("이모티콘 신청", it.emoticonApplications()),

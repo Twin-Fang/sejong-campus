@@ -46,7 +46,7 @@ export function MemberCredit({ member }: { member: CreditMember }) {
   return (
     <section className={s.member} aria-labelledby="credit-member">
       <h2 id="credit-member">{member.name}{member.major ? ` · ${member.major}` : ""}</h2>
-      <p className={s.balance}><strong>{number(credit.balance)}</strong> 크레딧<small>받은 크레딧 {number(credit.earned)} · 산 크레딧 {number(credit.paid)}</small></p>
+      <p className={s.balance}><strong>{number(credit.balance)}</strong> 크레딧<small>받은 크레딧 {number(credit.earned)} · 산 크레딧 {number(credit.paid)}{credit.examDebt ? ` · 다음 족보 판매에서 뺄 크레딧 ${number(credit.examDebt)}` : ""}</small></p>
       <form className={s.adjust} onSubmit={(e) => void submit(e)}>
         <SegmentedControl aria-label="지급하거나 회수하기" value={kind} onChange={setKind} data={[{ value: "give", label: "지급" }, { value: "take", label: "회수" }]} />
         <NumberInput label="크레딧" value={amount} onChange={setAmount} min={1} max={100_000} allowDecimal={false} allowNegative={false} required />

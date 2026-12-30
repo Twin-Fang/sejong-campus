@@ -16,6 +16,7 @@ import com.twinfang.sejongcampus.credit.application.dto.response.CreditSummaryRe
 import com.twinfang.sejongcampus.credit.application.dto.response.MemberCreditHistoryResponse;
 import com.twinfang.sejongcampus.credit.core.CreditHistoryType;
 import com.twinfang.sejongcampus.credit.core.ExamPayment;
+import com.twinfang.sejongcampus.credit.core.ExamTakeBack;
 import com.twinfang.sejongcampus.credit.core.CreditStatus;
 import com.twinfang.sejongcampus.credit.core.QuestionPayment;
 import com.twinfang.sejongcampus.credit.infrastructure.entity.CreditHistory;
@@ -24,6 +25,7 @@ import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditHistoryR
 import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditHistoryRepository;
 import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditRewardRepository;
 import com.twinfang.sejongcampus.credit.infrastructure.repository.CreditWalletRepository;
+import com.twinfang.sejongcampus.credit.infrastructure.repository.ExamDebtRepository;
 import com.twinfang.sejongcampus.credit.infrastructure.repository.FreeQuestionRepository;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.MemberRepository;
@@ -61,11 +63,13 @@ public class CreditService {
   private static final int PAGE_SIZE = 20;
   // 통계에서 AI 질문과 나눠 센다
   private static final String WIZARD_REASON = "시간표 마법사";
+  private static final String DEBT_REASON = "지난번에 회수하지 못한 크레딧";
 
   private final CreditWalletRepository creditWalletRepository;
   private final CreditHistoryRepository creditHistoryRepository;
   private final CreditRewardRepository creditRewardRepository;
   private final FreeQuestionRepository freeQuestionRepository;
+  private final ExamDebtRepository examDebtRepository;
   private final MemberRepository memberRepository;
   private final SettingService settingService;
   private final SecretKey jwtSecretKey;
@@ -77,7 +81,7 @@ public class CreditService {
   public CreditResponse getCredit(UUID memberId, int page) {
     Member member = memberRepository.findById(memberId)
         .orElseThrow(() -> new CustomException(ErrorCode.UNAUTHORIZED));
-    return toResponse(open(member), page, false);
+    return toResponse(open(member), member, page, false);
   }
 
   public CreditRewardResponse getRewards() {
@@ -181,7 +185,8 @@ public class CreditService {
 
   @Transactional
   public CreditResponse getMemberCredit(UUID memberId, int page) {
-    return toResponse(open(findMember(memberId)), page, true);
+    Member member = findMember(memberId);
+    return toResponse(open(member), member, page, true);
   }
 
   @Transactional(readOnly = true)
@@ -229,7 +234,7 @@ public class CreditService {
     }
     adminActionRepository.insert(handledBy, request.amount() > 0 ? AdminActionType.CREDIT_GIVE : AdminActionType.CREDIT_TAKE,
         member.getStudentId(), "%d 크레딧 · %s".formatted(Math.abs(request.amount()), request.reason().strip()));
-    return toResponse(wallet, 0, true);
+    return toResponse(wallet, member, 0, true);
   }
 
   // 같은 key로는 한 번만 준다. 받을 수 없으면 조용히 넘어간다
@@ -297,27 +302,46 @@ public class CreditService {
     CreditHistory payment = spend(wallets.get(buyerId), CreditHistoryType.EXAM_PURCHASE, price, courseName, null);
     if (sellerAmount > 0) {
       earn(wallets.get(sellerId), CreditHistoryType.EXAM_SALE, sellerAmount, courseName, null);
+      takeDebt(wallets.get(sellerId), sellerAmount);
     }
     return new ExamPayment(buyerId, -payment.getPaidAmount(), -payment.getEarnedAmount(), sellerAmount);
   }
 
-  // 구매자에게는 낸 그대로 돌려주고, 판매자에게서는 받은 크레딧이 남은 만큼만 회수한다. 산 크레딧은 건드리지 않는다
+  // 판매 크레딧을 준 바로 뒤에, 회수하지 못했던 양을 그 안에서 뺀다
+  private void takeDebt(CreditWallet seller, int sellerAmount) {
+    String studentHash = examDebtHash(findMember(seller.getMemberId()));
+    int debt = examDebtRepository.find(studentHash);
+    int amount = Math.min(debt, sellerAmount);
+    if (amount > 0) {
+      examDebtRepository.save(studentHash, debt - amount);
+      change(seller, CreditHistoryType.EXAM_TAKE_BACK, 0, -amount, DEBT_REASON, null);
+    }
+  }
+
+  // 구매자에게는 낸 그대로 돌려주고, 판매자에게서는 받은 크레딧에서 회수한다. 산 크레딧은 건드리지 않고, 모자란 양은 다음 판매 크레딧에서 뺀다
   // 그 자료로 받은 좋아요 보상도 함께 회수하고, uploadRewardKey가 있으면 올리기 보상도 회수한다
   @Transactional
-  public void refundExam(UUID sellerId, List<ExamPayment> payments, String courseName, String likeRewardPrefix, String uploadRewardKey) {
+  public ExamTakeBack refundExam(UUID sellerId, List<ExamPayment> payments, String courseName, String likeRewardPrefix, String uploadRewardKey) {
     Map<UUID, CreditWallet> wallets = openAll(
         Stream.concat(payments.stream().map(ExamPayment::buyerId), Stream.ofNullable(sellerId)));
     payments.forEach(payment -> change(wallets.get(payment.buyerId()), CreditHistoryType.EXAM_REFUND,
         payment.paid(), payment.earned(), courseName, null));
-    if (sellerId != null) {
-      CreditWallet seller = wallets.get(sellerId);
-      int uploadReward = uploadRewardKey == null ? 0 : creditRewardRepository.cancel(sellerId, uploadRewardKey);
-      int likeReward = creditRewardRepository.cancelAll(sellerId, likeRewardPrefix);
-      int amount = Math.min(payments.stream().mapToInt(ExamPayment::sellerAmount).sum() + uploadReward + likeReward, seller.getEarned());
-      if (amount > 0) {
-        change(seller, CreditHistoryType.EXAM_TAKE_BACK, 0, -amount, courseName, null);
-      }
+    if (sellerId == null) {
+      return new ExamTakeBack(0, 0);
     }
+    CreditWallet seller = wallets.get(sellerId);
+    int uploadReward = uploadRewardKey == null ? 0 : creditRewardRepository.cancel(sellerId, uploadRewardKey);
+    int likeReward = creditRewardRepository.cancelAll(sellerId, likeRewardPrefix);
+    int amount = payments.stream().mapToInt(ExamPayment::sellerAmount).sum() + uploadReward + likeReward;
+    int taken = Math.min(amount, seller.getEarned());
+    if (taken > 0) {
+      change(seller, CreditHistoryType.EXAM_TAKE_BACK, 0, -taken, courseName, null);
+    }
+    if (amount > taken) {
+      String studentHash = examDebtHash(findMember(sellerId));
+      examDebtRepository.save(studentHash, examDebtRepository.find(studentHash) + amount - taken);
+    }
+    return new ExamTakeBack(taken, amount - taken);
   }
 
   private Map<UUID, CreditWallet> openAll(Stream<UUID> memberIds) {
@@ -395,13 +419,17 @@ public class CreditService {
     return hash("free-question:", member);
   }
 
+  private String examDebtHash(Member member) {
+    return hash("exam-debt:", member);
+  }
+
   private Member findMember(UUID memberId) {
     return memberRepository.findById(memberId)
         .orElseThrow(() -> new CustomException(ErrorCode.RESOURCE_NOT_FOUND));
   }
 
-  private CreditResponse toResponse(CreditWallet wallet, int page, boolean forAdmin) {
-    return CreditResponse.of(wallet, creditHistoryRepository.findByMemberIdOrderByCreatedAtDescIdDesc(
+  private CreditResponse toResponse(CreditWallet wallet, Member member, int page, boolean forAdmin) {
+    return CreditResponse.of(wallet, examDebtRepository.find(examDebtHash(member)), creditHistoryRepository.findByMemberIdOrderByCreatedAtDescIdDesc(
         wallet.getMemberId(), PageRequest.of(page, PAGE_SIZE)), forAdmin);
   }
 

@@ -24,8 +24,9 @@ import '../../../auth/presentation/providers/me_provider.dart';
 import '../../domain/entities/exam.dart';
 import '../../exam_providers.dart';
 import '../providers/exam_data_providers.dart';
+import '../widgets/exam_refund_sheet.dart';
 
-const _reasons = ['시험과 상관없는 자료예요', '파일이 열리지 않아요', '저작권에 문제가 있어요', '개인정보가 있어요'];
+const _reasons = ['시험과 상관없는 자료예요', '파일이 열리지 않아요', '내용이 부실해요', '저작권에 문제가 있어요', '개인정보가 있어요'];
 const _filePath = 'M14 3H6v18h12V7zM14 3v4h4';
 const _previewHeight = 360.0;
 const _previewBlur = 6.0;
@@ -67,7 +68,8 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
     final ok = await showConfirmDialog(
       context,
       title: '이 자료를 살까요?',
-      message: '${commaText(detail.price)}크레딧을 써요. 산 뒤에는 마음이 바뀌어도 돌려받을 수 없어요.',
+      message:
+          '${commaText(detail.price)}크레딧을 써요. ${detail.refundRequestDays > 0 ? '파일이 열리지 않거나 설명과 다르면 ${detail.refundRequestDays}일 안에 환불을 요청할 수 있어요.' : '산 뒤에는 마음이 바뀌어도 돌려받을 수 없어요.'}',
       confirmLabel: '사기',
     );
     if (!ok || !mounted) return;
@@ -94,6 +96,15 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
     );
     if (reason == null || !mounted) return;
     await _run(() => ref.read(examRepositoryProvider).report(widget.id, reason), '신고했어요. 확인할게요.');
+  }
+
+  Future<void> _requestRefund() async {
+    final request = await showAppBottomSheet<ExamRefundRequest>(context, builder: (_) => const ExamRefundSheet());
+    if (request == null || !mounted) return;
+    await _run(
+      () => ref.read(examRepositoryProvider).requestRefund(widget.id, request.reason, request.detail),
+      '환불을 요청했어요. 확인할게요.',
+    );
   }
 
   /// 사진은 앱에서 크게 보고, PDF는 기기에 저장해서 연다.
@@ -169,6 +180,11 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
                   style: textTheme.bodyMedium?.copyWith(color: colors.fgCritical),
                 ),
               ],
+              if (detail.refundStatus case final status?) ...[
+                const SizedBox(height: AppSpace.s12),
+                Text(status.label, style: textTheme.bodyLarge),
+                Text(status.note, style: textTheme.bodyMedium),
+              ],
               const SizedBox(height: AppSpace.s20),
               Text(detail.description, style: textTheme.bodyLarge),
               if (!detail.readable && detail.hasPreview) ...[
@@ -210,6 +226,13 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
                           exam.onSale ? '판매를 멈췄어요. 이미 산 학생은 계속 받을 수 있어요.' : '다시 팔아요',
                         ),
                 ),
+              if (detail.refundUntil case final until?) ...[
+                const SizedBox(height: AppSpace.s20),
+                Text('${_deadline(until)}까지 환불을 요청할 수 있어요.', textAlign: TextAlign.center, style: textTheme.bodyMedium),
+                Center(
+                  child: AppLinkButton(label: '환불 요청하기', onPressed: _busy ? null : _requestRefund),
+                ),
+              ],
               if (!detail.mine)
                 Center(
                   child: AppLinkButton(label: '신고하기', onPressed: _busy ? null : _report),
@@ -217,13 +240,18 @@ class _ExamDetailPageState extends ConsumerState<ExamDetailPage> {
             ],
           ),
         ),
-        if (!detail.readable)
+        if (!detail.readable && exam.onSale)
           Padding(
             padding: const EdgeInsets.all(AppSpace.s20),
             child: AppButton(label: '${commaText(detail.price)}크레딧으로 사기', onPressed: _busy ? null : () => _buy(detail)),
           ),
       ],
     );
+  }
+
+  String _deadline(DateTime until) {
+    final at = until.toUtc().add(const Duration(hours: 9));
+    return '${at.month}월 ${at.day}일 ${'${at.hour}'.padLeft(2, '0')}:${'${at.minute}'.padLeft(2, '0')}';
   }
 
   Widget _ratingButton(String id, ExamRating rating, String label, {required bool on, required int count}) => AppButton(

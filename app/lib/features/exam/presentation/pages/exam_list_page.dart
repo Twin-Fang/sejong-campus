@@ -68,6 +68,8 @@ class _ExamListPageState extends ConsumerState<ExamListPage> {
   }
 
   String _noteOf(Exam exam) {
+    final refund = exam.refundStatus;
+    if (_filter.view == ExamView.refund && refund != null) return refund.label;
     if (exam.hidden) return '확인하고 있어요';
     if (_filter.view == ExamView.mine && !exam.onSale) return '판매를 멈췄어요';
     return '${exam.salesCount}명이 샀어요 · 좋아요 ${exam.likeCount} · 싫어요 ${exam.dislikeCount}';
