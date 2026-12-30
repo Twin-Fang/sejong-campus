@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-29T21:22:51Z",
-    "currentVersion": "0.86.0",
+    "lastUpdated": "2026-12-30T01:53:25Z",
+    "currentVersion": "0.87.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,33 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 102
+    "totalReleases": 103
   },
   "releases": [
+    {
+      "version": "0.87.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-30",
+      "pr_number": 1239,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **개선**\n  * 처음 시작하는 화면을 더 짧고 보기 쉽게 바꿨어요\n  * 개인정보 동의 내용은 \"자세히\"에서 한눈에 볼 수 있어요\n  * 학교 연결과 성적 받기 화면의 안내를 간단하게 줄였어요",
+      "parsed_changes": {
+        "개선": {
+          "title": "개선",
+          "items": [
+            "처음 시작하는 화면을 더 짧고 보기 쉽게 바꿨어요",
+            "개인정보 동의 내용은 \"자세히\"에서 한눈에 볼 수 있어요",
+            "학교 연결과 성적 받기 화면의 안내를 간단하게 줄였어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.86.0",
       "project_type": "react",
