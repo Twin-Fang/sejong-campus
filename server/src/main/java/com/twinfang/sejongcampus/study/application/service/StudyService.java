@@ -2,6 +2,8 @@ package com.twinfang.sejongcampus.study.application.service;
 
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
+import com.twinfang.sejongcampus.study.application.dto.response.StudyGroupRankingResponse;
+import com.twinfang.sejongcampus.study.application.dto.response.StudyGroupRankingResponse.Group;
 import com.twinfang.sejongcampus.study.application.dto.response.StudyRankingResponse;
 import com.twinfang.sejongcampus.study.application.dto.response.StudyRecordsResponse;
 import com.twinfang.sejongcampus.study.application.dto.response.StudyRecordsResponse.Day;
@@ -9,6 +11,7 @@ import com.twinfang.sejongcampus.study.application.dto.response.StudySessionResp
 import com.twinfang.sejongcampus.study.application.dto.response.StudyStatusResponse;
 import com.twinfang.sejongcampus.study.application.dto.response.StudyStatusResponse.Running;
 import com.twinfang.sejongcampus.study.core.StudyDay;
+import com.twinfang.sejongcampus.study.core.StudyGroupBy;
 import com.twinfang.sejongcampus.study.core.StudyPeriod;
 import com.twinfang.sejongcampus.study.core.StudyRankingScope;
 import com.twinfang.sejongcampus.study.infrastructure.repository.StudyRankingRepository;
@@ -37,6 +40,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class StudyService {
 
   private static final int RANKING_SIZE = 100;
+  // 한두 명의 시간이 학과나 학년의 순위가 되지 않게 한다
+  private static final int GROUP_REQUIRED_COUNT = 3;
   private static final int MAX_YEAR = 9999;
 
   private final StudySessionRepository sessionRepository;
@@ -89,11 +94,20 @@ public class StudyService {
   @Transactional(readOnly = true)
   public StudyRankingResponse getRanking(UUID memberId, StudyPeriod period, StudyRankingScope scope) {
     Participation mine = rankingRepository.findParticipation(memberId);
-    Instant from = StudyDay.startOf(period.firstDay(StudyDay.at(mine.now())));
+    Instant from = startOf(period, mine);
     List<Ranked> ranking = mine.joined() ? rankingRepository.findRanking(memberId, scope, from, RANKING_SIZE) : List.of();
-    return new StudyRankingResponse(mine.joined(), mine.excluded(), mine.now(), from,
+    return new StudyRankingResponse(mine.joined(), mine.excluded(), mine.now(), from, mine.major(), mine.grade(),
         ranking.stream().filter(it -> it.position() <= RANKING_SIZE).map(Ranked::entry).toList(),
         ranking.stream().map(Ranked::entry).filter(StudyRankingResponse.Entry::mine).findFirst().orElse(null));
+  }
+
+  @Transactional(readOnly = true)
+  public StudyGroupRankingResponse getGroupRanking(UUID memberId, StudyPeriod period, StudyGroupBy by) {
+    Participation me = rankingRepository.findParticipation(memberId);
+    Instant from = startOf(period, me);
+    List<Group> groups = me.joined() ? rankingRepository.findGroupRanking(memberId, by, from, GROUP_REQUIRED_COUNT) : List.of();
+    return new StudyGroupRankingResponse(me.joined(), me.excluded(), me.now(), from, GROUP_REQUIRED_COUNT,
+        groups.stream().filter(it -> it.rank() != null).toList(), me.joined() ? findMine(groups, by == StudyGroupBy.MAJOR ? me.major() : me.grade()) : null);
   }
 
   public void joinRanking(UUID memberId) {
@@ -102,6 +116,15 @@ public class StudyService {
 
   public void leaveRanking(UUID memberId) {
     rankingRepository.leave(memberId);
+  }
+
+  // 내 묶음에서 아무도 공부하지 않았으면 0명으로 준다
+  private Group findMine(List<Group> groups, String name) {
+    return groups.stream().filter(Group::mine).findFirst().orElse(name == null ? null : new Group(null, name, 0, 0, true));
+  }
+
+  private Instant startOf(StudyPeriod period, Participation participation) {
+    return StudyDay.startOf(period.firstDay(StudyDay.at(participation.now())));
   }
 
   private StudyStatusResponse findStatus(UUID memberId) {

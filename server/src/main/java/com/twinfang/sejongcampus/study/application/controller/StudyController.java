@@ -1,10 +1,12 @@
 package com.twinfang.sejongcampus.study.application.controller;
 
+import com.twinfang.sejongcampus.study.application.dto.response.StudyGroupRankingResponse;
 import com.twinfang.sejongcampus.study.application.dto.response.StudyRankingResponse;
 import com.twinfang.sejongcampus.study.application.dto.response.StudyRecordsResponse;
 import com.twinfang.sejongcampus.study.application.dto.response.StudySessionResponse;
 import com.twinfang.sejongcampus.study.application.dto.response.StudyStatusResponse;
 import com.twinfang.sejongcampus.study.application.service.StudyService;
+import com.twinfang.sejongcampus.study.core.StudyGroupBy;
 import com.twinfang.sejongcampus.study.core.StudyPeriod;
 import com.twinfang.sejongcampus.study.core.StudyRankingScope;
 import java.time.YearMonth;
@@ -60,6 +62,13 @@ public class StudyController {
   public StudyRankingResponse getRanking(@RequestParam(defaultValue = "DAY") StudyPeriod period,
       @RequestParam(defaultValue = "FRIEND") StudyRankingScope scope, @AuthenticationPrincipal Jwt jwt) {
     return studyService.getRanking(memberId(jwt), period, scope);
+  }
+
+  /** 학과끼리, 학년끼리의 순위 */
+  @GetMapping("/ranking/groups")
+  public StudyGroupRankingResponse getGroupRanking(@RequestParam(defaultValue = "DAY") StudyPeriod period,
+      @RequestParam(defaultValue = "MAJOR") StudyGroupBy by, @AuthenticationPrincipal Jwt jwt) {
+    return studyService.getGroupRanking(memberId(jwt), period, by);
   }
 
   @PutMapping("/ranking")

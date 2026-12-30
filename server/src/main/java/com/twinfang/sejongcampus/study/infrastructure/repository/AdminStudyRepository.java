@@ -29,7 +29,7 @@ public class AdminStudyRepository {
 
   private final JdbcClient jdbcClient;
 
-  public record Target(UUID memberId, String studentId, Instant startedAt) {
+  public record Target(String studentId, Instant startedAt) {
   }
 
   /** query는 학번이나 이름의 앞부분이다. 최근에 공부한 학생부터 준다 */
@@ -55,7 +55,7 @@ public class AdminStudyRepository {
   }
 
   public Optional<Target> findSession(UUID id) {
-    return jdbcClient.sql("SELECT s.member_id, m.student_id, s.started_at FROM study_session s JOIN member m ON m.id = s.member_id WHERE s.id = :id")
+    return jdbcClient.sql("SELECT m.student_id, s.started_at FROM study_session s JOIN member m ON m.id = s.member_id WHERE s.id = :id")
         .param("id", id).query(Target.class).optional();
   }
 
