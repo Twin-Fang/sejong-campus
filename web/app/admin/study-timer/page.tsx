@@ -2,7 +2,7 @@
 
 import { Button, Paper, SegmentedControl, Table, TextInput } from "@mantine/core";
 import { useCallback, useState } from "react";
-import { excludeFromStudyRanking, getAdminStudyMembers, getAdminStudySessions, getStudyActions, includeInStudyRanking, removeStudySession, restoreStudySession, type AdminStudyMember } from "@/lib/api";
+import { excludeFromStudyRanking, getAdminStudyMembers, getAdminStudySessions, getStudyActions, includeInStudyRanking, removeStudySession, restoreStudySession, type AdminStudyMember, type StudyEndReason } from "@/lib/api";
 import { studyTime } from "@/lib/studyTimer";
 import { ActionTable } from "../actions/ActionTable";
 import { useAct } from "../clubs/useAct";
@@ -13,6 +13,7 @@ import { ReasonModal } from "../quizzes/parts";
 import { useLoad } from "../useLoad";
 
 const Head = ({ names }: { names: string[] }) => <Table.Thead><Table.Tr>{names.map((it) => <Table.Th key={it}>{it}</Table.Th>)}</Table.Tr></Table.Thead>;
+const ENDED: Record<StudyEndReason, string> = { STOP: "직접 끝냄", LIMIT: "답이 없어 끝남", LEFT: "앱을 나가서 끝남", ADMIN: "관리자가 끝냄" };
 const studentOf = ({ studentId, name }: AdminStudyMember) => `${studentId} ${name}`;
 
 /** 학생 한 명의 공부 기록 */
@@ -33,7 +34,7 @@ function Sessions({ member, onChanged }: { member: AdminStudyMember; onChanged: 
                   <Table.Tbody>
                     {rows.map((it) => (
                       <Table.Tr key={it.id}>
-                        <Table.Td>{fullTime(it.startedAt)}</Table.Td><Table.Td>{it.endedAt ? fullTime(it.endedAt) : "–"}</Table.Td><Table.Td>{studyTime(it.seconds)}</Table.Td><Table.Td>{it.removedAt ? `${fullTime(it.removedAt)}에 지움` : it.endedAt ? "끝남" : "공부 중"}</Table.Td>
+                        <Table.Td>{fullTime(it.startedAt)}</Table.Td><Table.Td>{it.endedAt ? fullTime(it.endedAt) : "–"}</Table.Td><Table.Td>{studyTime(it.seconds)}</Table.Td><Table.Td>{it.removedAt ? `${fullTime(it.removedAt)}에 지움` : it.endReason ? ENDED[it.endReason] : "공부 중"}</Table.Td>
                         <Table.Td ta="right">{it.removedAt ? <Button variant="default" size="xs" disabled={busy} onClick={() => void run(() => restoreStudySession(it.id), "기록을 되돌렸어요")}>되돌리기</Button> : <Button variant="default" size="xs" disabled={busy} onClick={() => setRemoving(it.id)}>기록 지우기</Button>}</Table.Td>
                       </Table.Tr>
                     ))}

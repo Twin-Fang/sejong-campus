@@ -1,5 +1,7 @@
 package com.twinfang.sejongcampus.study.application.controller;
 
+import com.twinfang.sejongcampus.study.application.dto.request.StudyLeaveRequest;
+import com.twinfang.sejongcampus.study.application.dto.request.StudyReturnRequest;
 import com.twinfang.sejongcampus.study.application.dto.response.StudyGroupRankingResponse;
 import com.twinfang.sejongcampus.study.application.dto.response.StudyRankingResponse;
 import com.twinfang.sejongcampus.study.application.dto.response.StudyRecordsResponse;
@@ -9,6 +11,7 @@ import com.twinfang.sejongcampus.study.application.service.StudyService;
 import com.twinfang.sejongcampus.study.core.StudyGroupBy;
 import com.twinfang.sejongcampus.study.core.StudyPeriod;
 import com.twinfang.sejongcampus.study.core.StudyRankingScope;
+import jakarta.validation.Valid;
 import java.time.YearMonth;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -46,6 +50,16 @@ public class StudyController {
   @PostMapping("/sessions/{id}/continue")
   public StudyStatusResponse confirm(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
     return studyService.confirm(memberId(jwt), id);
+  }
+
+  @PostMapping("/sessions/{id}/leave")
+  public StudyStatusResponse leave(@PathVariable UUID id, @Valid @RequestBody StudyLeaveRequest request, @AuthenticationPrincipal Jwt jwt) {
+    return studyService.leave(memberId(jwt), id, request);
+  }
+
+  @PostMapping("/sessions/{id}/return")
+  public StudyStatusResponse comeBack(@PathVariable UUID id, @Valid @RequestBody StudyReturnRequest request, @AuthenticationPrincipal Jwt jwt) {
+    return studyService.comeBack(memberId(jwt), id, request);
   }
 
   @PostMapping("/sessions/{id}/stop")

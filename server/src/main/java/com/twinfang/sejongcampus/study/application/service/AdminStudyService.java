@@ -7,8 +7,9 @@ import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
 import com.twinfang.sejongcampus.study.application.dto.response.AdminStudyMemberResponse;
 import com.twinfang.sejongcampus.study.application.dto.response.AdminStudySessionResponse;
-import com.twinfang.sejongcampus.study.infrastructure.repository.AdminStudyRepository;
+import com.twinfang.sejongcampus.study.core.StudyEndReason;
 import com.twinfang.sejongcampus.study.infrastructure.repository.AdminStudyRepository.Target;
+import com.twinfang.sejongcampus.study.infrastructure.repository.AdminStudyRepository;
 import com.twinfang.sejongcampus.study.infrastructure.repository.StudySessionRepository;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -47,7 +48,7 @@ public class AdminStudyService {
   /** 도는 중이면 끝내고 지워서 학생이 새로 시작할 수 있게 한다 */
   public void remove(UUID id, String reason, String admin) {
     Target target = findSession(id);
-    sessionRepository.end(id);
+    sessionRepository.end(id, StudyEndReason.ADMIN);
     if (adminStudyRepository.changeRemoved(id, true)) {
       adminActionRepository.insert(admin, AdminActionType.STUDY_REMOVE, target.studentId(), describe(target) + ": " + reason, id);
     }

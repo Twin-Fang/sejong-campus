@@ -2,24 +2,28 @@ package com.twinfang.sejongcampus.study.application.service;
 
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
-import com.twinfang.sejongcampus.study.application.dto.response.StudyGroupRankingResponse;
+import com.twinfang.sejongcampus.study.application.dto.request.StudyLeaveRequest;
+import com.twinfang.sejongcampus.study.application.dto.request.StudyReturnRequest;
 import com.twinfang.sejongcampus.study.application.dto.response.StudyGroupRankingResponse.Group;
+import com.twinfang.sejongcampus.study.application.dto.response.StudyGroupRankingResponse;
 import com.twinfang.sejongcampus.study.application.dto.response.StudyRankingResponse;
-import com.twinfang.sejongcampus.study.application.dto.response.StudyRecordsResponse;
 import com.twinfang.sejongcampus.study.application.dto.response.StudyRecordsResponse.Day;
+import com.twinfang.sejongcampus.study.application.dto.response.StudyRecordsResponse;
 import com.twinfang.sejongcampus.study.application.dto.response.StudySessionResponse;
-import com.twinfang.sejongcampus.study.application.dto.response.StudyStatusResponse;
+import com.twinfang.sejongcampus.study.application.dto.response.StudyStatusResponse.Left;
 import com.twinfang.sejongcampus.study.application.dto.response.StudyStatusResponse.Running;
+import com.twinfang.sejongcampus.study.application.dto.response.StudyStatusResponse;
 import com.twinfang.sejongcampus.study.core.StudyDay;
+import com.twinfang.sejongcampus.study.core.StudyEndReason;
 import com.twinfang.sejongcampus.study.core.StudyGroupBy;
 import com.twinfang.sejongcampus.study.core.StudyPeriod;
 import com.twinfang.sejongcampus.study.core.StudyRankingScope;
-import com.twinfang.sejongcampus.study.infrastructure.repository.StudyRankingRepository;
 import com.twinfang.sejongcampus.study.infrastructure.repository.StudyRankingRepository.Participation;
 import com.twinfang.sejongcampus.study.infrastructure.repository.StudyRankingRepository.Ranked;
-import com.twinfang.sejongcampus.study.infrastructure.repository.StudySessionRepository;
+import com.twinfang.sejongcampus.study.infrastructure.repository.StudyRankingRepository;
 import com.twinfang.sejongcampus.study.infrastructure.repository.StudySessionRepository.Current;
 import com.twinfang.sejongcampus.study.infrastructure.repository.StudySessionRepository.Session;
+import com.twinfang.sejongcampus.study.infrastructure.repository.StudySessionRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -67,10 +71,24 @@ public class StudyService {
     return findStatus(memberId);
   }
 
+  /** 앱을 나갔다. 10초 안에 돌아오지 않으면 나간 때에서 끝난다 */
+  public StudyStatusResponse leave(UUID memberId, UUID id, StudyLeaveRequest request) {
+    findSession(memberId, id);
+    sessionRepository.leave(id, memberId, request.leaveNo(), request.secondsAgo());
+    return findStatus(memberId);
+  }
+
+  /** 10초 안에 돌아왔다 */
+  public StudyStatusResponse comeBack(UUID memberId, UUID id, StudyReturnRequest request) {
+    findSession(memberId, id);
+    sessionRepository.comeBack(id, memberId, request.leaveNo());
+    return findStatus(memberId);
+  }
+
   /** 이미 끝난 기록이면 그대로 준다 */
   public StudySessionResponse stop(UUID memberId, UUID id) {
     findSession(memberId, id);
-    sessionRepository.end(id);
+    sessionRepository.end(id, StudyEndReason.STOP);
     return toResponse(findSession(memberId, id));
   }
 
@@ -131,7 +149,13 @@ public class StudyService {
     Current current = sessionRepository.findCurrent(memberId);
     LocalDate today = StudyDay.at(current.now());
     Running running = current.id() == null ? null : new Running(current.id(), current.startedAt(), current.limitAt());
-    return new StudyStatusResponse(current.now(), running, sessionRepository.sumSince(memberId, StudyDay.startOf(today)), today);
+    return new StudyStatusResponse(current.now(), running, sessionRepository.sumSince(memberId, StudyDay.startOf(today)), today, findLeft(memberId, today));
+  }
+
+  private Left findLeft(UUID memberId, LocalDate today) {
+    return sessionRepository.findLast(memberId)
+        .filter(it -> it.endReason() == StudyEndReason.LEFT && !it.endedAt().isBefore(StudyDay.startOf(today)))
+        .map(it -> new Left(it.endedAt(), secondsOf(it))).orElse(null);
   }
 
   private Session findSession(UUID memberId, UUID id) {
@@ -152,7 +176,11 @@ public class StudyService {
   }
 
   private StudySessionResponse toResponse(Session session) {
-    return new StudySessionResponse(session.id(), session.startedAt(), session.endedAt(),
-        Duration.between(session.startedAt(), session.countedUntil()).toSeconds(), StudyDay.at(session.startedAt()));
+    return new StudySessionResponse(session.id(), session.startedAt(), session.endedAt(), session.endReason(), secondsOf(session),
+        StudyDay.at(session.startedAt()));
+  }
+
+  private long secondsOf(Session session) {
+    return Duration.between(session.startedAt(), session.countedUntil()).toSeconds();
   }
 }

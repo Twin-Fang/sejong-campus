@@ -2,6 +2,7 @@ package com.twinfang.sejongcampus.study.infrastructure.repository;
 
 import static com.twinfang.sejongcampus.study.infrastructure.repository.StudySql.COUNTED_UNTIL;
 import static com.twinfang.sejongcampus.study.infrastructure.repository.StudySql.ENDED_AT;
+import static com.twinfang.sejongcampus.study.infrastructure.repository.StudySql.END_REASON;
 import static com.twinfang.sejongcampus.study.infrastructure.repository.StudySql.RUNNING;
 
 import com.twinfang.sejongcampus.study.application.dto.response.AdminStudyMemberResponse;
@@ -53,7 +54,7 @@ public class AdminStudyRepository {
 
   public Page<AdminStudySessionResponse> findSessions(UUID memberId, Pageable pageable) {
     List<AdminStudySessionResponse> found = jdbcClient.sql("SELECT s.id, s.started_at, " + ENDED_AT + " AS ended_at, floor(extract(epoch FROM "
-            + COUNTED_UNTIL + " - s.started_at))::bigint AS seconds, s.removed_at FROM study_session s WHERE s.member_id = :memberId "
+            + COUNTED_UNTIL + " - s.started_at))::bigint AS seconds, " + END_REASON + " AS end_reason, s.removed_at FROM study_session s WHERE s.member_id = :memberId "
             + "ORDER BY s.started_at DESC, s.id LIMIT :size OFFSET :offset")
         .param("memberId", memberId).param("size", pageable.getPageSize()).param("offset", pageable.getOffset())
         .query(AdminStudySessionResponse.class).list();

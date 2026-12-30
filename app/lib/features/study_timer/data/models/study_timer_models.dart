@@ -9,6 +9,7 @@ DateTime _date(Object? text) => DateTime.parse('${text! as String}T00:00:00Z');
 List<Map<String, dynamic>> _rows(Object? json) => (json! as List).cast<Map<String, dynamic>>();
 
 StudyStatus studyStatusFromJson(Map<String, dynamic> json) {
+  final left = json['left'] as Map<String, dynamic>?;
   final running = json['running'] as Map<String, dynamic>?;
   return (
     now: _time(json['now']),
@@ -17,6 +18,7 @@ StudyStatus studyStatusFromJson(Map<String, dynamic> json) {
         : (id: running['id'] as String, startedAt: _time(running['startedAt']), limitAt: _time(running['limitAt'])),
     todaySeconds: json['todaySeconds'] as int,
     today: _date(json['today']),
+    left: left == null ? null : (endedAt: _time(left['endedAt']), seconds: left['seconds'] as int),
   );
 }
 
@@ -25,6 +27,7 @@ StudySession studySessionFromJson(Map<String, dynamic> json) => (
   startedAt: _time(json['startedAt']),
   endedAt: json['endedAt'] == null ? null : _time(json['endedAt']),
   seconds: json['seconds'] as int,
+  hasLeft: json['endReason'] == 'LEFT',
 );
 
 StudyRecords studyRecordsFromJson(Map<String, dynamic> json) => (
