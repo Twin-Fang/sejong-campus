@@ -9,6 +9,7 @@ import com.twinfang.sejongcampus.file.core.FilePurpose;
 import com.twinfang.sejongcampus.file.infrastructure.entity.StoredFile;
 import java.io.IOException;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -24,12 +25,20 @@ public class ExamSimilarityFinder {
   private final ExamReuploadRepository reuploadRepository;
   private final ExamPageHasher pageHasher;
   private final FileService fileService;
+  private final AtomicBoolean comparing = new AtomicBoolean();
 
-  // 쪽을 그리는 동안 다른 예약 작업이 밀리지 않게 따로 돈다
+  // 쪽을 그리는 동안 다른 예약 작업이 밀리지 않게 따로 돌고, 오래 걸리면 다음 차례를 건너뛰어 한 번에 하나만 비교한다
   @Async
   @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT10S")
   public void compareNext() {
-    reuploadRepository.claimFile().ifPresent(this::compare);
+    if (!comparing.compareAndSet(false, true)) {
+      return;
+    }
+    try {
+      reuploadRepository.claimFile().ifPresent(this::compare);
+    } finally {
+      comparing.set(false);
+    }
   }
 
   private void compare(PendingFile pending) {
