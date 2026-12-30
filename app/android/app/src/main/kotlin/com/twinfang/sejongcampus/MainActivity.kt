@@ -1,8 +1,10 @@
 package com.twinfang.sejongcampus
 
 import android.app.KeyguardManager
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ClipData
 import android.content.ComponentName
 import android.content.ContentValues
@@ -36,6 +38,8 @@ import java.io.IOException
 import kotlin.concurrent.thread
 
 private const val QUIET_CHANNEL = "QUIET"
+private const val STUDY_CHANNEL = "STUDY_RUNNING"
+private const val STUDY_NOTIFICATION = 1
 // 사진첩에서 결과 이미지가 모이는 앨범
 private const val ALBUM = "세종캠퍼스"
 private const val SCHOOL_APP = "kr.ac.sejong.smartcampus"
@@ -182,12 +186,20 @@ class MainActivity : FlutterFragmentActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sejongcampus/notifications")
             .setMethodCallHandler { call, result ->
-                val labels = call.arguments as? Map<*, *>
-                if (call.method != "setChannels" || labels == null) {
-                    result.notImplemented()
-                } else {
-                    setChannels(labels)
-                    result.success(null)
+                when (call.method) {
+                    "setChannels" -> {
+                        setChannels(call.arguments as Map<*, *>)
+                        result.success(null)
+                    }
+                    "showStudyTime" -> {
+                        showStudyTime(call.argument<Number>("startedAt")!!.toLong(), call.argument<Number>("timeout")!!.toLong())
+                        result.success(null)
+                    }
+                    "hideStudyTime" -> {
+                        getSystemService(NotificationManager::class.java).cancel(STUDY_NOTIFICATION)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
                 }
             }
     }
@@ -307,6 +319,34 @@ class MainActivity : FlutterFragmentActivity() {
         }
         val quiet = NotificationChannel(QUIET_CHANNEL, "소리 없이 받는 알림", NotificationManager.IMPORTANCE_LOW)
         getSystemService(NotificationManager::class.java).createNotificationChannels(channels + quiet)
+    }
+
+    // 흐르는 시간과 사라지는 때를 시스템에 맡겨 앱이 꺼져 있어도 맞다. 알림 권한이 없으면 시스템이 띄우지 않는다
+    private fun showStudyTime(startedAt: Long, timeout: Long) {
+        val manager = getSystemService(NotificationManager::class.java)
+        // 중요도가 낮으면 잠금화면에서 숨기는 휴대폰이 있어, 보통으로 두고 소리와 진동을 뺀다
+        val channel = NotificationChannel(STUDY_CHANNEL, "공부 중인 시간", NotificationManager.IMPORTANCE_DEFAULT)
+        channel.setSound(null, null)
+        channel.enableVibration(false)
+        manager.createNotificationChannel(channel)
+        val open = Intent(Intent.ACTION_VIEW, Uri.parse("sejongcampus://open/study-timer"), this, MainActivity::class.java)
+        manager.notify(
+            STUDY_NOTIFICATION,
+            Notification.Builder(this, STUDY_CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_notification)
+                .setColor(getColor(R.color.notification_accent))
+                .setContentTitle("공부 중")
+                .setWhen(startedAt)
+                .setShowWhen(true)
+                .setUsesChronometer(true)
+                .setTimeoutAfter(timeout)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setCategory(Notification.CATEGORY_STOPWATCH)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE))
+                .build(),
+        )
     }
 
     private fun alias(avatar: String) = ComponentName(this, "${javaClass.`package`!!.name}.AppIcon_$avatar")
