@@ -169,6 +169,7 @@ class _AdminCoverState extends ConsumerState<AdminCover> {
       if (!mounted || !_lock.isInside) return;
       if (!confirmed) return setState(() => _hasFailed = true);
       _isAgain = _hasFailed = false;
+      ref.invalidate(adminMeProvider);
       _lock.open();
       ref.read(adminRepositoryProvider).visit().ignore();
     } on LocalAuthException catch (error) {

@@ -9,6 +9,7 @@ import '../../../review/domain/entities/course_review.dart' show Paged;
 import '../../data/repositories/admin_repository.dart';
 import '../../domain/entities/admin.dart';
 import '../../domain/entities/admin_member.dart';
+import '../../domain/entities/admin_permission.dart';
 import '../../domain/entities/admin_report.dart';
 import '../../domain/entities/admin_support.dart';
 import '../admin_lock.dart';
@@ -29,6 +30,9 @@ AdminRepository _repository(Ref ref) {
   ref.watch(sessionTokenProvider);
   return ref.watch(adminRepositoryProvider);
 }
+
+/// 내가 볼 수 있는 화면을 정한다. 본인을 확인해 관리 화면을 열 때마다 다시 받는다.
+final adminMeProvider = FutureProvider.autoDispose<AdminMe>((ref) => _repository(ref).getMe());
 
 final adminPendingProvider = FutureProvider.autoDispose<AdminPending>((ref) => _repository(ref).getPending());
 

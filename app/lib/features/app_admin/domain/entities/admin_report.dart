@@ -1,19 +1,23 @@
 import '../../../auth/domain/entities/avatar.dart';
 import 'admin.dart';
+import 'admin_permission.dart';
 
 enum ReportKind {
-  community('커뮤니티'),
-  chat('채팅'),
-  feed('피드'),
-  courseReview('강의평'),
-  exam('족보'),
-  profile('프로필'),
-  answer('AI 답변'),
-  quiz('퀴즈');
+  community('커뮤니티', AdminPermission.communityReport),
+  chat('채팅', AdminPermission.chatReport),
+  feed('피드', AdminPermission.feedReport),
+  courseReview('강의평', AdminPermission.courseReview),
+  exam('족보', AdminPermission.examReport),
+  profile('프로필', AdminPermission.profileReport),
+  answer('AI 답변', AdminPermission.answerReport),
+  quiz('퀴즈', AdminPermission.quiz);
 
-  const ReportKind(this.label);
+  const ReportKind(this.label, this.permission);
 
   final String label;
+
+  /// 이 신고를 보고 처리하는 권한.
+  final AdminPermission permission;
 }
 
 enum ReportAction { hide, restore, dismiss }

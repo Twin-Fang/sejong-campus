@@ -22,6 +22,7 @@ import '../../../chat/presentation/widgets/message_line.dart';
 import '../../../chat/presentation/widgets/unread_badge.dart';
 import '../../../emoticon/presentation/widgets/emoticon_image.dart';
 import '../../../notice/presentation/notice_labels.dart';
+import '../../domain/entities/admin_permission.dart';
 import '../../domain/entities/admin_support.dart';
 import '../admin_lock.dart';
 import '../providers/admin_providers.dart';
@@ -269,7 +270,8 @@ class _AdminSupportRoomPageState extends ConsumerState<AdminSupportRoomPage> wit
         canShare: false,
         actions: [
           if (room != null)
-            TextButton(onPressed: () => context.push('/admin/members/${widget.id}'), child: const Text('학생 정보')),
+            if (ref.watch(adminMeProvider).value?.can(AdminPermission.memberView) ?? false)
+              TextButton(onPressed: () => context.push('/admin/members/${widget.id}'), child: const Text('학생 정보')),
         ],
         body: room == null
             ? error == null

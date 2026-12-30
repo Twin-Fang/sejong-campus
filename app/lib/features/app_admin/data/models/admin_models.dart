@@ -7,6 +7,7 @@ import '../../../student_news/data/models/student_news_model.dart';
 import '../../../student_news/presentation/student_news_labels.dart';
 import '../../domain/entities/admin.dart';
 import '../../domain/entities/admin_member.dart';
+import '../../domain/entities/admin_permission.dart';
 import '../../domain/entities/admin_report.dart';
 import '../../domain/entities/admin_support.dart';
 
@@ -25,6 +26,18 @@ Paged<T> pagedFromJson<T>(Json json, T Function(Json json) read) {
     items: [for (final item in _list(json['content'])) read(item)],
     total: page['totalElements'] as int,
     totalPages: page['totalPages'] as int,
+  );
+}
+
+// 앱이 모르는 권한은 웹에서만 쓰거나 앱보다 늦게 생긴 것이라 뺀다
+AdminMe adminMeFromJson(Json json) {
+  final codes = (json['permissions'] as List<dynamic>).toSet();
+  return AdminMe(
+    isOwner: json['owner'] as bool,
+    permissions: {
+      for (final permission in AdminPermission.values)
+        if (codes.contains(permission.code)) permission,
+    },
   );
 }
 
