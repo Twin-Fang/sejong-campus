@@ -1,7 +1,7 @@
 import { Badge, Button, SegmentedControl, Table } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { adminOfficialApi, type FeedTarget, type OfficialContent } from "@/lib/api";
+import { AdminLink as Link } from "../../AdminLink";
 import { Deleted } from "../../members/Deleted";
 import { fullTime } from "../../members/format";
 import s from "../../members/members.module.css";

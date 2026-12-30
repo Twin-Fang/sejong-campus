@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.club.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubInviteAcceptingRequest;
 import com.twinfang.sejongcampus.club.application.dto.request.ClubJoinApproveRequest;
@@ -36,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/clubs/{clubId}")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.CLUB)
+@AdminAccess(AdminPermission.CLUB_RUN)
 public class AdminClubManagementController {
 
   private final AdminClubManagementService managementService;

@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.support.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.chat.application.dto.request.ChatReadRequest;
 import com.twinfang.sejongcampus.chat.application.dto.request.OfficialMessageRequest;
@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/support")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.INQUIRY)
+@AdminAccess(AdminPermission.SUPPORT)
 public class AdminSupportController {
 
   private final SupportRoomService roomService;

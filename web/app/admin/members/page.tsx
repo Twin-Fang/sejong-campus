@@ -1,9 +1,9 @@
 "use client";
 
 import { Badge, Button, Table, Tabs, TextInput } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getAdminMemberCounts, getAdminMembers, getSuspensions, type AdminMemberCounts, type MemberSeen } from "@/lib/api";
+import { AdminLink as Link } from "../AdminLink";
 import { useLoad } from "../useLoad";
 import { formatTime } from "../settings/formatTime";
 import { Facts } from "./[id]/Facts";

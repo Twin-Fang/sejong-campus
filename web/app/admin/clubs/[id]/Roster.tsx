@@ -1,11 +1,11 @@
 import { Badge, Button, Modal, Table, Textarea, TextInput } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { addAdminClubMembers, adminClubApi, removeAdminClubMember, type ClubMemberAdded, type ClubRosterEntry } from "@/lib/api";
 import { addedLines, confirmLabel, GRADE_LABELS, phoneWords, rosterCount, rosterWaiting, seoulToday, studentIdsOf, TRACKS } from "@/lib/club";
 import { dashed, PHONE } from "@/lib/phone";
 import { searchMatcher } from "@/lib/searchText";
 import { toast, toastError } from "@/lib/toast";
+import { AdminLink as Link } from "../../AdminLink";
 import s from "../../members/members.module.css";
 import { useLoad } from "../../useLoad";
 import { useAct } from "../useAct";

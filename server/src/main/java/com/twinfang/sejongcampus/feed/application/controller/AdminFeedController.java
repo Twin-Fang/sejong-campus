@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.feed.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.community.application.dto.request.ReportHandleRequest;
 import com.twinfang.sejongcampus.feed.application.dto.response.ReportedFeedResponse;
@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/feed/reports")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.REPORT)
+@AdminAccess(AdminPermission.FEED_REPORT)
 public class AdminFeedController {
 
   private final AdminFeedService adminFeedService;

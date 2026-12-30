@@ -1,10 +1,10 @@
 "use client";
 
 import { Button, Paper, Table } from "@mantine/core";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { closeQuizRoom, dismissQuizRoomReports, getAdminQuizRoom, type AdminQuizRoom } from "@/lib/api";
+import { AdminLink as Link } from "../../../AdminLink";
 import { refreshPending } from "../../../AdminNav";
 import { useAct } from "../../../clubs/useAct";
 import { Facts } from "../../../members/[id]/Facts";

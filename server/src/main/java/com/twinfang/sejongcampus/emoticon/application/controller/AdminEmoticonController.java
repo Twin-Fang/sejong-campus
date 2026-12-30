@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.emoticon.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.emoticon.application.dto.request.AdminEmoticonPackRequest;
 import com.twinfang.sejongcampus.emoticon.application.dto.request.EmoticonPackStatusRequest;
@@ -35,7 +35,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/admin/emoticon-packs")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.REPORT)
+@AdminAccess(AdminPermission.EMOTICON)
 public class AdminEmoticonController {
 
   private final AdminEmoticonService adminEmoticonService;

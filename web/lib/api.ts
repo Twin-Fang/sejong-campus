@@ -1,5 +1,6 @@
 // 화면이 부르는 서버 API. 서버 응답을 화면 타입으로 바꾸는 일은 이 파일에서만 한다.
 // NEXT_PUBLIC_MOCK=1이면 서버 대신 lib/mock.ts의 고정 응답을 쓴다(개발용).
+import type { AdminPermission } from "./adminPermissions";
 import { ROWS, shapeRow } from "./buildings";
 import * as mock from "./mock";
 import * as mockAlerts from "./mock-admin-alerts";
@@ -2032,7 +2033,9 @@ export const getBuilding = (id: string): Promise<BuildingDetail> => (MOCK ? mock
 
 // 관리자. 로그인 쿠키는 HttpOnly라 로그인 여부는 getAdminMe로 확인한다
 const setting = (key: string) => `/api/admin/settings/${encodeURIComponent(key)}`;
-export const getAdminMe = () => (MOCK ? mock.getAdminMe() : request<{ username: string }>("GET", "/api/admin/me"));
+/** 최고 관리자와 비상용 계정은 permissions에 모두 들어 있다. emergency는 최고 관리자를 정할 수 있는 비상용 계정이다 */
+export type AdminMe = { username: string; owner: boolean; emergency: boolean; permissions: AdminPermission[] };
+export const getAdminMe = () => (MOCK ? mock.getAdminMe() : request<AdminMe>("GET", "/api/admin/me"));
 export const adminLogin = (username: string, password: string) => (MOCK ? mock.adminLogin(username, password) : request("POST", "/api/admin/auth/login", { username, password }));
 export const adminLogout = () => (MOCK ? mock.adminLogout() : request("POST", "/api/admin/auth/logout"));
 export const getSettings = () => (MOCK ? mock.getSettings() : request<Setting[]>("GET", "/api/admin/settings"));
@@ -2098,12 +2101,14 @@ export const saveAlertContact = (id: string | null, input: AlertContactInput): P
 export const deleteAlertContact = (id: string): Promise<void> => (MOCK ? mockAlerts.deleteAlertContact(id) : request("DELETE", `/api/admin/alert-contacts/${id}`));
 export const testAlertContact = (id: string) => (MOCK ? mockAlerts.testAlertContact() : request<AlertDelivery>("POST", `/api/admin/alert-contacts/${id}/test`));
 
-// 앱에서 관리 기능을 쓸 학생(#1009). lastOpenedAt은 앱에서 관리 화면을 마지막으로 연 때다
+// 관리자로 등록한 학생과 권한(#1009, #1266). 웹과 앱에 똑같이 적용한다. lastOpenedAt은 앱에서 관리 화면을 마지막으로 연 때다
 export type AppAdminCandidate = { memberId: string; studentId: string; name: string; major: string | null };
-export type AppAdmin = AppAdminCandidate & { registeredBy: string; registeredAt: string; lastOpenedAt: string | null };
+export type AppAdmin = AppAdminCandidate & { registeredBy: string; registeredAt: string; lastOpenedAt: string | null; owner: boolean; permissions: AdminPermission[] };
 export const getAppAdmins = () => request<AppAdmin[]>("GET", "/api/admin/app-admins");
 export const findAppAdminCandidate = (studentId: string) => request<AppAdminCandidate>("POST", "/api/admin/app-admins/candidate", { studentId });
-export const addAppAdmin = (memberId: string) => request("PUT", `/api/admin/app-admins/${memberId}`);
+export const addAppAdmin = (memberId: string, permissions: AdminPermission[]) => request("PUT", `/api/admin/app-admins/${memberId}`, { permissions });
+export const putAdminPermissions = (memberId: string, permissions: AdminPermission[]) => request("PUT", `/api/admin/app-admins/${memberId}/permissions`, { permissions });
+export const putAdminOwner = (memberId: string) => request("PUT", `/api/admin/app-admins/${memberId}/owner`);
 export const removeAppAdmin = (memberId: string) => request("DELETE", `/api/admin/app-admins/${memberId}`);
 
 export const getServiceMessages = () => (MOCK ? mockMessages.getServiceMessages() : request<ServiceMessages>("GET", "/api/admin/service-messages"));
@@ -2226,7 +2231,7 @@ export type AdminMemberCounts = { total: number; today: number; recent: number; 
 export type MemberSeen = "ONLINE" | "TODAY";
 export type AdminMemberNotice = { id: string; title: string; url: string; at: string };
 export type AdminMember = Profile & Pick<AdminMemberSummary, "id" | "studentId" | "name" | "major" | "grade" | "enrollmentStatus" | "joinedAt"> & {
-  interests: string[]; careerGoal: string; academic: Academic; competency: Competency;
+  interests: string[]; careerGoal: string; /** 성적을 볼 권한이 없으면 null이다 */ academic: Academic | null; competency: Competency | null;
   saves: AdminMemberNotice[]; views: AdminMemberNotice[]; photoUrl: string | null; suspensions: Suspension[];
 };
 export type AdminQuestion = { id: string; memberId: string; studentId: string; name: string; question: string; response: SearchResponse; askedAt: string };

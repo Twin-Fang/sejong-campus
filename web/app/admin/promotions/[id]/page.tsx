@@ -1,10 +1,10 @@
 "use client";
 
 import { Alert, Button, Group, Paper, Stack, Table } from "@mantine/core";
-import Link from "next/link";
 import { use, useCallback, useState } from "react";
 import { getAdminPromotion, putPromotionImage } from "@/lib/api";
 import { KIND_LABEL, CONDITIONS } from "@/lib/promotion";
+import { AdminLink as Link } from "../../AdminLink";
 import { useAct } from "../../clubs/useAct";
 import { when } from "../../kstInput";
 import s from "../../members/members.module.css";

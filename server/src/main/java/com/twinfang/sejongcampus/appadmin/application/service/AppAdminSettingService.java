@@ -1,6 +1,8 @@
 package com.twinfang.sejongcampus.appadmin.application.service;
 
 import com.twinfang.sejongcampus.admin.application.service.SettingService;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
+import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
 import com.twinfang.sejongcampus.admin.core.SettingDefinition;
 import com.twinfang.sejongcampus.appadmin.application.dto.response.AppSettingsResponse;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
@@ -26,9 +28,19 @@ public class AppAdminSettingService {
   private final SettingService settingService;
   private final SearchService searchService;
 
-  /** 앱 운영 권한으로 바꿀 수 있는 설정인지 본다 */
-  public static boolean isAllowed(String key) {
-    return SettingDefinition.findByKey(key).filter(ALLOWED::contains).isPresent();
+  /** 최고 관리자가 아니면 권한마다 정해진 설정만 다룬다. API 키와 가격은 줄 수 있는 권한이 없다 */
+  public static boolean canChange(CurrentAdmin admin, String key) {
+    return admin.canDoEverything() || SettingDefinition.findByKey(key).map(AppAdminSettingService::permissionOf).filter(admin::has).isPresent();
+  }
+
+  private static AdminPermission permissionOf(SettingDefinition definition) {
+    return switch (definition) {
+      case APP_IOS_MIN_VERSION, APP_IOS_UPDATE_MESSAGE, APP_ANDROID_MIN_VERSION, APP_ANDROID_UPDATE_MESSAGE -> AdminPermission.APP_VERSION;
+      case APP_MAINTENANCE_ENABLED, APP_MAINTENANCE_MESSAGE, APP_MAINTENANCE_ENDS_AT -> AdminPermission.APP_MAINTENANCE;
+      case CHAT_DAILY_ANSWERS -> AdminPermission.DAILY_ANSWERS;
+      case SHOP_REQUIRED_VOTES -> AdminPermission.SHOP;
+      default -> null;
+    };
   }
 
   public AppSettingsResponse getSettings() {
@@ -36,9 +48,12 @@ public class AppAdminSettingService {
   }
 
   @Transactional
-  public AppSettingsResponse update(Map<String, String> values, String adminName) {
-    if (!values.keySet().stream().allMatch(AppAdminSettingService::isAllowed)) {
+  public AppSettingsResponse update(Map<String, String> values, CurrentAdmin admin, String adminName) {
+    if (!values.keySet().stream().allMatch(key -> SettingDefinition.findByKey(key).filter(ALLOWED::contains).isPresent())) {
       throw new CustomException(ErrorCode.APP_ADMIN_WEB_ONLY);
+    }
+    if (!values.keySet().stream().allMatch(key -> canChange(admin, key))) {
+      throw new CustomException(ErrorCode.ADMIN_NO_PERMISSION);
     }
     values.forEach((key, value) -> settingService.update(key, value, adminName));
     return getSettings();

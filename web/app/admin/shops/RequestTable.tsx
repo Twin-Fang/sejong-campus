@@ -1,10 +1,10 @@
 "use client";
 
 import { Badge, Button, Table } from "@mantine/core";
-import Link from "next/link";
 import { useState } from "react";
 import { adminShopApi, type AdminShopRequest } from "@/lib/api";
 import { leftLabel } from "@/lib/shop";
+import { AdminLink as Link } from "../AdminLink";
 import { InputModal, type Asked } from "../accounts/[id]/InputModal";
 import { useAct } from "../clubs/useAct";
 import { fullTime } from "../members/format";

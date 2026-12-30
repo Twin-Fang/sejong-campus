@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.review.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.notice.application.dto.request.NoticeCorrectionRequest;
 import com.twinfang.sejongcampus.notice.application.service.NoticeService;
@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.REPORT)
+@AdminAccess(AdminPermission.NOTICE_REVIEW)
 public class AdminNoticeReviewController {
 
   private final NoticeReviewService noticeReviewService;

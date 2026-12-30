@@ -1,9 +1,9 @@
 "use client";
 
 import { Badge, Button, Paper, SegmentedControl, Table, TextInput } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getAdminQuizRooms, getAdminQuizzes, getQuizActions } from "@/lib/api";
+import { AdminLink as Link } from "../AdminLink";
 import { ActionTable } from "../actions/ActionTable";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";

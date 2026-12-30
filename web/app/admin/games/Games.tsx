@@ -1,10 +1,10 @@
 "use client";
 
 import { Badge, Button, Paper, SegmentedControl, Table } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getAdminGameRooms, getAdminGames, getGameActions, setGameEnabled, type AdminGame } from "@/lib/api";
 import { GAME_INFO } from "@/lib/game";
+import { AdminLink as Link } from "../AdminLink";
 import { useAct } from "../clubs/useAct";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";

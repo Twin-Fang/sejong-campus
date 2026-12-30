@@ -1,11 +1,11 @@
 "use client";
 
 import { Paper } from "@mantine/core";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createAdminEmoticonPack, type AdminEmoticonPackInput } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
+import { AdminLink as Link } from "../../AdminLink";
 import s from "../../members/members.module.css";
 import { useFail } from "../../useLoad";
 import { PackForm } from "../PackForm";

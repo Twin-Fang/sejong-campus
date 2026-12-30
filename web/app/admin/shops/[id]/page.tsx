@@ -2,11 +2,11 @@
 
 /* eslint-disable @next/next/no-img-element -- 관리자만 받는 사진이라 next/image를 쓸 수 없다 */
 import { Badge, Button, Paper } from "@mantine/core";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState, type FormEvent, type ReactNode } from "react";
 import { adminShopApi, getAdminShopAreas, type AdminShopDetail, type AdminShopReview, type ShopArea } from "@/lib/api";
 import { moodLabel } from "@/lib/shop";
+import { AdminLink as Link } from "../../AdminLink";
 import { InputModal, type Asked } from "../../accounts/[id]/InputModal";
 import { ActionTable } from "../../actions/ActionTable";
 import { refreshPending } from "../../AdminNav";

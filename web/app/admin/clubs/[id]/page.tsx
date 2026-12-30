@@ -1,11 +1,11 @@
 "use client";
 
 import { Button, Paper, Tabs } from "@mantine/core";
-import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, type ComponentType } from "react";
 import { getAdminClub } from "@/lib/api";
 import { divisionLabel, kindLabel } from "@/lib/club";
+import { AdminLink as Link } from "../../AdminLink";
 import s from "../../members/members.module.css";
 import { useLoad } from "../../useLoad";
 import { Events } from "./Events";

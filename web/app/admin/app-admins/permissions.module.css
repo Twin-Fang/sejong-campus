@@ -1,0 +1,13 @@
+.group { border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); padding: 6px 0; }
+.head { display: flex; align-items: center; gap: 8px; }
+.fold { display: flex; flex: 1; align-items: center; gap: 10px; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.fold svg { flex: none; transform: rotate(-90deg); transition: transform 0.15s; }
+.fold[aria-expanded="true"] svg { transform: none; }
+.count, .item small { font-size: var(--font-14); color: var(--seed-color-fg-neutral-muted); }
+.items { margin: 0; padding: 0 0 6px 28px; list-style: none; }
+.item { display: flex; align-items: center; gap: 16px; padding: 10px 0; cursor: pointer; }
+.items > li + li { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.items > li[data-sub] { padding-left: 20px; }
+.item > span { display: grid; flex: 1; }
+/* 목록이 길어도 저장하기가 보이게 창 아래에 붙인다 */
+.foot { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 14px 0; background: var(--seed-color-bg-layer-default); }

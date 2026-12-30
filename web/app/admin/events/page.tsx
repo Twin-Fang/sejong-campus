@@ -1,11 +1,11 @@
 "use client";
 
 import { Button, Group, Modal, Stack, Table, Title } from "@mantine/core";
-import Link from "next/link";
 import { useState } from "react";
 import { cancelEventByAdmin, getAdminEvents, getAdminEventStatus, type EventStatus, type EventSummary } from "@/lib/api";
 import { stageOf } from "@/lib/event";
 import { toast, toastError } from "@/lib/toast";
+import { AdminLink as Link } from "../AdminLink";
 import { when } from "../kstInput";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";

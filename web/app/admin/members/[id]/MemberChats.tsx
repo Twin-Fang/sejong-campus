@@ -1,7 +1,7 @@
 import { Table } from "@mantine/core";
-import Link from "next/link";
 import { useCallback } from "react";
 import { getAdminMemberChats } from "@/lib/api";
+import { AdminLink as Link } from "../../AdminLink";
 import { ROOMS } from "../../reports/ReportDetail";
 import { fullTime } from "../format";
 import s from "../members.module.css";

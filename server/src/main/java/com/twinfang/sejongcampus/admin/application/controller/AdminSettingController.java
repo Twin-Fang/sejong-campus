@@ -5,7 +5,7 @@ import com.twinfang.sejongcampus.admin.application.dto.request.SettingUpdateRequ
 import com.twinfang.sejongcampus.admin.application.dto.response.SettingHistoryResponse;
 import com.twinfang.sejongcampus.admin.application.dto.response.SettingResponse;
 import com.twinfang.sejongcampus.admin.application.service.SettingService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.appadmin.application.service.AppAdminSettingService;
@@ -26,15 +26,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/settings")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.APP)
+@AdminAccess({AdminPermission.APP_MAINTENANCE, AdminPermission.APP_VERSION, AdminPermission.DAILY_ANSWERS, AdminPermission.SHOP})
 public class AdminSettingController {
 
   private final SettingService settingService;
-  private final AppAdminSettingService appAdminSettingService;
 
   @GetMapping
   public List<SettingResponse> getSettings(@RequestAttribute(CurrentAdmin.ATTRIBUTE) CurrentAdmin admin) {
-    return admin.canDoEverything() ? settingService.getSettings() : appAdminSettingService.getSettings().settings();
+    return settingService.getSettings().stream().filter(setting -> AppAdminSettingService.canChange(admin, setting.key())).toList();
   }
 
   @PutMapping("/{key}")
@@ -57,9 +56,8 @@ public class AdminSettingController {
     return settingService.rollback(key, request.historyId(), admin.name());
   }
 
-  // API 키와 가격 같은 나머지 설정은 최고 관리자만 다룬다
   private void requireAllowed(String key, CurrentAdmin admin) {
-    if (!admin.canDoEverything() && !AppAdminSettingService.isAllowed(key)) {
+    if (!AppAdminSettingService.canChange(admin, key)) {
       throw new CustomException(ErrorCode.ADMIN_NO_PERMISSION);
     }
   }

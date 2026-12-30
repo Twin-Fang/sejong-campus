@@ -2,7 +2,7 @@ package com.twinfang.sejongcampus.mcp.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.dto.response.AdminActionResponse;
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.mcp.application.dto.response.AdminMcpConnectionResponse;
 import com.twinfang.sejongcampus.mcp.application.service.McpConnectionService;
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/mcp")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.MEMBER)
+@AdminAccess(AdminPermission.MCP)
 public class AdminMcpController {
 
   private final McpConnectionService connectionService;

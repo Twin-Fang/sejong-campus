@@ -1,6 +1,6 @@
 package com.twinfang.sejongcampus.appadmin.infrastructure.repository;
 
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.core.CurrentAdmin;
 import com.twinfang.sejongcampus.appadmin.application.dto.response.AppAdminResponse;
 import java.sql.ResultSet;
@@ -24,12 +24,12 @@ public class AppAdminRepository {
   public List<AppAdminResponse> findAll() {
     return jdbcClient.sql("""
             SELECT m.id AS member_id, m.student_id, m.name, m.major, a.registered_by, a.registered_at, a.last_opened_at,
-                   a.owner, a.areas
+                   a.owner, a.permissions
             FROM app_admin a JOIN member m ON m.id = a.member_id ORDER BY a.owner DESC, a.registered_at""")
         .query((rs, i) -> new AppAdminResponse(rs.getObject("member_id", UUID.class), rs.getString("student_id"), rs.getString("name"),
             rs.getString("major"), rs.getString("registered_by"), rs.getTimestamp("registered_at").toInstant(),
             Optional.ofNullable(rs.getTimestamp("last_opened_at")).map(Timestamp::toInstant).orElse(null),
-            rs.getBoolean("owner"), areas(rs)))
+            rs.getBoolean("owner"), permissions(rs)))
         .list();
   }
 
@@ -42,17 +42,17 @@ public class AppAdminRepository {
   }
 
   public Optional<CurrentAdmin> findAdmin(UUID memberId) {
-    return jdbcClient.sql("SELECT m.name, a.owner, a.areas FROM app_admin a JOIN member m ON m.id = a.member_id WHERE a.member_id = :memberId")
+    return jdbcClient.sql("SELECT m.name, a.owner, a.permissions FROM app_admin a JOIN member m ON m.id = a.member_id WHERE a.member_id = :memberId")
         .param("memberId", memberId)
-        .query((rs, i) -> new CurrentAdmin(rs.getString("name"), rs.getBoolean("owner"), false, areas(rs)))
+        .query((rs, i) -> new CurrentAdmin(rs.getString("name"), rs.getBoolean("owner"), false, permissions(rs)))
         .optional();
   }
 
-  /** 최고 관리자가 아닌 관리자의 영역을 바꾼다 */
-  public void updateAreas(UUID memberId, Set<AdminArea> areas) {
-    jdbcClient.sql("UPDATE app_admin SET areas = string_to_array(:areas, ',') WHERE member_id = :memberId AND NOT owner")
+  /** 최고 관리자가 아닌 관리자의 권한을 바꾼다 */
+  public void updatePermissions(UUID memberId, Set<AdminPermission> permissions) {
+    jdbcClient.sql("UPDATE app_admin SET permissions = string_to_array(:permissions, ',') WHERE member_id = :memberId AND NOT owner")
         .param("memberId", memberId)
-        .param("areas", join(areas))
+        .param("permissions", join(permissions))
         .update();
   }
 
@@ -63,13 +63,13 @@ public class AppAdminRepository {
   }
 
   /** 이미 등록했으면 false다 */
-  public boolean insert(UUID memberId, String registeredBy, Set<AdminArea> areas) {
+  public boolean insert(UUID memberId, String registeredBy, Set<AdminPermission> permissions) {
     return jdbcClient.sql("""
-            INSERT INTO app_admin (member_id, registered_by, areas) VALUES (:memberId, :registeredBy, string_to_array(:areas, ','))
+            INSERT INTO app_admin (member_id, registered_by, permissions) VALUES (:memberId, :registeredBy, string_to_array(:permissions, ','))
             ON CONFLICT (member_id) DO NOTHING""")
         .param("memberId", memberId)
         .param("registeredBy", registeredBy)
-        .param("areas", join(areas))
+        .param("permissions", join(permissions))
         .update() > 0;
   }
 
@@ -81,11 +81,11 @@ public class AppAdminRepository {
     jdbcClient.sql("UPDATE app_admin SET last_opened_at = now() WHERE member_id = :memberId").param("memberId", memberId).update();
   }
 
-  private static Set<AdminArea> areas(ResultSet rs) throws SQLException {
-    return AdminArea.parse(List.of((String[]) rs.getArray("areas").getArray()));
+  private static Set<AdminPermission> permissions(ResultSet rs) throws SQLException {
+    return AdminPermission.parse(List.of((String[]) rs.getArray("permissions").getArray()));
   }
 
-  private static String join(Set<AdminArea> areas) {
-    return areas.stream().map(Enum::name).collect(Collectors.joining(","));
+  private static String join(Set<AdminPermission> permissions) {
+    return permissions.stream().map(Enum::name).collect(Collectors.joining(","));
   }
 }

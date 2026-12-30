@@ -2,10 +2,10 @@
 
 /* eslint-disable @next/next/no-img-element -- 관리자 화면의 작은 사진이다 */
 import { Badge, Button, Table } from "@mantine/core";
-import Link from "next/link";
 import { useState } from "react";
 import { adminShopApi, type ShopArea, type ShopDeal } from "@/lib/api";
 import { pastDateLabel } from "@/lib/notice";
+import { AdminLink as Link } from "../AdminLink";
 import { InputModal, type Asked } from "../accounts/[id]/InputModal";
 import { useAct } from "../clubs/useAct";
 import m from "../members/members.module.css";

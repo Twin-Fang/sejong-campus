@@ -1,10 +1,10 @@
 "use client";
 
 import { Button, Modal, Table, TextInput } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState, type FormEvent } from "react";
 import { getAdminInvites, takeBackInvite, type AdminInvite } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
+import { AdminLink as Link } from "../AdminLink";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";

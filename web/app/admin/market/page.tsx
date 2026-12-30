@@ -1,11 +1,11 @@
 "use client";
 
 import { Badge, Button, Table, TextInput } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { Chip } from "@/components/Chip";
 import { getAdminMarketItems, type AdminMarketState, type MarketType } from "@/lib/api";
 import { stateOf, typeOf, TYPES } from "@/lib/market";
+import { AdminLink as Link } from "../AdminLink";
 import { Deleted } from "../members/Deleted";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";

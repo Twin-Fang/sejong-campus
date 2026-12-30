@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
 import { getAdminExams, moderateExam, type AdminExam } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
+import { useAdmin } from "../adminMe";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";
@@ -24,7 +25,8 @@ const TABS = [{ value: "open", label: "확인할 자료" }, { value: "refunds", 
 /** 족보의 신고와 저작권 삭제 요청, 다시 올린 자료. 삭제를 확정하면 환불하므로 되돌릴 수 없다. */
 function ExamReports() {
   const fail = useFail();
-  const asked = useSearchParams().get("tab"), router = useRouter(), tab = TABS.find((it) => it.value === asked)?.value ?? "open";
+  const asked = useSearchParams().get("tab"), router = useRouter(), { can } = useAdmin();
+  const tabs = TABS.filter((it) => can(it.value === "refunds" ? "EXAM_REFUND" : "EXAM_REPORT")), tab = (tabs.find((it) => it.value === asked) ?? tabs[0]).value;
   const removed = tab === "removed";
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<{ id: string; name: string; reload: () => void } | null>(null);
@@ -54,7 +56,7 @@ function ExamReports() {
   );
   return (
     <>
-      <SegmentedControl aria-label="족보에서 볼 것" value={tab} onChange={(next) => router.replace(`/admin/exams?tab=${next}`)} data={TABS} />
+      <SegmentedControl aria-label="족보에서 볼 것" value={tab} onChange={(next) => router.replace(`/admin/exams?tab=${next}`)} data={tabs} />
       {tab === "refunds" ? <Refunds /> : tab === "blocks" ? <Blocks /> : tab === "similar" ? <Similarities onRemove={(exam, reload) => setAsking({ id: exam.id, name: exam.courseName, reload })} /> : <PagedList key={String(removed)} load={load} unit="건" empty={removed ? "삭제를 확정한 자료가 여기에 모여요" : "확인할 자료를 모두 봤어요"}>
         {(rows, reload) => (
           <div className={s.scroll}>

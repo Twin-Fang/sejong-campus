@@ -1,7 +1,6 @@
 "use client";
 
 import { Badge, Button, Paper, Table } from "@mantine/core";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Button as PlainButton } from "@/components/Button";
@@ -10,6 +9,7 @@ import { closeAdminGathering, getAdminGathering, handleReport, setGatheringHidde
 import { hasMet, isFull, kindOf, shareOf, stateOf } from "@/lib/gather";
 import { won } from "@/lib/market";
 import { toast, toastError } from "@/lib/toast";
+import { AdminLink as Link } from "../../AdminLink";
 import { refreshPending } from "../../AdminNav";
 import { Facts } from "../../members/[id]/Facts";
 import { Deleted } from "../../members/Deleted";

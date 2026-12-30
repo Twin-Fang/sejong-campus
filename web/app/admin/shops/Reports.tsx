@@ -1,9 +1,9 @@
 "use client";
 
 import { Button, SegmentedControl, Table } from "@mantine/core";
-import Link from "next/link";
 import { useCallback, useState } from "react";
 import { getAdminShopReports } from "@/lib/api";
+import { AdminLink as Link } from "../AdminLink";
 import { fullTime } from "../members/format";
 import m from "../members/members.module.css";
 import { PagedList } from "../members/PagedList";

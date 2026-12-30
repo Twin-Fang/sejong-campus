@@ -1,12 +1,12 @@
 "use client";
 
 import { Textarea } from "@mantine/core";
-import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/Button";
 import { InquiryPhotos } from "@/components/inquiry/InquiryPhotos";
 import q from "@/components/inquiry/inquiry.module.css";
 import { adminInquiryImageUrl, answerInquiry, putInquiryStatus, type AdminInquiry } from "@/lib/api";
+import { AdminLink as Link } from "../AdminLink";
 import c from "../community/community.module.css";
 import s from "../notices/review.module.css";
 import { formatTime } from "../settings/formatTime";

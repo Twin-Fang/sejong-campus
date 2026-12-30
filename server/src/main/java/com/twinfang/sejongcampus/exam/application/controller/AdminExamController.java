@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.exam.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.exam.application.dto.request.ExamModerationRequest;
 import com.twinfang.sejongcampus.exam.application.dto.response.AdminExamResponse;
@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/exams")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.REPORT)
+@AdminAccess(AdminPermission.EXAM_REPORT)
 public class AdminExamController {
 
   private final ExamService examService;
@@ -44,6 +44,7 @@ public class AdminExamController {
   }
 
   @GetMapping("/{id}/files/{fileId}/content")
+  @AdminAccess({AdminPermission.EXAM_REPORT, AdminPermission.EXAM_REFUND})
   public ResponseEntity<Resource> getFile(@PathVariable UUID id, @PathVariable UUID fileId) {
     return fileDownload.respond(examService.getFileForAdmin(id, fileId), CacheControl.noStore());
   }

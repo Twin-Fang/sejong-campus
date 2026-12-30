@@ -1,7 +1,7 @@
 package com.twinfang.sejongcampus.exam.application.controller;
 
 import com.twinfang.sejongcampus.admin.application.service.AdminAuthService;
-import com.twinfang.sejongcampus.admin.core.AdminArea;
+import com.twinfang.sejongcampus.admin.core.AdminPermission;
 import com.twinfang.sejongcampus.admin.infrastructure.config.AdminAccess;
 import com.twinfang.sejongcampus.exam.application.dto.request.ExamBlockRequest;
 import com.twinfang.sejongcampus.exam.application.dto.response.ExamBlockResponse;
@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin/exams")
 @RequiredArgsConstructor
-@AdminAccess(AdminArea.REPORT)
+@AdminAccess(AdminPermission.EXAM_REPORT)
 public class AdminExamReuploadController {
 
   private final AdminExamReuploadService reuploadService;

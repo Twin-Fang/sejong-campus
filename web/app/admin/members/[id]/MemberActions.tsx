@@ -1,11 +1,12 @@
 "use client";
 
 import { Button, Modal, SegmentedControl, TextInput } from "@mantine/core";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { deleteMemberPhoto, suspendMember, withdrawMember, type AdminMember, type SuspensionScope } from "@/lib/api";
 import { toast, toastError } from "@/lib/toast";
+import { useAdmin } from "../../adminMe";
+import { AdminLink as Link } from "../../AdminLink";
 import { useFail } from "../../useLoad";
 import { SCOPE } from "../format";
 import s from "../members.module.css";
@@ -16,7 +17,7 @@ const DAYS = [{ value: "1", label: "1일" }, { value: "7", label: "7일" }, { va
 /** 회원에게 하는 일. 정지는 까닭을, 탈퇴는 학번을 적어야 누를 수 있다. */
 export function MemberActions({ member, onChanged }: { member: AdminMember; onChanged: () => void }) {
   const router = useRouter();
-  const fail = useFail();
+  const fail = useFail(), { can } = useAdmin();
   const [open, setOpen] = useState<"suspend" | "withdraw" | "photo" | null>(null);
   const [busy, setBusy] = useState(false);
   const [scope, setScope] = useState<SuspensionScope>("COMMUNITY");
@@ -46,10 +47,10 @@ export function MemberActions({ member, onChanged }: { member: AdminMember; onCh
 
   return (
     <div className={s.acts}>
-      <Button component={Link} href={`/admin/support/${member.id}`} variant="default">메시지 보내기</Button>
-      {member.photoUrl ? <Button variant="default" onClick={() => show("photo")}>프로필 사진 지우기</Button> : null}
-      <Button variant="default" onClick={() => show("suspend")}>정지하기</Button>
-      <Button variant="light" onClick={() => show("withdraw")}>탈퇴시키기</Button>
+      {can("SUPPORT") ? <Button component={Link} href={`/admin/support/${member.id}`} variant="default">메시지 보내기</Button> : null}
+      {member.photoUrl && can("MEMBER_PHOTO") ? <Button variant="default" onClick={() => show("photo")}>프로필 사진 지우기</Button> : null}
+      {can("MEMBER_SUSPEND") ? <Button variant="default" onClick={() => show("suspend")}>정지하기</Button> : null}
+      {can("MEMBER_WITHDRAW") ? <Button variant="light" onClick={() => show("withdraw")}>탈퇴시키기</Button> : null}
 
       <Modal opened={open === "suspend"} onClose={() => setOpen(null)} title={`${member.name} 님을 정지할까요?`} centered closeButtonProps={{ "aria-label": "닫기" }}>
         <div className={s.form}>
