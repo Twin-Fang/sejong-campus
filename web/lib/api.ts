@@ -2610,7 +2610,9 @@ export const getStudyGroupRanking = (period: StudyPeriod, by: StudyGroupBy) => r
 export const setStudyRankingJoined = (joined: boolean) => request(joined ? "PUT" : "DELETE", `${STUDY}/ranking`);
 
 export type AdminStudyMember = { memberId: string; studentId: string; name: string; major: string | null; joined: boolean; excluded: boolean; /** 순위에서 뺀 학생이 아니면 null */ excludedAt: string | null; excludedReason: string | null; running: boolean; /** 지운 기록은 빼고 센다 */ sessionCount: number; totalSeconds: number; lastStartedAt: string | null };
-export type AdminStudySession = StudySession & { removedAt: string | null };
+/** 직접 끝냄, 답이 없어 끝남, 앱을 나가서 끝남, 관리자가 끝냄 */
+export type StudyEndReason = "STOP" | "LIMIT" | "LEFT" | "ADMIN";
+export type AdminStudySession = StudySession & { /** 재고 있으면 null */ endReason: StudyEndReason | null; removedAt: string | null };
 const ADMIN_STUDY = "/api/admin/study";
 export const getAdminStudyMembers = (query: string, excludedOnly: boolean, page: number) => request<Paged<AdminStudyMember>>("GET", `${ADMIN_STUDY}/members?query=${encodeURIComponent(query)}&excluded=${excludedOnly}&page=${page}`);
 /** 보면 관리 기록이 남는다 */

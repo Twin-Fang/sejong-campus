@@ -1,6 +1,9 @@
 import AVFoundation
+import CallKit
 import Flutter
+import LocalAuthentication
 import Photos
+import SafariServices
 import UIKit
 import UserNotifications
 
@@ -9,6 +12,15 @@ import UserNotifications
   /// 화면을 밝게 하기 전의 밝기. 휴대폰 전체의 밝기가 바뀌므로 직접 되돌려야 한다.
   private var brightnessBefore: CGFloat?
   private var isBright = false, isAwake = false
+
+  /// 뒤로 간 앱이 잠금 신호를 기다린 결과. 기다리다 돌아왔거나 뒤에서 도는 시간이 끝나면 unknown이다.
+  private enum LockSign { case locked, noSign, unknown }
+
+  /// 다른 앱으로 나갔는지 판단하는 일. 답하면 [leaveAnswer]를 비운다.
+  private var leaveAnswer: ((LockSign) -> Void)?
+  private var leaveTask = UIBackgroundTaskIdentifier.invalid
+  private var leaveTimer: Timer?
+  private let calls = CXCallObserver()
 
   /// 미니게임의 짧은 소리. 이름은 앱 자산의 주소다.
   private var sounds: [String: AVAudioPlayer] = [:]
@@ -22,6 +34,14 @@ import UserNotifications
   ) -> Bool {
     // Flutter가 저장된 로그인을 읽기 전에 해야 한다
     clearKeychainOnNewInstall(application)
+    for (name, sign) in [
+      (UIApplication.protectedDataWillBecomeUnavailableNotification, LockSign.locked),
+      (UIApplication.willEnterForegroundNotification, .unknown),
+    ] {
+      NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+        self?.answerLeave(sign)
+      }
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -86,6 +106,13 @@ import UserNotifications
       case "setAwake":
         self?.isAwake = call.arguments as! Bool
         self?.keepScreenOn()
+        result(nil)
+      case "hasLeft":
+        self?.hasLeft(result)
+      case "wasLocked":
+        self?.wasLocked(result)
+      case "endLeave":
+        self?.endLeave()
         result(nil)
       case "loadSounds":
         do {
@@ -165,6 +192,55 @@ import UserNotifications
       screen?.brightness = brightness
       brightnessBefore = nil
     }
+  }
+
+  /// 잠그면 10초쯤 뒤에 파일을 잠근다는 신호가 온다. 넉넉히 기다려도 오지 않으면 다른 앱으로 나간 것이다.
+  private func hasLeft(_ result: @escaping FlutterResult) {
+    let app = UIApplication.shared
+    // 앱은 앞에 있고 앱이 띄운 화면에 가려졌다. 바깥 페이지를 보는 브라우저만 나간 것이다
+    if app.applicationState == .active {
+      var top = app.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.rootViewController
+      while let next = top?.presentedViewController { top = next }
+      return result(top is SFSafariViewController)
+    }
+    // 얼굴이나 지문을 쓰지 않으면 신호가 없거나 몇 분 뒤에 올 수 있어 잠갔는지 알 수 없다
+    guard app.isProtectedDataAvailable,
+      LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil),
+      !calls.calls.contains(where: { !$0.hasEnded })
+    else { return result(false) }
+    endLeave()
+    leaveTask = app.beginBackgroundTask { [weak self] in self?.endLeave() }
+    guard leaveTask != .invalid else { return result(false) }
+    waitForLock(20) { result($0 == .noSign) }
+  }
+
+  /// 나갔다고 알린 뒤에 잠금 신호가 늦게 왔는지. 화면만 껐는데 멈춘 것을 되돌릴 때 쓴다.
+  private func wasLocked(_ result: @escaping FlutterResult) {
+    guard leaveTask != .invalid, UIApplication.shared.applicationState == .background else { return result(false) }
+    waitForLock(5) { result($0 == .locked) }
+  }
+
+  private func waitForLock(_ seconds: TimeInterval, _ answer: @escaping (LockSign) -> Void) {
+    leaveAnswer = answer
+    leaveTimer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
+      self?.answerLeave(.noSign)
+    }
+  }
+
+  /// 신호를 놓쳤어도 지금 잠겨 있으면 잠근 것이다.
+  private func answerLeave(_ sign: LockSign) {
+    leaveTimer?.invalidate()
+    let answer = leaveAnswer
+    leaveAnswer = nil
+    answer?(UIApplication.shared.isProtectedDataAvailable ? sign : .locked)
+  }
+
+  /// 서버에 알렸거나 알릴 것이 없으면 뒤에서 도는 것을 끝낸다.
+  private func endLeave() {
+    answerLeave(.unknown)
+    guard leaveTask != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(leaveTask)
+    leaveTask = .invalid
   }
 
   private func loadSounds(_ assets: [String]) throws {

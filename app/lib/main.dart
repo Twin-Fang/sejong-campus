@@ -29,6 +29,7 @@ import 'features/auth/presentation/providers/me_provider.dart';
 import 'features/event/presentation/providers/event_provider.dart';
 import 'features/friend/friend_providers.dart';
 import 'features/notifications/presentation/open_notification.dart';
+import 'features/study_timer/presentation/providers/study_guard.dart';
 import 'features/promotion/presentation/providers/promotion_provider.dart';
 import 'router/app_router.dart';
 
@@ -53,6 +54,8 @@ Future<void> main() async {
     if (me.isLoading || me.hasError) return;
     appIcon.avatar = (me.value?.avatar.character ?? Avatar.gate).code;
   }, fireImmediately: true);
+  // 어느 화면에 있어도 공부 타이머가 도는 동안 앱을 나갔는지 본다
+  container.read(studyGuardProvider);
   // 알림함에서 읽으면 앱 아이콘의 수도 줄인다
   container.listen(unreadCountProvider, (_, count) {
     if (count.value case final count?) unawaited(setAppBadge(count));

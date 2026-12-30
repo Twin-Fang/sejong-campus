@@ -84,7 +84,7 @@ public enum NotificationKind {
   EVENT_CANCELED(NotificationDomain.EVENT, "행사가 취소됐을 때", true),
   PROMOTION_OPEN(NotificationDomain.EVENT, "세종캠퍼스 이벤트가 열리기 10분 전", true),
   PROMOTION_RESULT(NotificationDomain.EVENT, "세종캠퍼스 이벤트의 결과와 경품 소식", true),
-  STUDY_TIMER(NotificationDomain.STUDY, "타이머가 끝나기 10분 전", true),
+  STUDY_TIMER(NotificationDomain.STUDY, "타이머가 끝나기 10분 전과 멈췄을 때", true),
   SHOWCASE_APPLICATION(NotificationDomain.APPLICATION, "학생 서비스 신청 결과", true),
   STUDENT_NEWS_APPLICATION(NotificationDomain.APPLICATION, "학생 소식 신청 결과", true),
   EMOTICON_APPLICATION(NotificationDomain.APPLICATION, "이모티콘 신청 결과", true),

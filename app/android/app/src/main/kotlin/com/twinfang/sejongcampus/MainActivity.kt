@@ -1,5 +1,6 @@
 package com.twinfang.sejongcampus
 
+import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ClipData
@@ -16,6 +17,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.PowerManager
 import android.provider.MediaStore
 import android.print.PrintAttributes
 import android.print.PrintManager
@@ -43,6 +45,9 @@ private val AVATARS = listOf("GATE", "S", "E", "J", "O", "N", "G")
 class MainActivity : FlutterFragmentActivity() {
     private var isBright = false
     private var isAwake = false
+
+    // 앱이 답을 기다리며 연 시스템 화면(사진 고르기, 휴대폰 암호, 인쇄)이 위에 있는지. 돌아오면 푼다
+    private var isWaiting = false
 
     // 미니게임의 짧은 소리. 소리를 처음 켤 때 만든다
     private var soundPool: SoundPool? = null
@@ -109,6 +114,7 @@ class MainActivity : FlutterFragmentActivity() {
                         keepScreenOn()
                         result.success(null)
                     }
+                    "hasLeft" -> result.success(hasLeft())
                     "loadSounds" -> try {
                         loadSounds(call.arguments<List<String>>()!!)
                         result.success(null)
@@ -142,6 +148,7 @@ class MainActivity : FlutterFragmentActivity() {
                     "print" -> {
                         val paper = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build()
                         getSystemService(PrintManager::class.java).print(name, PdfPrintAdapter(name, pdf), paper)
+                        isWaiting = true
                         result.success(null)
                     }
                     "share" -> try {
@@ -183,6 +190,26 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(null)
                 }
             }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        super.startActivityForResult(intent, requestCode, options)
+        // 답을 기다리지 않고 연 화면(다른 앱, 브라우저)은 음수다
+        if (requestCode >= 0) isWaiting = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        isWaiting = false
+    }
+
+    // 화면이 완전히 가려진 뒤에 묻는다. 화면을 끄거나 잠근 것, 통화 화면은 다른 앱으로 나간 것이 아니다
+    private fun hasLeft(): Boolean {
+        val isCalling = getSystemService(AudioManager::class.java).mode in
+            listOf(AudioManager.MODE_RINGTONE, AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION)
+        return !isWaiting && !isCalling && getSystemService(PowerManager::class.java).isInteractive &&
+            !getSystemService(KeyguardManager::class.java).isKeyguardLocked
     }
 
     // 받는 앱이 나중에 읽을 수 있어 바로 지우지 않고, 다음에 공유할 때 지운다

@@ -107,11 +107,15 @@ class _Stage extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Center(child: StudyRing()),
-          if (ended != null && ended.isTimedOut)
+          if (limitAt == null)
             Padding(
               padding: const EdgeInsets.only(top: AppSpace.s12),
               child: Text(
-                keepWords('답이 없어 ${chatClockText(ended.endedAt)}에 끝났어요'),
+                keepWords(switch (ended?.reason) {
+                  StudyEndReason.left => '다른 앱을 써서 ${chatClockText(ended!.endedAt)}에 멈췄어요',
+                  StudyEndReason.timedOut => '답이 없어 ${chatClockText(ended!.endedAt)}에 끝났어요',
+                  _ => '다른 앱을 쓰면 멈춰요. 화면은 꺼도 돼요.',
+                }),
                 textAlign: TextAlign.center,
                 style: textTheme.bodyMedium,
               ),

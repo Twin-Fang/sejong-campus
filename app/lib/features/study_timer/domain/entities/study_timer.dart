@@ -4,10 +4,17 @@ import '../../../auth/domain/entities/avatar.dart';
 typedef StudyRunning = ({String id, DateTime startedAt, DateTime limitAt});
 
 /// 서버의 [now]에 본 지금 상태. [today]는 새벽 5시에 바뀌는 날짜이고, [todaySeconds]에는 도는 기록의 [now]까지가 들어 있다.
-typedef StudyStatus = ({DateTime now, StudyRunning? running, int todaySeconds, DateTime today});
+/// [left]는 오늘 마지막 기록이 다른 앱을 써서 멈췄을 때만 있다.
+typedef StudyStatus = ({
+  DateTime now,
+  StudyRunning? running,
+  int todaySeconds,
+  DateTime today,
+  ({DateTime endedAt, int seconds})? left,
+});
 
-/// 공부한 기록 하나. 도는 중이면 [endedAt]이 null이다.
-typedef StudySession = ({String id, DateTime startedAt, DateTime? endedAt, int seconds});
+/// 공부한 기록 하나. 도는 중이면 [endedAt]이 null이다. 다른 앱을 써서 멈췄으면 [hasLeft]다.
+typedef StudySession = ({String id, DateTime startedAt, DateTime? endedAt, int seconds, bool hasLeft});
 
 /// 한 달이나 한 주의 기록. [days]에는 공부한 날만 있고, 새벽 5시를 넘긴 기록은 두 날에 나뉘어 있다.
 typedef StudyRecords = ({Map<DateTime, int> days, List<StudySession> sessions});

@@ -9,9 +9,13 @@ import '../../../event/presentation/providers/server_clock.dart';
 import '../../data/repositories/study_timer_repository.dart';
 import '../../domain/entities/study_timer.dart';
 import '../../study_timer_providers.dart';
+import 'study_guard.dart';
 
-/// 방금 끝난 공부. [isTimedOut]이면 답이 없어 한도에서 끝났다.
-typedef StudyEnded = ({int seconds, DateTime endedAt, bool isTimedOut});
+/// 끝난 까닭: 직접 끝냄, 답이 없어 한도에서 끝남, 다른 앱을 써서 멈춤.
+enum StudyEndReason { stopped, timedOut, left }
+
+/// 방금 끝난 공부. 다른 앱을 써서 멈춘 것은 그날 다시 시작할 때까지 보인다.
+typedef StudyEnded = ({int seconds, DateTime endedAt, StudyEndReason reason});
 
 /// 타이머 화면이 보는 것. [status]가 없으면 받는 중이거나([failure]가 null) 받지 못했다.
 /// [now]는 서버에 맞춘 지금이고, 도는 동안 초마다 바뀐다.
@@ -36,6 +40,7 @@ final studyTimerProvider = NotifierProvider.autoDispose<StudyTimerNotifier, Stud
 /// 공부 타이머. 시간은 서버가 세고 여기서는 받은 뒤로 흐른 만큼만 더해 보인다. 시작, 계속하기, 끝내기는 모두 [_send]를 지난다.
 class StudyTimerNotifier extends Notifier<StudyTimerView> {
   StudyTimerRepository get _repository => ref.read(studyTimerRepositoryProvider);
+  StudyGuard get _guard => ref.read(studyGuardProvider.notifier);
 
   ServerClock? _clock;
   int _turn = 0;
@@ -50,6 +55,10 @@ class StudyTimerNotifier extends Notifier<StudyTimerView> {
     ref.onDispose(() {
       lifecycle.dispose();
       _ticker.stop();
+    });
+    // 앱을 나갔다 온 결과
+    ref.listen(studyGuardProvider, (_, status) {
+      if (status != null) _show(status);
     });
     _clock = null;
     _turn++;
@@ -75,7 +84,12 @@ class StudyTimerNotifier extends Notifier<StudyTimerView> {
     refresh();
   }
 
-  Future<void> start() => _send(() async => _show(await _repository.start()));
+  Future<void> start() => _send(() async {
+    final status = await _repository.start();
+    if (!ref.mounted) return;
+    _guard.watch(status.running?.id);
+    _show(status);
+  });
 
   Future<void> keepGoing() => _send(() async {
     final running = state.running;
@@ -87,8 +101,17 @@ class StudyTimerNotifier extends Notifier<StudyTimerView> {
     if (running == null) return;
     final session = await _repository.stop(running.id);
     if (!ref.mounted || state.running == null) return;
+    _guard.settle();
     final endedAt = session.endedAt!;
-    _finish((seconds: session.seconds, endedAt: endedAt, isTimedOut: !endedAt.isBefore(running.limitAt)));
+    _finish((
+      seconds: session.seconds,
+      endedAt: endedAt,
+      reason: session.hasLeft
+          ? StudyEndReason.left
+          : endedAt.isBefore(running.limitAt)
+          ? StudyEndReason.stopped
+          : StudyEndReason.timedOut,
+    ));
   });
 
   /// 답이 올 때까지 한 번만 보낸다. 그사이 끝났거나 없어진 기록이면 화면도 그 상태로 바꾼다.
@@ -96,6 +119,9 @@ class StudyTimerNotifier extends Notifier<StudyTimerView> {
     if (_isSending) return;
     _isSending = true;
     try {
+      // 앱을 나갔던 것을 먼저 알려야 차례가 뒤바뀌지 않는다
+      await _guard.flush();
+      if (!ref.mounted) return;
       await request();
     } on AppException catch (error) {
       if (!ref.mounted) return;
@@ -113,13 +139,16 @@ class StudyTimerNotifier extends Notifier<StudyTimerView> {
     // 먼저 보낸 읽기의 답이 늦게 와서 덮지 않게 한다
     _turn++;
     _clock = ServerClock(status.now);
-    final before = state.running;
+    final before = state.running, left = status.left;
+    if (status.running == null) _guard.settle();
     state = (
       status: status,
       now: status.now,
       failure: null,
       ended: status.running != null
           ? null
+          : left != null
+          ? (seconds: left.seconds, endedAt: left.endedAt, reason: StudyEndReason.left)
           : before != null && !before.limitAt.isAfter(status.now)
           ? _timedOut(before)
           : state.ended,
@@ -127,15 +156,18 @@ class StudyTimerNotifier extends Notifier<StudyTimerView> {
     _tick();
   }
 
-  static StudyEnded _timedOut(StudyRunning running) =>
-      (seconds: running.limitAt.difference(running.startedAt).inSeconds, endedAt: running.limitAt, isTimedOut: true);
+  static StudyEnded _timedOut(StudyRunning running) => (
+    seconds: running.limitAt.difference(running.startedAt).inSeconds,
+    endedAt: running.limitAt,
+    reason: StudyEndReason.timedOut,
+  );
 
   /// 끝난 모습을 먼저 보이고 오늘 합계를 다시 받는다.
   void _finish(StudyEnded ended) {
     _ticker.stop();
     final status = state.status!, end = ended.endedAt;
     state = (
-      status: (now: end, running: null, todaySeconds: todaySecondsAt(status, end), today: status.today),
+      status: (now: end, running: null, todaySeconds: todaySecondsAt(status, end), today: status.today, left: null),
       now: state.now,
       failure: null,
       ended: ended,
