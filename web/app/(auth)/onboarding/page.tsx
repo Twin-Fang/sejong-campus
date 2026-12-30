@@ -7,8 +7,10 @@ import { Button } from "@/components/Button";
 import { Sheet } from "@/components/community/Sheet";
 import { Icon } from "@/components/Icon";
 import { StepBar } from "@/components/StepBar";
-import { ApiError, getMe, saveProfile, signup, type Profile } from "@/lib/api";
+import { TextField } from "@/components/TextField";
+import { ApiError, checkInviteCode, getMe, saveProfile, signup, type Profile } from "@/lib/api";
 import { INTERESTS, interestLabel } from "@/lib/interests";
+import { getInviteCode, keepInviteCode } from "@/lib/invite";
 import { BENEFITS, CONSENT_NOTES, consentUses } from "@/lib/profileItems";
 import { getReturnPath } from "@/lib/returnPath";
 import { getSignupDraft, setSignupDraft } from "@/lib/signupDraft";
@@ -39,6 +41,7 @@ export default function OnboardingPage() {
   const [showAll, setShowAll] = useState(false);
   const [more, setMore] = useState<Partial<Profile>>({}); // 평점, 어학 점수, 복수전공·부전공. 넣은 것만 들어 있다
   const [goal, setGoal] = useState("");
+  const [inviteCode, setInviteCode] = useState(getInviteCode);
   const [busy, setBusy] = useState(false);
 
   // 동의 표는 메모리에만 있다. 새로 고쳐서 사라졌으면 로그인부터 다시 한다
@@ -55,9 +58,13 @@ export default function OnboardingPage() {
     if (busy) return;
     setBusy(true);
     try {
+      const code = inviteCode.trim();
+      // 가입한 뒤에는 넣을 수 없어 틀린 코드를 먼저 알린다. 확인하지 못했으면 그대로 가입한다
+      if (code && (await checkInviteCode(code).catch(() => null))?.valid === false) return toastError("초대 코드가 달라요. 다시 확인하거나 비우고 가입해 주세요.");
       const { secondMajor, ...profile } = more;
-      await signup(ticket, true, picked, careerGoal, profile);
+      await signup(ticket, true, picked, careerGoal, profile, code || undefined);
       setSignupDraft(null);
+      keepInviteCode(null);
       if (secondMajor) await saveSecondMajor(secondMajor);
       setStep("done");
     } catch (err) {
@@ -136,6 +143,8 @@ export default function OnboardingPage() {
       <h1>어떤 일을 하고 싶어요?</h1>
       <p className={s.sub}>적어 두면 맞는 소식을 먼저 챙겨 드려요.</p>
       <input className={s.goal} name="goal" maxLength={100} aria-label="하고 싶은 일" placeholder="예: 백엔드 개발자" value={goal} onChange={(e) => setGoal(e.target.value)} />
+      <TextField className={s.field} label="친구 초대 코드 (선택)" name="inviteCode" autoComplete="off" autoCapitalize="characters" maxLength={20} placeholder="예: ABCD2345" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} />
+      <p className={s.sub}>가입한 뒤에는 넣을 수 없어요.</p>
       <div className={s.foot}>
         <p className={s.nav}>
           <Button className={s.prev} onClick={() => setStep("more")}>이전</Button>

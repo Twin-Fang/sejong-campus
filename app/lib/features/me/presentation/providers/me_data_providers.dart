@@ -42,6 +42,9 @@ final nextCoursesProvider = _ofStudent((repository) => repository.getNextCourses
 /// 남은 크레딧과 내역의 첫 쪽.
 final creditProvider = _ofStudent((repository) => repository.getCredit(0));
 
+/// 내 초대 코드와 링크, 가입한 친구 수.
+final inviteProvider = _ofStudent((repository) => repository.getInvite());
+
 /// 오늘의 미션. 내 정보를 다시 받으면(질문해 크레딧이 줄었을 때 등) 함께 다시 받는다. 로그인하지 않았으면 null이다.
 final missionsProvider = FutureProvider.autoDispose((ref) async {
   if (ref.watch(sessionTokenProvider) == null) return null;

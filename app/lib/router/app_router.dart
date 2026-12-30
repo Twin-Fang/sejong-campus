@@ -17,6 +17,7 @@ import '../core/widgets/tab_scroll.dart';
 import '../features/ai_connect/presentation/pages/ai_connect_page.dart';
 import '../features/app_admin/presentation/admin_lock.dart';
 import '../features/app_admin/presentation/providers/admin_providers.dart';
+import '../features/auth/presentation/pages/invite_page.dart';
 import '../features/auth/presentation/pages/login_page.dart';
 import '../features/auth/presentation/pages/onboarding_page.dart';
 import '../features/community/presentation/community_tab.dart';
@@ -201,6 +202,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/login',
         builder: (_, state) =>
             LoginPage(from: state.uri.queryParameters['from'], onLoggedIn: state.extra as VoidCallback?),
+      ),
+      // 친구가 보낸 초대 링크의 주소다
+      GoRoute(
+        path: '/invite',
+        builder: (_, state) => InvitePage(code: state.uri.queryParameters['code'] ?? ''),
       ),
       GoRoute(
         path: '/onboarding',

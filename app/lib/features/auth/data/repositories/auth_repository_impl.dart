@@ -41,6 +41,7 @@ class AuthRepositoryImpl implements AuthRepository {
     List<NoticeCategory> interests = const [],
     String careerGoal = '',
     Map<ProfileField, ProfileEntry> profile = const {},
+    String inviteCode = '',
   }) => _guard(
     () => _remote.signup({
       'ticket': ticket,
@@ -48,8 +49,15 @@ class AuthRepositoryImpl implements AuthRepository {
       'interests': [for (final interest in interests) interest.name.toUpperCase()],
       'careerGoal': careerGoal,
       'profile': profileToJson(profile),
+      if (inviteCode.isNotEmpty) 'inviteCode': inviteCode,
     }),
   );
+
+  @override
+  Future<({bool valid, int amount})> checkInviteCode(String code) => _guard(() async {
+    final json = await _remote.checkInviteCode(code);
+    return (valid: json['valid'] as bool, amount: json['amount'] as int);
+  });
 
   @override
   Future<Me?> getMe() async {

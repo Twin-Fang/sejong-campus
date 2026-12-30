@@ -30,6 +30,13 @@ public interface CreditWalletRepository extends JpaRepository<CreditWallet, UUID
   @Query(value = "INSERT INTO signup_credit_grant (student_hash) VALUES (:studentHash) ON CONFLICT DO NOTHING", nativeQuery = true)
   int recordSignupGrant(String studentHash);
 
+  // 가입 크레딧이 0이던 때에 가입했거나 크레딧이 생기기 전에 탈퇴한 학생은 가입 크레딧 기록이 없어 다른 기록도 본다
+  @Query(value = """
+      SELECT EXISTS (SELECT 1 FROM signup_credit_grant WHERE student_hash = :signupHash)
+          OR EXISTS (SELECT 1 FROM daily_credit_grant WHERE student_hash = :dailyHash)
+          OR EXISTS (SELECT 1 FROM withdrawn_question_usage WHERE student_id = :studentId)""", nativeQuery = true)
+  boolean hasJoined(String signupHash, String dailyHash, String studentId);
+
   // 그날 처음 접속한 학번이면 1이다. 동시에 불러도 한 번만 1이다. 어제도 왔으면 이어진 날 수를 늘린다
   @Modifying
   @Query(value = """

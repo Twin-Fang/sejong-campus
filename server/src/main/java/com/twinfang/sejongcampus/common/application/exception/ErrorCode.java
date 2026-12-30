@@ -90,6 +90,7 @@ public enum ErrorCode {
   MISSION_CODE_WRONG(HttpStatus.BAD_REQUEST, "코드가 달라요."),
   MISSION_CODE_LOCKED(HttpStatus.TOO_MANY_REQUESTS, "코드를 여러 번 틀렸어요. 10분 뒤에 다시 넣어 주세요."),
   CREDIT_PRICE_CHANGED(HttpStatus.CONFLICT, "가격이 바뀌었어요. 새 가격을 확인해 주세요."),
+  INVITE_ALREADY_TAKEN(HttpStatus.CONFLICT, "이미 크레딧을 회수한 초대예요."),
   INSUFFICIENT_CREDIT(HttpStatus.CONFLICT, "남은 크레딧보다 많이 쓸 수 없어요."),
   EMPTY_FILE(HttpStatus.BAD_REQUEST, "내용이 있는 파일을 올려 주세요."),
   GAME_OFF(HttpStatus.CONFLICT, "잠시 쉬는 게임이에요. 다른 게임은 할 수 있어요."),

@@ -17,6 +17,7 @@ const _webPaths = {
   '/classrooms/reading': '/reading-rooms',
   '/me#grades': '/study/grades',
   '/me#credit': '/credit',
+  '/me/invite': '/credit/invite',
   '/me#account': '/settings',
   '/me#ai': '/settings/ai',
 };
@@ -95,11 +96,15 @@ String? readRoomQr(String text) {
   return uri != null && uri.host == _ourHost && _roomPath.hasMatch(uri.path) ? uri.path : null;
 }
 
-/// 우리 초대나 미니게임, 퀴즈 방의 링크면 그 화면의 주소를 준다. 동아리는 가입 신청의 결과를 보는 주소(club)도 있다. 다른 주소면 null이다.
+/// 우리 초대(가입 초대는 /invite)나 미니게임, 퀴즈 방의 링크면 그 화면의 주소를 준다. 동아리는 가입 신청의 결과를 보는 주소(club)도 있다. 다른 주소면 null이다.
 Uri? readInvite(Uri uri) {
   final club = uri.queryParameters['club'] ?? '';
   if (uri.host == _ourHost && uri.path == '/clubs/join' && club.isNotEmpty) {
     return Uri(path: uri.path, queryParameters: {'club': club});
+  }
+  final code = uri.queryParameters['code'] ?? '';
+  if (uri.host == _ourHost && uri.path == '/invite' && code.isNotEmpty) {
+    return Uri(path: uri.path, queryParameters: {'code': code});
   }
   final room = readRoomQr('$uri');
   return room == null ? readOurQr('$uri') : Uri(path: room);

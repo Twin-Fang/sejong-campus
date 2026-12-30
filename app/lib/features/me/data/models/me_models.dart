@@ -4,6 +4,7 @@ import '../../domain/entities/academic.dart';
 import '../../domain/entities/competency.dart';
 import '../../domain/entities/credit.dart';
 import '../../domain/entities/eligible.dart';
+import '../../domain/entities/invite.dart';
 import '../../domain/entities/mission.dart';
 import '../../domain/entities/school_record.dart';
 
@@ -212,6 +213,16 @@ NextCourses nextCoursesFromJson(Map<String, dynamic> json) => (
         ),
       ),
   },
+);
+
+/// 서버의 InviteResponse.
+Invite inviteFromJson(Map<String, dynamic> json) => (
+  code: json['code'] as String,
+  path: json['path'] as String,
+  friends: json['friends'] as int,
+  received: json['received'] as int,
+  inviterAmount: json['inviterAmount'] as int,
+  inviteeAmount: json['inviteeAmount'] as int,
 );
 
 /// 서버의 CreditResponse.

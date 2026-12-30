@@ -22,7 +22,7 @@ const TYPE: Record<string, string> = { VIEW: "회원 정보를 봤어요", SUSPE
   COURSE_REVIEW_HIDE: "강의평을 숨겼어요", COURSE_REVIEW_RESTORE: "강의평을 다시 보이게 했어요", COURSE_REVIEW_DISMISS: "강의평 신고를 문제없음으로 뒀어요",
   PROFILE_HIDE: "프로필을 숨겼어요", PROFILE_RESTORE: "프로필을 다시 보이게 했어요", PROFILE_DISMISS: "프로필 신고를 문제없음으로 뒀어요", PROFILE_PHOTO_DELETE: "프로필 사진을 지웠어요",
   ANSWER_REPORT_OPEN: "AI 답변 신고를 처리 전으로 돌렸어요", ANSWER_REPORT_RESOLVED: "AI 답변 신고를 처리했어요", ANSWER_REPORT_DISMISSED: "AI 답변 신고를 문제없음으로 뒀어요",
-  CREDIT_GIVE: "크레딧을 줬어요", CREDIT_TAKE: "크레딧을 회수했어요", PAYMENT_REFUND: "결제를 환불했어요",
+  CREDIT_GIVE: "크레딧을 줬어요", CREDIT_TAKE: "크레딧을 회수했어요", PAYMENT_REFUND: "결제를 환불했어요", INVITE_TAKE_BACK: "친구 초대 크레딧을 회수했어요",
   CLUB_MEMBER_ADD: "동아리 부원으로 넣었어요", CLUB_MEMBER_REMOVE: "동아리 부원에서 뺐어요", CLUB_JOIN_APPROVE: "동아리 가입 신청을 승인했어요", CLUB_JOIN_REJECT: "동아리 가입 신청을 거절했어요", CLUB_MANAGER_REMOVE: "동아리 운영진에서 뺐어요", ENTRY_GROUP_MANAGER_ADD: "행사 단체를 맡겼어요", ENTRY_GROUP_MANAGER_REMOVE: "행사 단체를 맡은 사람에서 뺐어요",
   OFFICIAL_LEADER_CHANGE: "공식 계정의 대표를 정했어요", OFFICIAL_OPERATOR_ADD: "공식 계정의 운영자로 넣었어요", OFFICIAL_OPERATOR_REMOVE: "공식 계정의 운영자에서 뺐어요",
   CLUB_APPLICATION_APPROVED: "동아리 운영진 신청을 승인했어요", CLUB_APPLICATION_REJECTED: "동아리 운영진 신청을 돌려보냈어요",

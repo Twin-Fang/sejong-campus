@@ -22,7 +22,11 @@ abstract interface class AuthRepository {
     List<NoticeCategory> interests = const [],
     String careerGoal = '',
     Map<ProfileField, ProfileEntry> profile = const {},
+    String inviteCode = '',
   });
+
+  /// 가입하기 전에 친구의 초대 코드가 맞는지 본다. amount는 처음 가입하면 받는 크레딧이다.
+  Future<({bool valid, int amount})> checkInviteCode(String code);
 
   /// 로그인하지 않았으면 null.
   Future<Me?> getMe();

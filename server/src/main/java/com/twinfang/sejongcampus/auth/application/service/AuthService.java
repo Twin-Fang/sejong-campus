@@ -18,7 +18,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
 import com.twinfang.sejongcampus.common.application.exception.CustomException;
 import com.twinfang.sejongcampus.common.application.exception.ErrorCode;
-import com.twinfang.sejongcampus.credit.application.service.CreditService;
+import com.twinfang.sejongcampus.invite.application.service.InviteService;
 import com.twinfang.sejongcampus.member.application.service.MemberService;
 import com.twinfang.sejongcampus.member.infrastructure.entity.Member;
 import com.twinfang.sejongcampus.member.infrastructure.repository.SuspensionRepository;
@@ -48,7 +48,7 @@ public class AuthService {
   private final AcademicService academicService;
   private final SisSessionStore sisSessionStore;
   private final SuspensionRepository suspensionRepository;
-  private final CreditService creditService;
+  private final InviteService inviteService;
   private final ReviewAccount reviewAccount;
   private final SchoolCredentialService schoolCredentialService;
 
@@ -117,7 +117,7 @@ public class AuthService {
       schoolCredentialService.save(member.getId(), pending.password());
     }
     academicService.consent(member.getId());
-    creditService.openWallet(member.getId());
+    inviteService.openWallet(member, request.inviteCode());
     saveWhenCollected(member, pending.competency(), competencyService::save);
     saveWhenCollected(member, pending.academic(), academicService::save);
     return Optional.of(member);

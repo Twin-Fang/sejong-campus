@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/format.dart';
@@ -180,6 +181,8 @@ class _CreditPageState extends ConsumerState<CreditPage> {
         const SizedBox(height: AppSpace.s8),
         if (credit.paid != 0) MutedText('받은 크레딧 ${commaText(credit.earned)} · 산 크레딧 ${commaText(credit.paid)}'),
         const MutedText('AI에게 질문하거나 족보를 살 때 써요. 내 족보가 팔리거나 좋아요를 받으면 더 받아요.'),
+        const SizedBox(height: AppSpace.s16),
+        AppButton(label: '친구 초대하기', neutral: true, onPressed: () => context.push('/credit/invite')),
         _missions(),
         Semantics(header: true, child: Text('받고 쓴 내역', style: textTheme.titleLarge)),
         const SizedBox(height: AppSpace.s8),

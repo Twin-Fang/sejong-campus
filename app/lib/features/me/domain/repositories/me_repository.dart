@@ -3,6 +3,7 @@ import '../entities/academic.dart';
 import '../entities/competency.dart';
 import '../entities/credit.dart';
 import '../entities/eligible.dart';
+import '../entities/invite.dart';
 import '../entities/mission.dart';
 import '../entities/school_record.dart';
 import '../entities/timetable.dart';
@@ -36,6 +37,8 @@ abstract interface class MeRepository {
 
   /// [page]는 0부터다.
   Future<Credit> getCredit(int page);
+
+  Future<Invite> getInvite();
 
   Future<MissionBoard> getMissions();
 
