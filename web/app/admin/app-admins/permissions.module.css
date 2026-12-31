@@ -9,5 +9,7 @@
 .items > li + li { border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
 .items > li[data-sub] { padding-left: 20px; }
 .item > span { display: grid; flex: 1; }
+.targets { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--seed-color-stroke-neutral-weak); }
+.targets > li { padding: 12px 0; border-bottom: 1px solid var(--seed-color-stroke-neutral-weak); }
 /* 목록이 길어도 저장하기가 보이게 창 아래에 붙인다 */
 .foot { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 14px 0; background: var(--seed-color-bg-layer-default); }

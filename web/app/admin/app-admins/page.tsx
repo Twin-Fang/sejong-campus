@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Button, Modal, Paper, Table, TextInput } from "@mantine/core";
+import { Badge, Button, Modal, NativeSelect, Paper, Table, TextInput } from "@mantine/core";
 import { useState, type FormEvent } from "react";
 import { PERMISSION_GROUPS, type AdminPermission } from "@/lib/adminPermissions";
 import { addAppAdmin, findAppAdminCandidate, getAppAdmins, putAdminOwner, putAdminPermissions, removeAppAdmin, type AppAdmin, type AppAdminCandidate } from "@/lib/api";
@@ -9,6 +9,7 @@ import { useAdmin } from "../adminMe";
 import { fullTime } from "../members/format";
 import s from "../members/members.module.css";
 import { useFail, useLoad } from "../useLoad";
+import { CopyModal } from "./CopyModal";
 import { PermissionFields } from "./PermissionFields";
 import p from "./permissions.module.css";
 
@@ -38,8 +39,14 @@ export default function AppAdminsPage() {
   const [found, setFound] = useState<AppAdminCandidate | null>(null), [invalid, setInvalid] = useState("");
   const [removing, setRemoving] = useState<AppAdmin | null>(null), [promoting, setPromoting] = useState<AppAdmin | null>(null);
   const [editing, setEditing] = useState<AppAdmin | null>(null), [permissions, setPermissions] = useState<AdminPermission[]>([]);
-  const owner = data?.find((it) => it.owner);
+  const [copying, setCopying] = useState<AppAdmin | null>(null), [likeId, setLikeId] = useState("");
+  const owner = data?.find((it) => it.owner), others = data?.filter((it) => !it.owner) ?? [], sources = others.filter((it) => it.permissions.length);
 
+  /** 등록할 때 이미 있는 관리자의 권한으로 채운다. 고르지 않음으로 돌리면 모두 끈다 */
+  function fillLike(memberId: string) {
+    setLikeId(memberId);
+    setPermissions(sources.find((it) => it.memberId === memberId)?.permissions ?? []);
+  }
   function type(next: string) {
     setStudentId(next);
     setFound(null);
@@ -72,6 +79,16 @@ export default function AppAdminsPage() {
     toast("권한을 바꿨어요");
     void reload();
   }, toastError);
+  const copy = (from: AppAdmin, targets: AppAdmin[]) => act(async () => {
+    try {
+      for (const it of targets) await putAdminPermissions(it.memberId, from.permissions);
+      setCopying(null);
+      toast(`${targets.length}명에게 권한을 복사했어요`);
+    } finally {
+      // 도중에 실패해도 이미 바뀐 관리자가 보이게 한다
+      void reload();
+    }
+  }, toastError);
   const promote = (it: AppAdmin) => act(async () => {
     await putAdminOwner(it.memberId);
     setPromoting(null);
@@ -88,7 +105,7 @@ export default function AppAdminsPage() {
   return (
     <>
       <p className={s.meta} style={{ maxWidth: 720 }}>등록한 학생은 학번과 학교 포털 비밀번호로 웹과 앱의 관리 화면에 들어와요. 켜 둔 일만 할 수 있어요. 알림을 받을 사람은 관리자 알림에서 따로 정해요.</p>
-      <div className={s.buttons} style={{ marginBottom: 16 }}><Button onClick={() => { type(""); setPermissions([]); setAdding(true); }}>관리자 등록하기</Button></div>
+      <div className={s.buttons} style={{ marginBottom: 16 }}><Button onClick={() => { type(""); fillLike(""); setAdding(true); }}>관리자 등록하기</Button></div>
       {error ? <p role="alert">{error}</p> : !data ? <p role="status">불러오고 있어요</p> : !data.length ? <p className={s.empty}>일을 함께할 관리자를 등록해 보세요</p> : (
         <div className={s.scroll}>
           <Table className={s.table} verticalSpacing="sm" horizontalSpacing="lg" withTableBorder>
@@ -105,6 +122,7 @@ export default function AppAdminsPage() {
                       <>
                         {emergency ? <Button size="compact-md" variant="default" mr={8} disabled={busy} onClick={() => setPromoting(it)}>최고 관리자로 정하기</Button> : null}
                         <Button size="compact-md" variant="default" mr={8} disabled={busy} onClick={() => { setPermissions(it.permissions); setEditing(it); }}>권한 바꾸기</Button>
+                        {it.permissions.length && others.length > 1 ? <Button size="compact-md" variant="default" mr={8} disabled={busy} onClick={() => setCopying(it)}>권한 복사하기</Button> : null}
                         <Button size="compact-md" variant="default" disabled={busy} onClick={() => setRemoving(it)}>빼기</Button>
                       </>
                     )}
@@ -119,6 +137,7 @@ export default function AppAdminsPage() {
         <form className={s.form} onSubmit={submit}>
           <TextInput label="학번" inputMode="numeric" autoComplete="off" maxLength={20} data-autofocus value={studentId} error={invalid} onChange={(e) => type(e.currentTarget.value)} />
           {found ? <Paper role="status" bg="var(--seed-color-bg-neutral-weak)" px={16} py={14}><strong>{found.name}</strong><p className={s.meta}>{[found.major, "이 학생이 맞으면 권한을 골라 주세요"].filter(Boolean).join(" · ")}</p></Paper> : null}
+          {found && sources.length ? <NativeSelect label="다른 관리자와 똑같이 맞추기" description="고르면 권한이 채워져요. 이어서 고칠 수 있어요" value={likeId} onChange={(e) => fillLike(e.currentTarget.value)} data={[{ value: "", label: "직접 고르기" }, ...sources.map((it) => ({ value: it.memberId, label: `${it.name} · 권한 ${it.permissions.length}개` }))]} /> : null}
           {found ? <div><PermissionFields value={permissions} onChange={setPermissions} /></div> : null}
           <div className={p.foot}><Button variant="default" onClick={() => setAdding(false)}>닫기</Button><Button type="submit" loading={busy} disabled={!studentId.trim()}>{found ? "등록하기" : "학생 찾기"}</Button></div>
         </form>
@@ -128,6 +147,7 @@ export default function AppAdminsPage() {
         <PermissionFields key={editing?.memberId} value={permissions} onChange={setPermissions} />
         <div className={p.foot}><Button variant="default" onClick={() => setEditing(null)}>닫기</Button><Button loading={busy} onClick={() => { if (editing) void save(editing); }}>저장하기</Button></div>
       </Modal>
+      {copying ? <CopyModal from={copying} others={others.filter((it) => it.memberId !== copying.memberId)} busy={busy} onCopy={(targets) => void copy(copying, targets)} onClose={() => setCopying(null)} /> : null}
       <Modal opened={!!promoting} onClose={() => setPromoting(null)} title={`${promoting?.name ?? ""} 님을 최고 관리자로 정할까요?`} centered closeButtonProps={CLOSE}>
         <div className={s.form}>
           <span>최고 관리자는 한 명이에요. 모든 일을 할 수 있고 다른 관리자의 권한을 정해요.{owner ? ` ${owner.name} 님은 일반 관리자로 바뀌어요.` : ""}</span>
