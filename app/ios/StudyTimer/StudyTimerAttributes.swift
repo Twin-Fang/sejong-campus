@@ -6,5 +6,7 @@ struct StudyTimerAttributes: ActivityAttributes {
   struct ContentState: Codable, Hashable {
     let startedAt: Date
     let limitAt: Date
+    /// 지금 앱 아이콘과 같은 캐릭터의 그림 이름. 이 값이 없던 버전이 띄운 것은 비어 있다.
+    let logo: String?
   }
 }

@@ -1,5 +1,5 @@
 import ActivityKit
-import Foundation
+import UIKit
 
 /// 잠금화면과 다이내믹 아일랜드에 흐르는 공부 시간을 하나만 보인다.
 @MainActor
@@ -10,7 +10,7 @@ enum StudyTimeActivity {
   static func show(startedAt: Date, limitAt: Date) async {
     await enqueue {
       let content = ActivityContent(
-        state: StudyTimerAttributes.ContentState(startedAt: startedAt, limitAt: limitAt), staleDate: limitAt)
+        state: StudyTimerAttributes.ContentState(startedAt: startedAt, limitAt: limitAt, logo: logo), staleDate: limitAt)
       let all = Activity<StudyTimerAttributes>.activities
       let shown = all.first { $0.activityState == .active || $0.activityState == .stale }
       for activity in all where activity.id != shown?.id { await activity.end(nil, dismissalPolicy: .immediate) }
@@ -23,6 +23,24 @@ enum StudyTimeActivity {
         NSLog("잠금화면의 공부 시간을 만들지 못함: \(error)")
       }
     }
+  }
+
+  /// 앱 아이콘을 바꿨으면 떠 있는 것의 로고도 바꾼다.
+  static func updateLogo() async {
+    await enqueue {
+      for activity in Activity<StudyTimerAttributes>.activities where activity.content.state.logo != logo {
+        let state = activity.content.state
+        await activity.update(
+          ActivityContent(
+            state: StudyTimerAttributes.ContentState(startedAt: state.startedAt, limitAt: state.limitAt, logo: logo),
+            staleDate: activity.content.staleDate))
+      }
+    }
+  }
+
+  // 앱 아이콘 AppIcon-S의 그림은 위젯에 Logo-S로 있다. 기본 아이콘은 이름이 없다
+  private static var logo: String {
+    UIApplication.shared.alternateIconName?.replacingOccurrences(of: "AppIcon", with: "Logo") ?? "Logo"
   }
 
   static func hide() async {
