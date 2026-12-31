@@ -52,6 +52,9 @@ class StudyGuard extends Notifier<StudyStatus?> {
   // 마지막으로 받은 상태와 받은 때의 기기 시각. 잠금화면의 시간을 기기 시각으로 바꾸는 데 쓴다
   ({StudyStatus status, DateTime at})? _last;
 
+  // iPhone에서 나간 것으로 알렸지만 늦은 잠금 신호로 되돌릴 수 있는 동안. 지우면 뒤에서 다시 만들 수 없어 그대로 둔다
+  bool _isUndoable = false;
+
   // 적어 둔 것을 다 읽었을 때. 그 전에는 이 기기의 기록인지 모른다
   late final Future<void> _loaded;
 
@@ -99,13 +102,15 @@ class StudyGuard extends Notifier<StudyStatus?> {
   /// 이 기기에서 시작한 기록이 도는 동안만 보인다. 앱을 나가 있으면 돌아올 수 있는 때까지만 보여, 그사이 앱이 꺼져도 사라진다.
   Future<void> _showTime() async {
     final last = _last, running = last?.status.running;
-    if (last == null) return;
+    if (last == null || _isUndoable) return;
     if (running == null || running.id != _id) return hideStudyTime();
     // 휴대폰 시계가 틀려도 흐른 시간이 맞게 서버의 지금과 견준다
     DateTime onDevice(DateTime time) => last.at.add(time.difference(last.status.now));
     var endsAt = onDevice(running.limitAt);
     final leaving = _leavings.lastOrNull;
     if (leaving != null && leaving.isJudged && leaving.returnedAt == null) {
+      // iPhone은 정한 때에 지워 주지 않아 바로 지운다. 돌아오면 앱이 앞에 있어 다시 만들 수 있다
+      if (_isIos) return hideStudyTime();
       final goneAt = DateTime.fromMillisecondsSinceEpoch(leaving.leftAt).add(_allowed);
       if (goneAt.isBefore(endsAt)) endsAt = goneAt;
     }
@@ -148,6 +153,7 @@ class StudyGuard extends Notifier<StudyStatus?> {
       _enqueue(() async {
         if (await answer) {
           leaving.isJudged = true;
+          _isUndoable = _isIos;
           unawaited(_showTime());
           await _flush();
           if (_isIos && (await _channel.invokeMethod<bool>('wasLocked') ?? false)) {
@@ -156,6 +162,9 @@ class StudyGuard extends Notifier<StudyStatus?> {
             await _save();
             await _flush();
           }
+          _isUndoable = false;
+          // 뒤에서 도는 시간이 끝나기 전에 마친다
+          if (_isIos) await _showTime();
         } else {
           _leavings.remove(leaving);
           await _save();

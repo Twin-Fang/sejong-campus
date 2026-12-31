@@ -20,6 +20,9 @@ import UserNotifications
   private var leaveAnswer: ((LockSign) -> Void)?
   private var leaveTask = UIBackgroundTaskIdentifier.invalid
   private var leaveTimer: Timer?
+
+  /// 잠금 신호 없이 나간 것으로 답했는지. 늦은 신호가 오면 되돌린다.
+  private var isGone = false
   private let calls = CXCallObserver()
 
   /// 미니게임의 짧은 소리. 이름은 앱 자산의 주소다.
@@ -89,11 +92,26 @@ import UserNotifications
       name: "sejongcampus/notifications",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
     ).setMethodCallHandler { call, result in
-      guard call.method == "setBadge", let count = call.arguments as? Int else {
-        return result(FlutterMethodNotImplemented)
+      switch call.method {
+      case "setBadge":
+        UNUserNotificationCenter.current().setBadgeCount(call.arguments as! Int)
+        result(nil)
+      case "showStudyTime":
+        let arguments = call.arguments as! [String: Int]
+        let startedAt = Date(timeIntervalSince1970: Double(arguments["startedAt"]!) / 1000)
+        let limitAt = Date.now + Double(arguments["timeout"]!) / 1000
+        Task {
+          await StudyTimeActivity.show(startedAt: startedAt, limitAt: limitAt)
+          result(nil)
+        }
+      case "hideStudyTime":
+        Task {
+          await StudyTimeActivity.hide()
+          result(nil)
+        }
+      default:
+        result(FlutterMethodNotImplemented)
       }
-      UNUserNotificationCenter.current().setBadgeCount(count)
-      result(nil)
     }
     FlutterMethodChannel(
       name: "sejongcampus/device",
@@ -209,9 +227,12 @@ import UserNotifications
       !calls.calls.contains(where: { !$0.hasEnded })
     else { return result(false) }
     endLeave()
-    leaveTask = app.beginBackgroundTask { [weak self] in self?.endLeave() }
+    leaveTask = app.beginBackgroundTask { [weak self] in self?.expireLeave() }
     guard leaveTask != .invalid else { return result(false) }
-    waitForLock(20) { result($0 == .noSign) }
+    waitForLock(20) { [weak self] in
+      self?.isGone = $0 == .noSign
+      result($0 == .noSign)
+    }
   }
 
   /// 나갔다고 알린 뒤에 잠금 신호가 늦게 왔는지. 화면만 껐는데 멈춘 것을 되돌릴 때 쓴다.
@@ -235,9 +256,19 @@ import UserNotifications
     answer?(UIApplication.shared.isProtectedDataAvailable ? sign : .locked)
   }
 
+  /// 서버의 답이 늦어 뒤에서 도는 시간이 먼저 끝났다. 나간 것이면 잠금화면의 시간을 지우고 끝낸다.
+  private func expireLeave() {
+    guard isGone, UIApplication.shared.isProtectedDataAvailable else { return endLeave() }
+    Task {
+      await StudyTimeActivity.hide()
+      endLeave()
+    }
+  }
+
   /// 서버에 알렸거나 알릴 것이 없으면 뒤에서 도는 것을 끝낸다.
   private func endLeave() {
     answerLeave(.unknown)
+    isGone = false
     guard leaveTask != .invalid else { return }
     UIApplication.shared.endBackgroundTask(leaveTask)
     leaveTask = .invalid

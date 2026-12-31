@@ -14,16 +14,12 @@ Future<void> setAppBadge(int count) async {
   if (defaultTargetPlatform == TargetPlatform.iOS) await _channel.invokeMethod<void>('setBadge', count);
 }
 
-/// 안드로이드의 잠금화면과 알림 창에 흐르는 공부 시간을 보인다. 이미 있으면 바꾼다.
-/// [startedAt]은 기기 시각이고, [timeout]이 지나면 앱이 꺼져 있어도 사라진다.
-Future<void> showStudyTime({required DateTime startedAt, required Duration timeout}) async {
-  if (defaultTargetPlatform != TargetPlatform.android) return;
-  await _channel.invokeMethod<void>('showStudyTime', {
-    'startedAt': startedAt.millisecondsSinceEpoch,
-    'timeout': timeout.inMilliseconds,
-  });
-}
+/// 잠금화면에 흐르는 공부 시간을 보인다(안드로이드는 알림, iPhone은 라이브 액티비티). 이미 있으면 바꾼다.
+/// [startedAt]은 기기 시각이고, [timeout]이 지나면 앱이 꺼져 있어도 안드로이드는 사라지고 iPhone은 멈춘다.
+Future<void> showStudyTime({required DateTime startedAt, required Duration timeout}) =>
+    _channel.invokeMethod<void>('showStudyTime', {
+      'startedAt': startedAt.millisecondsSinceEpoch,
+      'timeout': timeout.inMilliseconds,
+    });
 
-Future<void> hideStudyTime() async {
-  if (defaultTargetPlatform == TargetPlatform.android) await _channel.invokeMethod<void>('hideStudyTime');
-}
+Future<void> hideStudyTime() => _channel.invokeMethod<void>('hideStudyTime');

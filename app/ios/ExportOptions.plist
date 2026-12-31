@@ -10,6 +10,8 @@
     <dict>
         <key>com.twinfang.sejongcampus</key>
         <string>SejongCampus AppStore</string>
+        <key>com.twinfang.sejongcampus.StudyTimer</key>
+        <string>SejongCampus StudyTimer AppStore</string>
     </dict>
     <key>signingStyle</key>
     <string>manual</string>
