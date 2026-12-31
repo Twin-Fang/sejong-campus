@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-31T03:00:37Z",
-    "currentVersion": "0.91.0",
+    "lastUpdated": "2026-12-31T04:28:30Z",
+    "currentVersion": "0.92.0",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,31 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 107
+    "totalReleases": 108
   },
   "releases": [
+    {
+      "version": "0.92.0",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-31",
+      "pr_number": 1282,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **새 기능**\n  * iPhone 잠금화면과 다이내믹 아일랜드에서 공부 시간을 볼 수 있어요",
+      "parsed_changes": {
+        "새_기능": {
+          "title": "새 기능",
+          "items": [
+            "iPhone 잠금화면과 다이내믹 아일랜드에서 공부 시간을 볼 수 있어요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.91.0",
       "project_type": "react",
