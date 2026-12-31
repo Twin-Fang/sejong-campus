@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "lastUpdated": "2026-12-31T04:28:30Z",
-    "currentVersion": "0.92.0",
+    "lastUpdated": "2026-12-31T06:12:15Z",
+    "currentVersion": "0.92.1",
     "projectType": "react",
     "projectTypes": [
       "react",
@@ -9,9 +9,32 @@
       "python",
       "flutter"
     ],
-    "totalReleases": 108
+    "totalReleases": 109
   },
   "releases": [
+    {
+      "version": "0.92.1",
+      "project_type": "react",
+      "project_types": [
+        "react",
+        "spring",
+        "python",
+        "flutter"
+      ],
+      "date": "2026-12-31",
+      "pr_number": 1285,
+      "raw_summary": "## Summary by CodeRabbit\n\n## 릴리스 노트\n\n* **개선**\n  * iPhone 잠금화면의 공부 시간을 흰 바탕으로 바꿨어요\n  * 잠금화면에 내가 고른 앱 아이콘의 캐릭터가 보여요",
+      "parsed_changes": {
+        "개선": {
+          "title": "개선",
+          "items": [
+            "iPhone 잠금화면의 공부 시간을 흰 바탕으로 바꿨어요",
+            "잠금화면에 내가 고른 앱 아이콘의 캐릭터가 보여요"
+          ]
+        }
+      },
+      "parse_method": "markdown"
+    },
     {
       "version": "0.92.0",
       "project_type": "react",
