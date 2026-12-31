@@ -13,6 +13,10 @@ struct StudyTimerLiveActivity: Widget {
     ActivityConfiguration(for: StudyTimerAttributes.self) { context in
       StudyTimeView(state: context.state, isEnded: context.isStale)
         .padding(EdgeInsets(top: 14, leading: 18, bottom: 18, trailing: 18))
+        // 휴대폰이 어두운 화면이어도 흰 바탕에 검은 글자로 보인다
+        .environment(\.colorScheme, .light)
+        .activityBackgroundTint(.white)
+        .activitySystemActionForegroundColor(.black)
         .widgetURL(timerScreen)
     } dynamicIsland: { context in
       DynamicIsland {
@@ -22,7 +26,7 @@ struct StudyTimerLiveActivity: Widget {
             .padding(.bottom, 6)
         }
       } compactLeading: {
-        Logo(size: 22)
+        Logo(name: context.state.logo, size: 22)
       } compactTrailing: {
         // 흐르는 시간은 자리를 끝까지 차지해서, 가장 긴 시간만큼만 준다
         Text(context.state.limitAt.timeIntervalSince(context.state.startedAt) < 36000 ? "0:00:00" : "00:00:00")
@@ -30,7 +34,7 @@ struct StudyTimerLiveActivity: Widget {
           .overlay { RunningTime(state: context.state).multilineTextAlignment(.trailing) }
           .font(.system(size: 15, weight: .semibold).monospacedDigit())
       } minimal: {
-        Logo(size: 22)
+        Logo(name: context.state.logo, size: 22)
       }
       .widgetURL(timerScreen)
     }
@@ -47,7 +51,7 @@ private struct StudyTimeView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 8) {
-        Logo(size: 24)
+        Logo(name: state.logo, size: 30)
         Text(isEnded ? "\(endedAt)에 끝났어요" : "공부 중").font(.subheadline.weight(.semibold))
       }
       // 높이가 160을 넘으면 잘린다
@@ -78,9 +82,13 @@ private struct RunningTime: View {
 }
 
 private struct Logo: View {
+  let name: String?
   let size: CGFloat
 
   var body: some View {
-    Image("Logo").resizable().frame(width: size, height: size).accessibilityHidden(true)
+    // 그림의 바탕이 흰색이라 검은 다이내믹 아일랜드에서는 앱 아이콘처럼 모서리를 둥글린다
+    Image(name ?? "Logo").resizable().frame(width: size, height: size)
+      .clipShape(RoundedRectangle(cornerRadius: size * 0.23, style: .continuous))
+      .accessibilityHidden(true)
   }
 }

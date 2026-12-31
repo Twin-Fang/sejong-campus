@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
 """앱 아이콘·알림 아이콘 생성
 
-앱 아이콘: 캐릭터 그림(1024px PNG, <값>.png) > iOS PNG, Android PNG·WebP
-알림 아이콘: 아래 NOTIFICATION_PATH. 배경색: assets/logo.svg
+앱 아이콘, iPhone 잠금화면의 로고: 캐릭터 그림(1024px PNG, <값>.png) > iOS PNG, Android PNG·WebP
+알림 아이콘: 아래 NOTIFICATION_PATH. 배경색: 아래 BRAND_COLOR
 사용법: generate_app_icons.py [캐릭터 그림 폴더]  (기본: 저장소의 docs/projectops/avatars)
 필요 도구: macOS sips, Pillow (개발 때만)
 """
 import json
 import sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from PIL import Image, ImageChops
 
 APP_DIR = Path(__file__).resolve().parent.parent
-LOGO_PATH = APP_DIR / "assets" / "logo.svg"
+BRAND_COLOR = "#c3002f"
 AVATAR_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else APP_DIR.parent / "docs" / "projectops" / "avatars"
 # 첫 값이 기본 아이콘. 바꾸면 AndroidManifest.xml, MainActivity.kt, project.pbxproj도 함께 바꾼다
 AVATARS = ("GATE", "S", "E", "J", "O", "N", "G")
 IOS_ASSETS_DIR = APP_DIR / "ios" / "Runner" / "Assets.xcassets"
+WIDGET_ASSETS_DIR = APP_DIR / "ios" / "StudyTimer" / "Assets.xcassets"
+WIDGET_LOGO_PIXELS = 96  # 가장 크게 보이는 30pt의 세 배보다 조금 넉넉하게
 ANDROID_RES_DIR = APP_DIR / "android" / "app" / "src" / "main" / "res"
 
-SVG_NAMESPACE = "{http://www.w3.org/2000/svg}"
 LEGACY_ICON_PIXELS = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 IOS_ART_RATIO = 0.8  # 아이콘 한 변에서 그림이 차지하는 비율 (둥근 모서리에 안 걸림)
 ADAPTIVE_PIXELS = 432  # 적응형 아이콘 108dp (xxxhdpi)
@@ -36,10 +36,6 @@ NOTIFICATION_PATH = (
     "M15.2,11H17.4V20.5H14.2A7.6,7.6 0 0 0 15.2,17z"  # 왼쪽 기둥
     "M19.4,11H21.6V20.5H19.4z"  # 오른쪽 기둥
 )
-
-
-def read_brand_color():
-    return ET.parse(LOGO_PATH).getroot().find(f"{SVG_NAMESPACE}rect").get("fill")
 
 
 def read_art(avatar):
@@ -96,6 +92,12 @@ def generate_ios_images():
         }, indent=2) + "\n")
 
 
+def generate_widget_logos():
+    for avatar in AVATARS:
+        name = "Logo" if avatar == AVATARS[0] else f"Logo-{avatar}"
+        square_icon(avatar, WIDGET_LOGO_PIXELS).save(WIDGET_ASSETS_DIR / f"{name}.imageset" / "logo.png", optimize=True)
+
+
 def generate_android_launcher_icons():
     art_dir = ANDROID_RES_DIR / "drawable-nodpi"
     art_dir.mkdir(exist_ok=True)
@@ -130,13 +132,14 @@ def generate_android_images():
 
     (ANDROID_RES_DIR / "values" / "ic_launcher_colors.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n'
-        "<!-- tool/generate_app_icons.py가 assets/logo.svg에서 만든 파일 -->\n"
+        "<!-- tool/generate_app_icons.py가 만든 파일 -->\n"
         "<resources>\n"
-        f'    <color name="ic_launcher_background">{read_brand_color()}</color>\n'
+        f'    <color name="ic_launcher_background">{BRAND_COLOR}</color>\n'
         "</resources>\n")
 
 
 if __name__ == "__main__":
     generate_ios_images()
+    generate_widget_logos()
     generate_android_launcher_icons()
     generate_android_images()

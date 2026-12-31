@@ -81,8 +81,13 @@ import UserNotifications
       // GATE는 기본 아이콘이라 대체 이름이 없다
       let name = avatar == "GATE" ? nil : "AppIcon-\(avatar)"
       let app = UIApplication.shared
-      guard app.supportsAlternateIcons, app.alternateIconName != name else { return result(nil) }
+      guard app.supportsAlternateIcons, app.alternateIconName != name else {
+        // 바꿨다는 창을 닫지 않고 앱을 나가면 아래의 답이 오지 않아, 앱을 열 때마다 여기서도 맞춘다
+        Task { await StudyTimeActivity.updateLogo() }
+        return result(nil)
+      }
       app.setAlternateIconName(name) { error in
+        if error == nil { Task { await StudyTimeActivity.updateLogo() } }
         result(error.map {
           FlutterError(code: "SET_ICON_FAILED", message: $0.localizedDescription, details: nil)
         })
