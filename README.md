@@ -102,7 +102,7 @@
 ---
 
 <!-- AUTO-VERSION-SECTION: DO NOT EDIT MANUALLY -->
-## 최신 버전 : v0.92.0 (2026-12-31)
+## 최신 버전 : v0.92.1 (2026-12-31)
 
 [개인정보처리방침](https://twin-fang.github.io/sejong-campus/privacy/) · [이용약관](https://twin-fang.github.io/sejong-campus/terms/) · [지원](https://twin-fang.github.io/sejong-campus/support/)
 
